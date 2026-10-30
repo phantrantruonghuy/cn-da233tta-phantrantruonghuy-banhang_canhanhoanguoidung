@@ -1,0 +1,226 @@
+﻿/* ========== MÀU CHỦ ĐẠO ========== */
+.header-top {
+  background-color: #001f3f; /* navy blue */
+}
+
+.bg-tgdd {
+  background-color: #002b5c !important; /* navy blue */
+}
+
+.navbar .nav-link {
+  color: #000 !important;
+  transition: 0.3s;
+}
+
+.navbar .nav-link:hover {
+  text-decoration: underline;
+  color: #666 !important;
+}
+
+.navbar .nav-link.active {
+  color: #000 !important;
+  font-weight: bold;
+  border-bottom: 3px solid #000;
+  text-decoration: none !important;
+}
+
+/* ========== SEARCH BAR ========== */
+.search-form input {
+  height: 42px;
+}
+
+.search-form input::placeholder {
+  color: #666;
+}
+
+.search-form input:focus {
+  box-shadow: none;
+}
+
+.search-form .btn {
+  background-color: #fff;
+}
+
+/* ========== BUTTON STYLE ========== */
+.header-actions a {
+  font-weight: 500;
+  color: #fff !important;
+}
+
+.header-actions a:hover {
+  color: #e0e0e0 !important;
+}
+
+.header-actions i {
+  color: #fff;
+}
+
+/* ========== RESPONSIVE ========== */
+@media (max-width: 992px) {
+  .search-form {
+    order: 3;
+    width: 100%;
+    margin-top: 10px;
+  }
+}
+
+/* ========== PRODUCTS PAGE SPECIFIC STYLES ========== */
+
+.products-listing {
+  min-height: 60vh;
+}
+
+.filter-sidebar .card-header {
+  background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+  border-bottom: 2px solid #dee2e6;
+}
+
+.filter-group h6 {
+  font-size: 1.1rem;
+  color: #495057;
+}
+
+.filter-group .form-check {
+  padding: 8px 0;
+  border-radius: 6px;
+  transition: background-color 0.2s;
+}
+
+.filter-group .form-check:hover {
+  background-color: #f8f9fa;
+}
+
+.filter-group .form-check-input:checked {
+  background-color: #0066cc;
+  border-color: #0066cc;
+}
+
+.filter-group .badge {
+  font-size: 0.7rem;
+  padding: 2px 6px;
+}
+
+.filter-sidebar .btn {
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 10px 16px;
+  transition: all 0.3s ease;
+}
+
+.filter-sidebar .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+/* Sort and Count Card */
+.products-listing .card {
+  border: 1px solid #e3e6f0;
+  transition: box-shadow 0.3s ease;
+}
+
+.products-listing .card:hover {
+  box-shadow: 0 8px 25px rgba(0,0,0,0.1) !important;
+}
+
+/* Product Cards Enhancement */
+.product-card {
+  border: 1px solid #e3e6f0;
+  transition: all 0.3s ease;
+  background: white;
+}
+
+.product-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+  border-color: #0066cc;
+}
+
+.product-card img {
+  transition: transform 0.3s ease;
+}
+
+.product-card:hover img {
+  transform: scale(1.05);
+}
+
+/* Pagination Enhancement */
+.pagination {
+  margin: 0;
+}
+
+.pagination .page-link {
+  color: #0066cc;
+  border-color: #dee2e6;
+  padding: 12px 16px;
+  font-weight: 500;
+  border-radius: 6px !important;
+  margin: 0 2px;
+  transition: all 0.3s ease;
+}
+
+.pagination .page-link:hover {
+  color: #0052a3;
+  background-color: #f8f9fa;
+  border-color: #adb5bd;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.pagination .page-item.active .page-link {
+  background-color: #0066cc;
+  border-color: #0066cc;
+  color: white;
+  box-shadow: 0 4px 8px rgba(0,102,204,0.3);
+}
+
+/* Loading and Empty States */
+#loadingState, #emptyState {
+  background: white;
+  border-radius: 15px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  margin: 20px 0;
+}
+
+.spinner-border {
+  width: 3rem;
+  height: 3rem;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .filter-sidebar {
+    position: static !important;
+    margin-bottom: 20px;
+  }
+  
+  .products-listing .row > div {
+    margin-bottom: 20px;
+  }
+  
+  .filter-group .d-grid {
+    gap: 8px !important;
+  }
+  
+  .pagination {
+    flex-wrap: wrap;
+  }
+  
+  .pagination .page-link {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .products-listing .card-body .row > div {
+    margin-bottom: 15px;
+  }
+  
+  .products-listing .card-body .row > div:last-child {
+    margin-bottom: 0;
+  }
+  
+  .filter-sidebar .card-body {
+    padding: 20px;
+  }
+}

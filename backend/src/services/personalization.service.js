@@ -1,0 +1,541 @@
+const personalizationRepo = require('../repositories/personalization.repository');
+const productRepo = require('../repositories/product.repository');
+const userRepo = require('../repositories/user.repository');
+const { Product } = require('../models');
+
+function parseJsonSafe(val, fallback = null) {
+    if (val === null || val === undefined) return fallback;
+    if (typeof val === 'object') return val;
+    if (typeof val === 'string') {
+        try {
+            return JSON.parse(val);
+        } catch (e) {
+            return fallback;
+        }
+    }
+    return fallback;
+}
+
+class PersonalizationService {
+    // ==========================================
+    // 1. SỔ ĐỊA CHỈ
+    // ==========================================
+    async getAddresses(userId) {
+        return await personalizationRepo.getAddresses(userId);
+    }
+
+    async addAddress(userId, addressData) {
+        const existingAddresses = await personalizationRepo.getAddresses(userId);
+        if (existingAddresses.length === 0 || addressData.isDefault) {
+            await personalizationRepo.resetDefaultAddresses(userId);
+            addressData.isDefault = true;
+        }
+
+        return await personalizationRepo.createAddress({
+            userId,
+            ...addressData
+        });
+    }
+
+    async updateAddress(id, userId, addressData) {
+        if (addressData.isDefault) {
+            await personalizationRepo.resetDefaultAddresses(userId);
+        }
+        const updated = await personalizationRepo.updateAddress(id, userId, addressData);
+        if (!updated) {
+            throw new Error('Địa chỉ không tồn tại hoặc không thuộc quyền sở hữu');
+        }
+        return updated;
+    }
+
+    async setDefaultAddress(id, userId) {
+        await personalizationRepo.resetDefaultAddresses(userId);
+        return await personalizationRepo.updateAddress(id, userId, { isDefault: true });
+    }
+
+    async deleteAddress(id, userId) {
+        const success = await personalizationRepo.deleteAddress(id, userId);
+        if (!success) {
+            throw new Error('Địa chỉ không tồn tại hoặc không thể xóa');
+        }
+        return true;
+    }
+
+    // ==========================================
+    // 2. SẢN PHẨM YÊU THÍCH (Wishlist)
+    // ==========================================
+    async getWishlist(userId) {
+        const items = await personalizationRepo.getWishlist(userId);
+        return items.map(item => item.product).filter(Boolean);
+    }
+
+    async toggleWishlist(userId, productId) {
+        const product = await productRepo.findById(productId);
+        if (!product) {
+            throw new Error('Sản phẩm không tồn tại');
+        }
+
+        const existing = await personalizationRepo.checkWishlist(userId, productId);
+        if (existing) {
+            await personalizationRepo.removeWishlist(userId, productId);
+            return { wishlisted: false, message: 'Đã xóa khỏi danh sách yêu thích' };
+        } else {
+            await personalizationRepo.addWishlist(userId, productId);
+            return { wishlisted: true, message: 'Đã thêm vào danh sách yêu thích' };
+        }
+    }
+
+    async checkWishlistStatus(userId, productId) {
+        const item = await personalizationRepo.checkWishlist(userId, productId);
+        return { isWishlisted: !!item };
+    }
+
+    // ==========================================
+    // 3. LỊCH SỬ XEM HÀNG
+    // ==========================================
+    async recordProductView(userId, productId) {
+        const product = await productRepo.findById(productId);
+        if (!product) return null;
+        return await personalizationRepo.recordView(userId, productId);
+    }
+
+    async getRecentlyViewed(userId, limit = 8) {
+        const history = await personalizationRepo.getBrowsingHistory(userId, limit);
+        return history.map(item => ({
+            ...item.product?.toJSON(),
+            viewCount: item.viewCount,
+            lastViewedAt: item.lastViewedAt
+        })).filter(item => item.id);
+    }
+
+    async clearHistory(userId) {
+        return await personalizationRepo.clearBrowsingHistory(userId);
+    }
+
+    // =========================================================================
+    // 4. BA BỘ LỌC CÁ NHÂN HÓA (THREE RECOMMENDER FILTERING ENGINES)
+    // =========================================================================
+
+    /**
+     * BỘ LỌC 1: LỌC ĐỘ PHỔ BIẾN (Popularity-based Filtering)
+     * Gợi ý các sản phẩm hot nhất, bán chạy nhất, nhiều sao nhất toàn sàn.
+     * Thích hợp cho người dùng mới (Cold-Start) hoặc hiển thị tại Trang chủ.
+     */
+    async recommendByPopularity(limit = 8) {
+        return await personalizationRepo.getPopularProducts(limit);
+    }
+
+    /**
+     * Chấm điểm độ phù hợp của 1 sản phẩm dựa trên Bộ 6 câu hỏi khảo sát (Onboarding Survey)
+     * và lịch sử tương tác của người dùng.
+     */
+    scoreProductByCriteria(product, criteria = {}) {
+        const p = typeof product.toJSON === 'function' ? product.toJSON() : { ...product };
+        const specs = parseJsonSafe(p.specs, {}) || {};
+        const specsText = JSON.stringify(specs).toLowerCase();
+        const nameLower = (p.name || '').toLowerCase();
+        const descLower = (p.description || '').toLowerCase();
+        const price = Number(p.price || 0);
+        const ram = Number(p.ram || 0);
+        const storage = Number(p.storage || 0);
+
+        let score = 20; // Điểm cơ sở
+        const matchReasons = [];
+
+        // Câu 1: Thương hiệu yêu thích (favoriteBrands)
+        const favoriteBrands = Array.isArray(criteria.favoriteBrands) ? criteria.favoriteBrands : [];
+        if (favoriteBrands.length > 0) {
+            const matchedBrand = favoriteBrands.some(b => String(b).toLowerCase() === String(p.brand || '').toLowerCase());
+            if (matchedBrand) {
+                score += 22;
+                matchReasons.push(`Đúng hãng ${p.brand}`);
+            }
+        }
+
+        // Câu 2: Khoảng ngân sách (minBudget, maxBudget)
+        const minBudget = Number(criteria.minBudget || 0);
+        const maxBudget = Number(criteria.maxBudget || 0);
+        if (minBudget > 0 || maxBudget > 0) {
+            const effectiveMax = maxBudget > 0 ? maxBudget : Infinity;
+            if (price >= minBudget && price <= effectiveMax) {
+                score += 18;
+                matchReasons.push('Đúng tầm ngân sách');
+            } else if (price >= minBudget * 0.75 && price <= (effectiveMax === Infinity ? Infinity : effectiveMax * 1.25)) {
+                score += 7;
+            }
+        }
+
+        // Câu 3: Mục đích sử dụng chính (usageNeeds: ['gaming', 'camera', 'battery', 'daily'])
+        const usageNeeds = Array.isArray(criteria.usageNeeds) ? criteria.usageNeeds : [];
+        if (usageNeeds.includes('gaming')) {
+            if (ram >= 8 || /snapdragon 8|a17|a16|dimensity 9|gaming/i.test(specsText + ' ' + descLower)) {
+                score += 10;
+                matchReasons.push('Hiệu năng Chiến Game mạnh');
+            }
+        }
+        if (usageNeeds.includes('camera')) {
+            if (/200mp|50mp|48mp|leica|hasselblad|zoom|camera/i.test(specsText + ' ' + descLower)) {
+                score += 10;
+                matchReasons.push('Camera chụp/quay sắc nét');
+            }
+        }
+        if (usageNeeds.includes('battery')) {
+            if (/5000|45w|67w|80w|90w|100w|120w|4422/i.test(specsText)) {
+                score += 10;
+                matchReasons.push('Pin bền & Sạc nhanh');
+            }
+        }
+        if (usageNeeds.includes('daily')) {
+            if (Number(p.rating || 5) >= 4.5) {
+                score += 8;
+                matchReasons.push('Ổn định cho công việc & học tập');
+            }
+        }
+
+        // Câu 4: Mức cấu hình RAM & Bộ nhớ (ramStorageLevel: 'basic' | 'standard' | 'high')
+        const ramStorageLevel = criteria.ramStorageLevel || '';
+        if (ramStorageLevel === 'basic' && (ram <= 8 || storage <= 128)) {
+            score += 10;
+            matchReasons.push(`Cấu hình tiết kiệm ${ram}GB/${storage}GB`);
+        } else if (ramStorageLevel === 'standard' && ram >= 8 && storage === 256) {
+            score += 11;
+            matchReasons.push(`Đa nhiệm mượt ${ram}GB/${storage}GB`);
+        } else if (ramStorageLevel === 'high' && (ram >= 12 && storage >= 512)) {
+            score += 14;
+            matchReasons.push(`Bộ nhớ khủng ${ram}GB/${storage}GB`);
+        }
+
+        // Câu 5: Kiểu dáng & Kích thước màn hình (screenPreference: 'large' | 'compact' | 'foldable')
+        const screenPreference = criteria.screenPreference || '';
+        if (screenPreference === 'foldable' && /flip|fold|gập|phụ/i.test(nameLower + ' ' + specsText + ' ' + descLower)) {
+            score += 16;
+            matchReasons.push('Thiết kế màn hình gập thời thượng');
+        } else if (screenPreference === 'large' && (/6\.7|6\.8|pro max|ultra|plus/i.test(nameLower + ' ' + specsText))) {
+            score += 12;
+            matchReasons.push('Màn hình lớn giải trí cực đã');
+        } else if (screenPreference === 'compact' && !(/pro max|ultra/i.test(nameLower))) {
+            score += 11;
+            matchReasons.push('Kiểu dáng gọn nhẹ dễ cầm');
+        }
+
+        // Câu 6: Ưu tiên giảm giá sâu (prioritizeDiscount)
+        if (criteria.prioritizeDiscount && Number(p.discount || 0) > 0) {
+            score += 6 + Math.min(8, Math.round(Number(p.discount || 0) * 0.4));
+            matchReasons.push(`Ưu đãi giảm ${p.discount}%`);
+        }
+
+        // Điểm cộng nhỏ cho sản phẩm Hot / Bán chạy
+        if (p.hot) score += 2;
+        if (p.bestSelling) score += 2;
+
+        const matchPercent = Math.min(99, Math.max(60, Math.round(score)));
+        return {
+            ...p,
+            specs,
+            matchScore: matchPercent,
+            matchReasons: matchReasons.slice(0, 2)
+        };
+    }
+
+    /**
+     * BỘ LỌC 2: LỌC NỘI DUNG (Content-based Filtering)
+     * Gợi ý sản phẩm có đặc trưng tương đồng (cùng hãng, cùng tầm giá, thông số 6 câu hỏi khảo sát)
+     * với hồ sơ sở thích (Onboarding Survey) và các sản phẩm người dùng ĐÃ XEM / ĐÃ THẢ TIM / ĐÃ MUA.
+     */
+    async recommendByContent(userId, limit = 8) {
+        const [interactedProducts, pref, excludeIds, allActive] = await Promise.all([
+            personalizationRepo.getUserInteractedProducts(userId, 5),
+            personalizationRepo.getPreference(userId),
+            personalizationRepo.getUserInteractedProductIds(userId),
+            personalizationRepo.getAllActiveProducts()
+        ]);
+
+        const prefBrands = parseJsonSafe(pref?.favoriteBrands, []) || [];
+        const surveyData = parseJsonSafe(pref?.surveyData, {}) || {};
+
+        let targetBrands = [...prefBrands];
+        let minBudget = Number(pref?.minBudget || 0);
+        let maxBudget = Number(pref?.maxBudget || 0);
+
+        if (interactedProducts.length > 0) {
+            const historyBrands = interactedProducts.map(p => p.brand).filter(Boolean);
+            targetBrands = [...new Set([...targetBrands, ...historyBrands])];
+
+            if (minBudget === 0 && maxBudget === 0) {
+                const avgPrice = interactedProducts.reduce((sum, p) => sum + Number(p.price || 0), 0) / interactedProducts.length;
+                if (avgPrice > 0) {
+                    minBudget = Math.max(0, avgPrice * 0.65);
+                    maxBudget = avgPrice * 1.35;
+                }
+            }
+        }
+
+        const criteria = {
+            favoriteBrands: targetBrands,
+            minBudget,
+            maxBudget,
+            usageNeeds: surveyData.usageNeeds || [],
+            ramStorageLevel: surveyData.ramStorageLevel || '',
+            screenPreference: surveyData.screenPreference || '',
+            prioritizeDiscount: !!surveyData.prioritizeDiscount,
+            accessoryTypes: surveyData.accessoryTypes || []
+        };
+
+        // Chấm điểm toàn bộ sản phẩm đang hoạt động theo 6 tiêu chí + lịch sử
+        const scoredProducts = allActive.map(prod => {
+            const scored = this.scoreProductByCriteria(prod, criteria);
+            // Ưu tiên sản phẩm chưa xem lên trước một chút để tăng tính khám phá
+            const alreadySeen = excludeIds.includes(Number(scored.id));
+            return {
+                ...scored,
+                _rankScore: scored.matchScore - (alreadySeen ? 4 : 0)
+            };
+        });
+
+        scoredProducts.sort((a, b) => b._rankScore - a._rankScore);
+        return scoredProducts.slice(0, limit);
+    }
+
+    /**
+     * BỘ LỌC 3: LỌC CỘNG TÁC (Collaborative Filtering)
+     * "Những khách hàng có sở thích/hành vi tương tự bạn cũng quan tâm đến sản phẩm này"
+     * Tìm tập người dùng tương đồng (User-based Similarity) rồi lấy sản phẩm họ thích.
+     */
+    async recommendByCollaborative(userId, limit = 8) {
+        const interactedIds = await personalizationRepo.getUserInteractedProductIds(userId);
+        
+        // Nếu user mới toanh chưa có tương tác nào -> Tự động chuyển tiếp sang Lọc nội dung / Độ phổ biến
+        if (interactedIds.length === 0) {
+            return await this.recommendByContent(userId, limit);
+        }
+
+        // Bước 1: Tìm người dùng tương đồng
+        const similarUserIds = await personalizationRepo.findSimilarUserIds(userId, interactedIds);
+        
+        // Bước 2: Lấy sản phẩm từ những người dùng tương đồng mà user hiện tại chưa xem/mua
+        let candidates = await personalizationRepo.getProductsFromSimilarUsers(similarUserIds, interactedIds, limit);
+
+        // Nếu ma trận thưa (chưa đủ dữ liệu cộng tác), bổ sung thêm bằng Lọc nội dung
+        if (candidates.length < limit) {
+            const contentCandidates = await this.recommendByContent(userId, limit - candidates.length);
+            const currentIds = new Set(candidates.map(c => c.id));
+            contentCandidates.forEach(p => {
+                if (!currentIds.has(p.id)) candidates.push(p);
+            });
+        }
+
+        return candidates;
+    }
+
+    /**
+     * TỔNG HỢP GỢI Ý CÁ NHÂN HÓA (Recommendation Router & Hybrid Filtering)
+     * Cho phép truyền query: ?type=popularity | content | collaborative | hybrid
+     */
+    async getRecommendations(userId, type = 'hybrid', limit = 8) {
+        limit = Math.min(Number(limit) || 8, 20);
+
+        switch (type.toLowerCase()) {
+            case 'popularity':
+                return await this.recommendByPopularity(limit);
+
+            case 'content':
+                return await this.recommendByContent(userId, limit);
+
+            case 'collaborative':
+                return await this.recommendByCollaborative(userId, limit);
+
+            case 'hybrid':
+            default: {
+                // HYBRID: Kết hợp cả 3 bộ lọc theo tỷ lệ: Cộng tác + Nội dung + Độ phổ biến
+                const [collabList, contentList, popList] = await Promise.all([
+                    this.recommendByCollaborative(userId, limit),
+                    this.recommendByContent(userId, limit),
+                    this.recommendByPopularity(limit)
+                ]);
+
+                const combined = [];
+                const seenIds = new Set();
+
+                // 1. Ưu tiên Lọc cộng tác trước
+                collabList.forEach(p => {
+                    if (!seenIds.has(p.id)) {
+                        seenIds.add(p.id);
+                        combined.push(p);
+                    }
+                });
+
+                // 2. Bổ sung Lọc nội dung
+                contentList.forEach(p => {
+                    if (!seenIds.has(p.id)) {
+                        seenIds.add(p.id);
+                        combined.push(p);
+                    }
+                });
+
+                // 3. Bổ sung Lọc độ phổ biến nếu còn thiếu
+                popList.forEach(p => {
+                    if (!seenIds.has(p.id)) {
+                        seenIds.add(p.id);
+                        combined.push(p);
+                    }
+                });
+
+                return combined.slice(0, limit);
+            }
+        }
+    }
+
+    // ==========================================
+    // 5. SỞ THÍCH, KHẢO SÁT COLD-START & THIẾT LẬP
+    // ==========================================
+    async getPreference(userId) {
+        const pref = await personalizationRepo.getPreference(userId);
+        const json = typeof pref.toJSON === 'function' ? pref.toJSON() : { ...pref };
+        json.favoriteBrands = parseJsonSafe(json.favoriteBrands, []);
+        json.surveyData = parseJsonSafe(json.surveyData, null);
+        return json;
+    }
+
+    async updatePreference(userId, data) {
+        const payload = { ...data };
+        if (payload.surveyData !== undefined) {
+            payload.onboardingCompleted = true;
+        }
+        const pref = await personalizationRepo.updatePreference(userId, payload);
+        const json = typeof pref.toJSON === 'function' ? pref.toJSON() : { ...pref };
+        json.favoriteBrands = parseJsonSafe(json.favoriteBrands, []);
+        json.surveyData = parseJsonSafe(json.surveyData, null);
+        return json;
+    }
+
+    /**
+     * Kiểm tra trạng thái Cold-Start của người dùng để quyết định hiển thị Popup Khảo sát
+     */
+    async getOnboardingStatus(userId) {
+        const [user, pref, interactedIds] = await Promise.all([
+            userRepo.findById(userId),
+            this.getPreference(userId),
+            personalizationRepo.getUserInteractedProductIds(userId)
+        ]);
+
+        const isSurveyCompleted = Boolean(user && user.isSurveyCompleted);
+        const hasSurvey = isSurveyCompleted || !!pref.onboardingCompleted || (pref.surveyData && Object.keys(pref.surveyData).length > 0);
+        const hasHistory = interactedIds.length > 0;
+
+        return {
+            isSurveyCompleted,
+            isColdStart: !isSurveyCompleted,
+            onboardingCompleted: hasSurvey,
+            interactionCount: interactedIds.length,
+            preference: pref
+        };
+    }
+
+    /**
+     * Xử lý kết quả 6 câu hỏi khảo sát (hỗ trợ cả User đã đăng nhập và Khách vãng lai)
+     * Lưu vào user_preferences và tự động cập nhật isSurveyCompleted = true trong bảng users
+     */
+    async submitSurveyAndRecommend(userId, surveyPayload = {}, limit = 8) {
+        // [ADDED] Nếu người dùng bấm Bỏ qua (Skip), cập nhật isSurveyCompleted = true để khóa form lần sau
+        if (surveyPayload.skip === true) {
+            if (userId) {
+                await Promise.all([
+                    this.updatePreference(userId, { onboardingCompleted: true }),
+                    userRepo.update(userId, { isSurveyCompleted: true })
+                ]);
+            }
+            const popularProducts = await this.recommendByPopularity(limit);
+            return {
+                products: popularProducts,
+                accessories: [],
+                isSurveyCompleted: true
+            };
+        }
+
+        const favoriteBrands = Array.isArray(surveyPayload.favoriteBrands) ? surveyPayload.favoriteBrands : [];
+        const minBudget = Number(surveyPayload.minBudget || 0);
+        const maxBudget = Number(surveyPayload.maxBudget || 0);
+        const usageNeeds = Array.isArray(surveyPayload.usageNeeds) ? surveyPayload.usageNeeds : [];
+        const ramStorageLevel = surveyPayload.ramStorageLevel || '';
+        const screenPreference = surveyPayload.screenPreference || '';
+        const accessoryTypes = Array.isArray(surveyPayload.accessoryTypes) ? surveyPayload.accessoryTypes : [];
+        const prioritizeDiscount = !!surveyPayload.prioritizeDiscount;
+
+        const surveyData = {
+            usageNeeds,
+            ramStorageLevel,
+            screenPreference,
+            accessoryTypes,
+            prioritizeDiscount,
+            completedAt: new Date().toISOString()
+        };
+
+        let savedPreference = null;
+        if (userId) {
+            savedPreference = await this.updatePreference(userId, {
+                favoriteBrands,
+                minBudget,
+                maxBudget,
+                surveyData,
+                onboardingCompleted: true
+            });
+            // [ADDED] Tự động cập nhật isSurveyCompleted = true cho userId tương ứng trong bảng users
+            await userRepo.update(userId, { isSurveyCompleted: true });
+        }
+
+        const criteria = {
+            favoriteBrands,
+            minBudget,
+            maxBudget,
+            usageNeeds,
+            ramStorageLevel,
+            screenPreference,
+            accessoryTypes,
+            prioritizeDiscount
+        };
+
+        const [allProducts, recommendedAccessories] = await Promise.all([
+            personalizationRepo.getAllActiveProducts(),
+            personalizationRepo.getRecommendedAccessories(accessoryTypes, 4)
+        ]);
+
+        const scoredProducts = allProducts
+            .map(p => this.scoreProductByCriteria(p, criteria))
+            .sort((a, b) => b.matchScore - a.matchScore)
+            .slice(0, limit);
+
+        return {
+            products: scoredProducts,
+            accessories: recommendedAccessories,
+            isSurveyCompleted: true,
+            preference: savedPreference || {
+                favoriteBrands,
+                minBudget,
+                maxBudget,
+                surveyData,
+                onboardingCompleted: true
+            }
+        };
+    }
+
+    // ==========================================
+    // 6. THÔNG BÁO CÁ NHÂN
+    // ==========================================
+    async getNotifications(userId, limit = 20) {
+        const [notifications, unreadCount] = await Promise.all([
+            personalizationRepo.getNotifications(userId, limit),
+            personalizationRepo.getUnreadCount(userId)
+        ]);
+        return { notifications, unreadCount };
+    }
+
+    async markNotificationAsRead(id, userId) {
+        return await personalizationRepo.markNotificationAsRead(id, userId);
+    }
+
+    async markAllNotificationsAsRead(userId) {
+        return await personalizationRepo.markAllNotificationsAsRead(userId);
+    }
+}
+
+module.exports = new PersonalizationService();

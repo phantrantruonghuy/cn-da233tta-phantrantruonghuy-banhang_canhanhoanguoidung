@@ -1,0 +1,350 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danh sách sản phẩm - Thế Giới Di Động</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="../images/banners/08Oct Anis  Free Upload .png">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <!-- Header -->
+<!-- Header Component -->
+    <div id="app-header"></div>
+
+<!-- CSS -->
+<link rel="stylesheet" href="../css/pages/sanpham.css">
+
+    <!-- Breadcrumb -->
+    <section class="breadcrumb-section py-3 bg-light">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="../index.html">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Điện thoại</li>
+                </ol>
+            </nav>
+        </div>
+    </section>
+
+    <!-- Products Section -->
+    <section class="products-listing py-5 bg-light">
+        <div class="container-fluid px-4">
+            <div class="row">
+                <!-- Filter Sidebar -->
+                <div class="col-xl-3 col-lg-4">
+                    <div class="filter-sidebar card shadow-sm border-0 rounded-3 sticky-top" style="top: 100px;">
+                        <div class="card-header bg-white border-0 py-4">
+                            <h5 class="mb-0 fw-bold text-primary">
+                                <i class="fas fa-filter me-2"></i>Bộ lọc sản phẩm
+                            </h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <!-- Price Filter -->
+                            <div class="filter-group mb-4">
+                                <h6 class="fw-bold mb-3 text-dark border-bottom pb-2">
+                                    <i class="fas fa-dollar-sign text-success me-1"></i>Mức giá
+                                </h6>
+                                <!-- Price Range Inputs -->
+                                <div class="mb-3">
+                                    <label class="form-label fw-medium">Khoảng giá (VNĐ)</label>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <input type="number" class="form-control form-control-sm" id="minPrice" placeholder="Từ" min="0">
+                                        </div>
+                                        <div class="col-6">
+                                            <input type="number" class="form-control form-control-sm" id="maxPrice" placeholder="Đến" min="0">
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Price Radio Buttons -->
+                                <div class="d-grid gap-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="price" value="0-5" id="price1">
+                                        <label class="form-check-label fw-medium" for="price1">
+                                            Dưới 5 triệu
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="price" value="5-10" id="price2">
+                                        <label class="form-check-label fw-medium" for="price2">
+                                            5 - 10 triệu
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="price" value="10-15" id="price3">
+                                        <label class="form-check-label fw-medium" for="price3">
+                                            10 - 15 triệu
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="price" value="15-20" id="price4">
+                                        <label class="form-check-label fw-medium" for="price4">
+                                            15 - 20 triệu
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="price" value="20-100" id="price5">
+                                        <label class="form-check-label fw-medium" for="price5">
+                                            Trên 20 triệu
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Brand Filter -->
+                            <div class="filter-group mb-4">
+                                <h6 class="fw-bold mb-3 text-dark border-bottom pb-2">
+                                    <i class="fas fa-building text-primary me-1"></i>Hãng sản xuất
+                                </h6>
+                                <div class="d-grid gap-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="brand" value="Apple" id="brand-new1">
+                                        <label class="form-check-label fw-medium" for="brand-new1">
+                                            <i class="fab fa-apple text-dark me-1"></i> Apple
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="brand" value="Samsung" id="brand-new2">
+                                        <label class="form-check-label fw-medium" for="brand-new2">
+                                            <span class="badge bg-warning text-dark me-1">S</span> Samsung
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="brand" value="Xiaomi" id="brand-new3">
+                                        <label class="form-check-label fw-medium" for="brand-new3">
+                                            <span class="badge bg-orange text-white me-1">X</span> Xiaomi
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="brand" value="OPPO" id="brand-new4">
+                                        <label class="form-check-label fw-medium" for="brand-new4">
+                                            <span class="badge bg-success text-white me-1">O</span> OPPO
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="brand" value="Vivo" id="brand-new5">
+                                        <label class="form-check-label fw-medium" for="brand-new5">
+                                            <span class="badge bg-info text-white me-1">V</span> Vivo
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="brand" value="Realme" id="brand-new6">
+                                        <label class="form-check-label fw-medium" for="brand-new6">
+                                            <span class="badge bg-danger text-white me-1">R</span> Realme
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- RAM Filter -->
+                            <div class="filter-group mb-4">
+                                <h6 class="fw-bold mb-3 text-dark border-bottom pb-2">
+                                    <i class="fas fa-memory text-warning me-1"></i>Dung lượng RAM
+                                </h6>
+                                <div class="d-grid gap-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="ram" value="4" id="ram1">
+                                        <label class="form-check-label fw-medium" for="ram1">4GB</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="ram" value="6" id="ram2">
+                                        <label class="form-check-label fw-medium" for="ram2">6GB</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="ram" value="8" id="ram3">
+                                        <label class="form-check-label fw-medium" for="ram3">8GB</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="ram" value="12" id="ram4">
+                                        <label class="form-check-label fw-medium" for="ram4">12GB trở lên</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Storage Filter -->
+                            <div class="filter-group mb-4">
+                                <h6 class="fw-bold mb-3 text-dark border-bottom pb-2">
+                                    <i class="fas fa-hdd text-info me-1"></i>Bộ nhớ trong
+                                </h6>
+                                <div class="d-grid gap-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="storage" value="64" id="storage1">
+                                        <label class="form-check-label fw-medium" for="storage1">64GB</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="storage" value="128" id="storage2">
+                                        <label class="form-check-label fw-medium" for="storage2">128GB</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="storage" value="256" id="storage3">
+                                        <label class="form-check-label fw-medium" for="storage3">256GB</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="storage" value="512" id="storage4">
+                                        <label class="form-check-label fw-medium" for="storage4">512GB trở lên</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Screen Size Filter -->
+                            <div class="filter-group mb-4">
+                                <h6 class="fw-bold mb-3 text-dark border-bottom pb-2">
+                                    <i class="fas fa-mobile-alt text-secondary me-1"></i>Kích thước màn hình
+                                </h6>
+                                <div class="d-grid gap-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="screen" value="small" id="screen1">
+                                        <label class="form-check-label fw-medium" for="screen1">Nhỏ gọn (dưới 6.5")</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="screen" value="large" id="screen2">
+                                        <label class="form-check-label fw-medium" for="screen2">Màn hình to (từ 6.5" trở lên)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Battery Filter -->
+                            <div class="filter-group mb-4">
+                                <h6 class="fw-bold mb-3 text-dark border-bottom pb-2">
+                                    <i class="fas fa-battery-full text-success me-1"></i>Dung lượng pin
+                                </h6>
+                                <div class="d-grid gap-2">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="battery" value="3000-4000" id="battery1">
+                                        <label class="form-check-label fw-medium" for="battery1">3000 - 4000mAh</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="battery" value="4000-4500" id="battery2">
+                                        <label class="form-check-label fw-medium" for="battery2">4000 - 4500mAh</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="battery" value="4500-5000" id="battery3">
+                                        <label class="form-check-label fw-medium" for="battery3">4500 - 5000mAh</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="battery" value="5000-6000" id="battery4">
+                                        <label class="form-check-label fw-medium" for="battery4">5000 - 6000mAh (Pin trâu)</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="battery" value="6000-10000" id="battery5">
+                                        <label class="form-check-label fw-medium" for="battery5">Trên 6000mAh (Pin khủng)</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-outline-danger" onclick="resetFilters()">
+                                    <i class="fas fa-redo me-1"></i> Xóa bộ lọc
+                                </button>
+                                <button class="btn btn-primary" onclick="applyFilters()">
+                                    <i class="fas fa-check me-1"></i> Áp dụng
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Grid -->
+                <div class="col-xl-9 col-lg-8">
+                    <!-- Sort and Count -->
+                    <div class="card shadow-sm border-0 rounded-3 mb-4">
+                        <div class="card-body p-4">
+                            <div class="row align-items-center">
+                                <div class="col-md-4">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-list-ul text-primary me-2 fs-5"></i>
+                                        <span id="productCount" class="fw-medium text-muted">Tìm thấy 0 sản phẩm</span>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="input-group">
+                                        <input type="text" class="form-control" id="searchInput" placeholder="Tìm kiếm sản phẩm...">
+                                        <button class="btn btn-outline-primary" type="button" onclick="applyFilters()">
+                                            <i class="fas fa-search"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="d-flex align-items-center justify-content-end">
+                                        <label class="form-label fw-medium me-2 mb-0">Sắp xếp:</label>
+                                        <select class="form-select form-select-sm w-auto" id="sortSelect" style="min-width: 180px;">
+                                            <option value="default">Sắp xếp mặc định</option>
+                                            <option value="price-asc">Giá tăng dần</option>
+                                            <option value="price-desc">Giá giảm dần</option>
+                                            <option value="name-asc">Tên A-Z</option>
+                                            <option value="name-desc">Tên Z-A</option>
+                                            <option value="rating-desc">Đánh giá cao nhất</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Products Grid -->
+                    <div class="row g-4" id="productsList">
+                        <!-- Products will be loaded by JavaScript -->
+                    </div>
+
+                    <!-- Loading State -->
+                    <div id="loadingState" class="text-center py-5" style="display: none;">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Đang tải sản phẩm...</p>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="emptyState" class="text-center py-5" style="display: none;">
+                        <i class="fas fa-box-open fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted">Không tìm thấy sản phẩm</h4>
+                        <p class="text-muted">Vui lòng thử lại với bộ lọc khác</p>
+                        <button class="btn btn-primary" onclick="resetFilters()">
+                            <i class="fas fa-redo me-1"></i> Xóa bộ lọc
+                        </button>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="d-flex justify-content-center mt-5">
+                        <nav aria-label="Page navigation">
+                            <ul class="pagination pagination-lg" id="pagination">
+                                <!-- Pagination will be generated by JavaScript -->
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <!-- Footer Component -->
+    <div id="app-footer"></div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+        <!-- Backend API Services Layer -->
+    <script src="../js/services/api-bundle.js"></script>
+    <!-- UI Components -->
+    <script src="../js/components/header.js"></script>
+    <script src="../js/components/footer.js"></script>
+    <script src="../js/settings-loader.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/pages/products.js"></script>
+    
+</body>
+</html>

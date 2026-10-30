@@ -1,0 +1,141 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kiểm tra hóa đơn - Thế Giới Di Động</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="../images/banners/08Oct Anis  Free Upload .png">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Swiper CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <!-- Header -->
+<!-- Header Component -->
+    <div id="app-header"></div>
+
+        <h2 class="text-center mb-4"><i class="fas fa-file-invoice text-primary"></i> Kiểm tra hóa đơn</h2>
+        
+        <!-- Search Form -->
+        <div class="row justify-content-center mb-5">
+            <div class="col-md-8 col-lg-6">
+                <div class="card shadow">
+                    <div class="card-body p-4">
+                        <h5 class="card-title mb-3"><i class="fas fa-search"></i> Tra cứu đơn hàng</h5>
+                        <form id="searchOrderForm">
+                            <div class="mb-3">
+                                <label for="orderId" class="form-label">Mã đơn hàng</label>
+                                <input type="text" class="form-control" id="orderId" placeholder="Nhập mã đơn hàng (VD: 1735123456789)">
+                            </div>
+                            <div class="mb-3">
+                                <label for="phoneNumber" class="form-label">Số điện thoại</label>
+                                <input type="tel" class="form-control" id="phoneNumber" placeholder="Nhập số điện thoại đặt hàng">
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search"></i> Tra cứu
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Result -->
+        <div id="orderResult" class="d-none">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-receipt"></i> Thông tin đơn hàng</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Thông tin khách hàng</h6>
+                            <p><strong>Họ tên:</strong> <span id="resultName"></span></p>
+                            <p><strong>Số điện thoại:</strong> <span id="resultPhone"></span></p>
+                            <p><strong>Email:</strong> <span id="resultEmail"></span></p>
+                            <p><strong>Địa chỉ:</strong> <span id="resultAddress"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Thông tin đơn hàng</h6>
+                            <p><strong>Mã đơn hàng:</strong> <span id="resultOrderId"></span></p>
+                            <p><strong>Ngày đặt:</strong> <span id="resultDate"></span></p>
+                            <p><strong>Trạng thái:</strong> <span id="resultStatus" class="badge"></span></p>
+                            <p><strong>Phương thức thanh toán:</strong> <span id="resultPayment"></span></p>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h6 class="text-muted">Sản phẩm đã đặt</h6>
+                    <div class="table-responsive">
+                        <table class="table table-bordered">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th class="text-center">Số lượng</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultItems"></tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>Tạm tính:</strong></td>
+                                    <td class="text-end" id="resultSubtotal"></td>
+                                </tr>
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>Giảm giá:</strong></td>
+                                    <td class="text-end text-danger" id="resultDiscount"></td>
+                                </tr>
+                                <tr class="table-primary">
+                                    <td colspan="3" class="text-end"><strong>Tổng cộng:</strong></td>
+                                    <td class="text-end"><strong id="resultTotal"></strong></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- No Result -->
+        <div id="noResult" class="d-none text-center py-5">
+            <i class="fas fa-search fa-4x text-muted mb-3"></i>
+            <h4>Không tìm thấy đơn hàng</h4>
+            <p class="text-muted">Vui lòng kiểm tra lại mã đơn hàng và số điện thoại</p>
+        </div>
+    </div>
+</main>
+
+<!-- Footer -->
+<!-- Footer Component -->
+    <div id="app-footer"></div>
+
+<!-- Bootstrap JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Swiper JS -->
+<script src="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js"></script>
+
+<!-- Custom JS -->
+    <!-- Backend API Services Layer -->
+    <script src="../js/services/api-bundle.js"></script>
+    <!-- UI Components -->
+    <script src="../js/components/header.js"></script>
+    <script src="../js/components/footer.js"></script>
+    <script src="../js/settings-loader.js"></script>
+<script src="../js/main.js"></script>
+<script src="../js/pages/invoice-check.js"></script>
+</body>
+</html>

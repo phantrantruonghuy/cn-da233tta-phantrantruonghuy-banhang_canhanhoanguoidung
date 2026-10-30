@@ -1,0 +1,42 @@
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+const config = require('../config/app.config');
+const { MESSAGES } = require('../constants');
+
+// Đảm bảo thư mục upload tồn tại
+const uploadDir = path.resolve(config.UPLOAD_DIR);
+if (!fs.existsSync(uploadDir)) {
+    fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, uploadDir);
+    },
+    filename: (req, file, cb) => {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        const ext = path.extname(file.originalname).toLowerCase();
+        cb(null, `img-${uniqueSuffix}${ext}`);
+    }
+});
+
+const fileFilter = (req, file, cb) => {
+    const allowedTypes = /jpeg|jpg|png|webp|gif/;
+    const ext = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mime = allowedTypes.test(file.mimetype);
+
+    if (ext && mime) {
+        cb(null, true);
+    } else {
+        cb(new Error(MESSAGES.UPLOAD.INVALID_TYPE), false);
+    }
+};
+
+const upload = multer({
+    storage,
+    limits: { fileSize: config.MAX_FILE_SIZE },
+    fileFilter
+});
+
+module.exports = upload;

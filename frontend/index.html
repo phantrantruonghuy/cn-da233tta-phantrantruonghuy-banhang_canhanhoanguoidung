@@ -1,0 +1,882 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thế Giới Di Động - Điện thoại, Laptop, Tablet, Phụ kiện chính hãng</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="images/banners/08Oct Anis  Free Upload .png">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Swiper CSS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/pages/home.css?v=20261022_compact">
+</head>
+<body>
+  <!-- Header Component -->
+    <div id="app-header"></div>
+
+    <!-- Flash Sale Banner -->
+<div id="flashSaleBanner" class="flash-sale-banner py-3">
+  <div class="container d-flex align-items-center justify-content-between flex-wrap gap-3">
+    <div class="d-flex align-items-center gap-3">
+      <div class="flash-icon rounded overflow-hidden" style="width:100px;height:100px;">
+        <img src="images/banners/bb2.webp" alt="Flash Sale" style="width:100%;height:100%;object-fit:cover;">
+      </div>
+      <div>
+        <h4 class="mb-1 text-white" id="flashSaleTitle"><i class="fas fa-bolt"></i> Flash Sale: Giảm đến 50% — Số lượng có hạn!</h4>
+        <div class="text-white small">
+          <i class="fas fa-clock"></i> Thời gian: <strong>08:00 - 22:00</strong> hàng ngày
+        </div>
+        <div class="text-white small mt-1">
+          Kết thúc trong: <span id="flashSaleCountdown" class="badge bg-dark">00:00:00</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <a href="pages/sanpham.html?promo=flash" class="btn btn-lg btn-warning" id="flashSaleCta">
+        <i class="fas fa-shopping-cart"></i> Mua ngay
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- CSS -->
+
+
+ <!-- Banner Slider -->
+<section class="banner-section py-0">
+  <div class="container-fluid px-0">
+    <div class="swiper bannerSwiper">
+      <div class="swiper-wrapper">
+
+        <!-- Banner 1 -->
+        <div class="swiper-slide">
+          <div class="banner-item position-relative">
+            <img src="images/banners/bn1.png"
+                 alt="iPhone 15 Pro Max"
+                 class="w-100 img-fluid banner-img">
+            <div class="banner-overlay position-absolute top-50 start-0 translate-middle-y text-start text-white px-5">
+            
+              <span class="text-warning fw-bold">Ưu đãi đặc biệt</span><br>
+              <a href="pages/sanpham.html?brand=Apple" class="btn btn-light btn-sm mt-2 px-3">
+                <i class="fas fa-shopping-bag"></i> Xem ngay
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Banner 2 -->
+        <div class="swiper-slide">
+          <div class="banner-item position-relative">
+            <img src="images/banners/bb2.webp"
+                 alt="Samsung Galaxy S24 Ultra"
+                 class="w-100 img-fluid banner-img">
+            <div class="banner-overlay position-absolute top-50 start-0 translate-middle-y text-start text-white px-5">
+             
+              <span class="text-warning fw-bold">Trả góp 0%</span><br>
+              <a href="pages/sanpham.html?brand=Samsung" class="btn btn-light btn-sm mt-2 px-3">
+                <i class="fas fa-bolt"></i> Khám phá
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Banner 3 -->
+        <div class="swiper-slide">
+          <div class="banner-item position-relative">
+            <img src="images/banners/bb3.webp"
+                 alt="Xiaomi 14 Ultra"
+                 class="w-100 img-fluid banner-img">
+            <div class="banner-overlay position-absolute top-50 start-0 translate-middle-y text-start text-white px-5">
+             
+              <span class="text-warning fw-bold">Quà tặng 3 triệu</span><br>
+              <a href="pages/sanpham.html?brand=Xiaomi" class="btn btn-light btn-sm mt-2 px-3">
+                <i class="fas fa-gift"></i> Mua ngay
+              </a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Swiper Navigation -->
+      <div class="swiper-button-next text-white"></div>
+      <div class="swiper-button-prev text-white"></div>
+      <div class="swiper-pagination"></div>
+    </div>
+  </div>
+  
+</section>
+
+<!-- CSS -->
+
+
+<!-- JS khởi tạo Swiper -->
+
+
+
+   <!-- Promo / Quick Actions Section -->
+<section class="promo-section py-4">
+  <div class="container">
+    <div class="row g-3 align-items-stretch">
+      <div class="col-lg-7 col-12">
+        <div class="card bg-dark text-white h-100 border-0 shadow-sm overflow-hidden position-relative">
+          <img src="images/banners/bb5.webp" 
+               class="card-img" 
+               alt="Ưu đãi lớn" 
+               style="object-fit: cover; height: 100%; width: 100%;">
+          
+          <!-- Lớp phủ nền mờ để dễ đọc -->
+          <div class="position-absolute top-0 start-0 w-100 h-100" 
+               style="background: rgba(0,0,0,0.4); z-index:1;">
+          </div>
+
+          <!-- Nội dung chữ -->
+          <div class="card-img-overlay d-flex flex-column justify-content-center px-5" style="z-index:2;">
+            <h2 class="card-title fw-bold">Ưu đãi đặc biệt trong tuần</h2>
+            <p class="card-text lead">Các mẫu điện thoại mới nhất, trả góp 0% và quà tặng hấp dẫn.</p>
+            <div>
+              <a href="pages/sanpham.html" class="btn btn-warning btn-lg me-2">Xem ngay</a>
+              <a href="pages/sanpham.html?promo=flash" class="btn btn-outline-light btn-lg">Khuyến mãi nhanh</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cột phải -->
+      <div class="col-lg-5 col-12">
+        <div class="row g-3 h-100">
+          <div class="col-12">
+            <div class="card h-100 border-0 shadow-sm">
+              <div class="card-body d-flex gap-3 align-items-center">
+                <i class="fas fa-bolt fa-2x text-warning"></i>
+                <div>
+                  <h5 class="mb-1">Trả góp 0%</h5>
+                  <p class="mb-0 text-muted small">Duyệt hồ sơ nhanh, lãi suất 0% với nhiều đối tác</p>
+                </div>
+                <div class="ms-auto">
+                  <a href="pages/sanpham.html?filter=installment" class="stretched-link text-decoration-none">&nbsp;</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12">
+            <div class="card h-100 border-0 shadow-sm">
+              <div class="card-body d-flex gap-3 align-items-center">
+                <i class="fas fa-gift fa-2x text-primary"></i>
+                <div>
+                  <h5 class="mb-1">Quà tặng & Voucher</h5>
+                  <p class="mb-0 text-muted small">Ưu đãi khi mua online, nhận quà ngay tại cửa hàng</p>
+                </div>
+                <div class="ms-auto">
+                  <a href="pages/sanpham.html?filter=gift" class="stretched-link text-decoration-none">&nbsp;</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-12 d-none d-lg-block">
+            <div class="card h-100 border-0 bg-light p-3 shadow-sm">
+              <div class="d-flex justify-content-between align-items-center">
+                <div>
+                  <h6 class="mb-1">Mua online - nhận tại cửa hàng</h6>
+                  <p class="mb-0 text-muted small">Chọn cửa hàng gần bạn và lấy hàng trong ngày</p>
+                </div>
+                <a href="pages/lienhe.html" class="btn btn-sm btn-outline-secondary">Tìm cửa hàng</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+      <!-- Small feature icons row -->
+      <div class="row text-center mt-4 g-3">
+        <div class="col-6 col-md-3">
+          <div class="p-3 bg-white rounded shadow-sm h-100">
+            <i class="fas fa-shield-alt fa-2x text-success mb-2"></i>
+            <div class="fw-semibold">Chính hãng 100%</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="p-3 bg-white rounded shadow-sm h-100">
+            <i class="fas fa-headset fa-2x text-info mb-2"></i>
+            <div class="fw-semibold">Hỗ trợ 24/7</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="p-3 bg-white rounded shadow-sm h-100">
+            <i class="fas fa-rotate fa-2x text-warning mb-2"></i>
+            <div class="fw-semibold">Đổi trả 30 ngày</div>
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="p-3 bg-white rounded shadow-sm h-100">
+            <i class="fas fa-truck fa-2x text-primary mb-2"></i>
+            <div class="fw-semibold">Giao nhanh trong ngày</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+    <section class="brands-section py-4 bg-light">
+        <div class="container">
+            
+            <div class="row g-3">
+                 <!-- Thương hiệu nổi bật -->
+<section class="brands-section py-5 bg-light">
+  <div class="container">
+    <h3 class="text-center mb-4 fw-bold text-uppercase">
+      Thương hiệu nổi bật
+    </h3>
+    <div class="brands-marquee">
+      <div class="brands-track" id="brandsTrack">
+        <div class="brand-item">
+          <a href="pages/sanpham.html?brand=apple" class="brand-card text-decoration-none">
+            <div class="card border-0 shadow-sm hover-card">
+              <img src="images/products/logo_iphone_ngang_eac93ff477.webp" class="card-img-top p-3" alt="Apple">
+              <div class="card-body py-2 text-center">
+                <p class="fw-bold text-dark mb-0">Apple</p>
+              </div>
+            </div>
+          </a>
+        </div>
+
+        <div class="brand-item">
+          <a href="pages/sanpham.html?brand=samsung" class="brand-card text-decoration-none">
+            <div class="card border-0 shadow-sm hover-card">
+              <img src="images/products/logo_samsung_ngang_1624d75bd8.webp" class="card-img-top p-3" alt="Samsung">
+              <div class="card-body py-2 text-center">
+                <p class="fw-bold text-dark mb-0">Samsung</p>
+              </div>
+            </div>
+          </a>
+        </div>
+
+        <div class="brand-item">
+          <a href="pages/sanpham.html?brand=xiaomi" class="brand-card text-decoration-none">
+            <div class="card border-0 shadow-sm hover-card">
+              <img src="images/products/logo_tcl_ngang_0ed4175607.webp" class="card-img-top p-3" alt="Xiaomi">
+              <div class="card-body py-2 text-center">
+                <p class="fw-bold text-dark mb-0">Xiaomi</p>
+              </div>
+            </div>
+          </a>
+        </div>
+
+        <div class="brand-item">
+          <a href="pages/sanpham.html?brand=oppo" class="brand-card text-decoration-none">
+            <div class="card border-0 shadow-sm hover-card">
+              <img src="images/products/logo_oppo_ngang_68d31fcd73.webp" class="card-img-top p-3" alt="OPPO">
+              <div class="card-body py-2 text-center">
+                <p class="fw-bold text-dark mb-0">OPPO</p>
+              </div>
+            </div>
+          </a>
+        </div>
+
+        <div class="brand-item">
+          <a href="pages/sanpham.html?brand=vivo" class="brand-card text-decoration-none">
+            <div class="card border-0 shadow-sm hover-card">
+              <img src="images/products/logo_vivo_ngang_45494ff733.webp" class="card-img-top p-3" alt="Vivo">
+              <div class="card-body py-2 text-center">
+                <p class="fw-bold text-dark mb-0">Vivo</p>
+              </div>
+            </div>
+          </a>
+        </div>
+
+        <div class="brand-item">
+          <a href="pages/sanpham.html?brand=realme" class="brand-card text-decoration-none">
+            <div class="card border-0 shadow-sm hover-card sparkle">
+              <img src="images/products/logo_realme_ngang_0185815a13.webp" class="card-img-top p-3" alt="Realme">
+              <div class="card-body py-2 text-center">
+                <p class="fw-bold text-dark mb-0">Realme</p>
+              </div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+            </div>
+        </div>
+   
+    <!-- Personalized Recommendations Section (4 Recommender Filters + Onboarding Survey Trigger) -->
+    <section class="personalized-section py-5" id="personalizedSection">
+        <div class="container">
+            <h3 class="mb-4">
+                <i class="fas fa-magic text-primary"></i> Gợi ý dành riêng cho bạn
+            </h3>
+            <div class="personalized-header-card p-4 rounded-4 shadow-sm mb-4 d-none">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                    <div>
+                        <span class="badge bg-warning text-dark mb-2 px-3 py-1 fw-semibold">
+                            <i class="fas fa-magic me-1"></i> AI & SQL Recommender System
+                        </span>
+                        <h3 class="mb-1 fw-bold text-white">
+                            Gợi ý dành riêng cho bạn
+                        </h3>
+                        <p class="mb-0 text-white-50 small" id="personalizedSubtitle">
+                            Được cá nhân hóa tự động dựa trên hồ sơ sở thích và hành vi mua sắm của bạn
+                        </p>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button type="button" class="btn btn-warning fw-semibold shadow-sm" onclick="openOnboardingSurveyModal(true)">
+                            <i class="fas fa-sliders-h me-1"></i> Khảo sát sở thích (6 câu hỏi)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 Bộ lọc Cá nhân hóa (Filter Tabs) -->
+                <div class="recommender-filter-tabs mt-3 pt-3 border-top border-secondary border-opacity-25 d-flex gap-2 flex-wrap" id="recommenderFilterTabs">
+                    <button type="button" class="btn btn-sm recommender-tab active" data-filter="hybrid" onclick="switchRecommenderFilter('hybrid', this)">
+                        <i class="fas fa-sparkles me-1"></i> Đề xuất thông minh (Hybrid)
+                    </button>
+                    <button type="button" class="btn btn-sm recommender-tab" data-filter="content" onclick="switchRecommenderFilter('content', this)">
+                        <i class="fas fa-bullseye me-1"></i> Theo hồ sơ sở thích (Content-based)
+                    </button>
+                    <button type="button" class="btn btn-sm recommender-tab" data-filter="collaborative" onclick="switchRecommenderFilter('collaborative', this)">
+                        <i class="fas fa-users me-1"></i> Người giống bạn cũng thích (Collaborative)
+                    </button>
+                    <button type="button" class="btn btn-sm recommender-tab" data-filter="popularity" onclick="switchRecommenderFilter('popularity', this)">
+                        <i class="fas fa-fire-alt me-1"></i> Xu hướng phổ biến (Popularity)
+                    </button>
+                </div>
+
+                <!-- Tóm tắt các tiêu chí khảo sát đang áp dụng -->
+                <div id="activeSurveySummary" class="mt-3 d-none"></div>
+            </div>
+
+            <!-- Danh sách Điện thoại gợi ý -->
+            <div class="row g-4" id="personalizedProducts">
+                <!-- Products loaded by JS -->
+            </div>
+
+            <!-- Danh sách Phụ kiện gợi ý đi kèm (hiển thị khi khảo sát có chọn phụ kiện) -->
+            <div id="personalizedAccessoriesWrapper" class="mt-5 d-none">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">
+                        <i class="fas fa-headphones-alt text-primary me-2"></i>Phụ kiện gợi ý phù hợp với nhu cầu của bạn
+                    </h5>
+                    <a href="pages/phukien.html" class="text-decoration-none small fw-semibold">Xem tất cả phụ kiện <i class="fas fa-arrow-right ms-1"></i></a>
+                </div>
+                <div class="row g-4" id="personalizedAccessories"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Hot Products Section -->
+    <section class="products-section py-5">
+        <div class="container">
+            <h3 class="mb-4">
+                <i class="fas fa-fire text-danger"></i> Sản phẩm top 10
+            </h3>
+            <div class="row g-4" id="hotProducts">
+                <!-- Products will be loaded by JavaScript -->
+            </div>
+            <div class="text-center mt-4">
+                <a href="pages/sanpham.html" class="btn btn-primary btn-lg">
+                    Xem tất cả sản phẩm <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Discount Products Section -->
+    <section class="products-section py-5">
+        <div class="container">
+            <h3 class="mb-4">
+                <i class="fas fa-percent text-success"></i> Sản phẩm khuyến mãi
+            </h3>
+            <div class="d-flex justify-content-center mb-4">
+                <div class="countdown-container bg-success text-white p-3 rounded">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-clock"></i>
+                        <span class="fw-bold">Thời gian còn lại:</span>
+                        <div id="discountCountdown" class="d-flex gap-2">
+                            <!-- Countdown will be loaded by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="row g-4" id="discountProducts">
+                <!-- Products will be loaded by JavaScript -->
+            </div>
+            <div class="text-center mt-4">
+                <a href="pages/sanpham.html" class="btn btn-success btn-lg">
+                    Xem tất cả khuyến mãi <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Best Selling Products Section -->
+    <section class="products-section py-5">
+        <div class="container">
+            <h3 class="mb-4">
+                <i class="fas fa-chart-line text-primary"></i> Sản phẩm bán chạy
+            </h3>
+            <div class="row g-4" id="bestSellingProducts">
+                <!-- Products will be loaded by JavaScript -->
+            </div>
+            <div class="text-center mt-4">
+                <a href="pages/sanpham.html" class="btn btn-primary btn-lg">
+                    Xem tất cả sản phẩm <i class="fas fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section py-5 bg-light">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-3 col-6">
+                    <div class="feature-card text-center">
+                        <i class="fas fa-shipping-fast fa-3x text-primary mb-3"></i>
+                        <h5>Giao hàng nhanh</h5>
+                        <p class="text-muted">Trong 2 giờ hoặc nhận tại cửa hàng</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="feature-card text-center">
+                        <i class="fas fa-shield-alt fa-3x text-success mb-3"></i>
+                        <h5>Bảo hành chính hãng</h5>
+                        <p class="text-muted">Bảo hành tại hơn 2000 điểm toàn quốc</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="feature-card text-center">
+                        <i class="fas fa-exchange-alt fa-3x text-warning mb-3"></i>
+                        <h5>Đổi trả dễ dàng</h5>
+                        <p class="text-muted">1 đổi 1 trong 30 ngày nếu lỗi</p>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6">
+                    <div class="feature-card text-center">
+                        <i class="fas fa-headset fa-3x text-info mb-3"></i>
+                        <h5>Hỗ trợ 24/7</h5>
+                        <p class="text-muted">Hotline: 1800.6789</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="about-section py-5">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h2 class="mb-4">Về Thế Giới Di Động</h2>
+                    <p class="lead">Hệ thống bán lẻ điện thoại di động, smartphone, máy tính bảng, tablet, laptop, phụ kiện, smartwatch, đồng hồ và thiết bị số hàng đầu Việt Nam.</p>
+                    <p>Với hơn 3000+ cửa hàng trên toàn quốc, chúng tôi cam kết mang đến cho khách hàng:</p>
+                    <ul>
+                        <li><i class="fas fa-check text-success"></i> Sản phẩm chính hãng 100%</li>
+                        <li><i class="fas fa-check text-success"></i> Giá tốt nhất thị trường</li>
+                        <li><i class="fas fa-check text-success"></i> Dịch vụ chuyên nghiệp</li>
+                        <li><i class="fas fa-check text-success"></i> Bảo hành uy tín</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <div class="text-center">
+                        <i class="fas fa-store fa-10x text-primary" style="opacity: 0.1;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Onboarding Survey Modal (5 Bước - 5 Màn hình câu hỏi khởi tạo Cold-Start) -->
+    <div class="modal fade" id="onboardingSurveyModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered survey-modal-compact">
+            <div class="modal-content onboarding-modal-content border-0 shadow-lg">
+                <!-- Header -->
+                <div class="onboarding-modal-header text-white px-3 py-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="survey-header-icon">
+                                <i class="fas fa-wand-magic-sparkles"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0 fs-6">Khảo sát cá nhân</h5>
+                                <small class="text-white-50" style="font-size: 0.76rem;" id="surveyStepSubtitle">Bước 1/5 • Chọn thương hiệu yêu thích</small>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-warning text-dark px-2 py-1 rounded-pill fw-bold" style="font-size: 0.75rem;" id="surveyStepBadge">
+                                Câu 1 / 5
+                            </span>
+                            <button type="button" class="btn-close btn-close-white" style="font-size: 0.75rem;" onclick="skipOnboardingSurvey()" aria-label="Đóng"></button>
+                        </div>
+                    </div>
+                    <!-- Thanh tiến trình 5 bước -->
+                    <div class="survey-progress-track mt-2">
+                        <div class="survey-progress-fill" id="surveyProgressBar" style="width: 20%;"></div>
+                    </div>
+                </div>
+
+                <!-- Body: 5 Màn hình (Mỗi màn hình 1 câu hỏi) -->
+                <div class="modal-body p-3 survey-modal-body">
+                    <!-- MÀN HÌNH 1/5: Thương hiệu yêu thích -->
+                    <div class="survey-step-pane" id="surveyStep1">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h5 class="fw-bold text-dark mb-0">
+                                1. Bạn đang quan tâm hoặc yêu thích hãng điện thoại nào?
+                            </h5>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">Chọn nhiều</span>
+                        </div>
+                        <div class="row g-3" id="surveyBrandsGroup">
+                            <div class="col-6 col-md-4">
+                                <div class="survey-chip-card" data-value="Apple" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-brand-badge brand-apple">
+                                        <i class="fab fa-apple me-1"></i>
+                                        <span>iPhone</span>
+                                    </div>
+                                    <div class="fw-bold text-dark mt-1">Apple</div>
+                                    <small class="text-muted">iOS mượt mà, giữ giá</small>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="survey-chip-card" data-value="Samsung" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-brand-badge brand-samsung">
+                                        <span>SAMSUNG</span>
+                                    </div>
+                                    <div class="fw-bold text-dark mt-1">Samsung</div>
+                                    <small class="text-muted">Galaxy AI, màn AMOLED</small>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="survey-chip-card" data-value="Xiaomi" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-brand-badge brand-xiaomi">
+                                        <span class="mi-box">mi</span>
+                                        <span>Xiaomi</span>
+                                    </div>
+                                    <div class="fw-bold text-dark mt-1">Xiaomi</div>
+                                    <small class="text-muted">Cấu hình cao, sạc nhanh</small>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="survey-chip-card" data-value="OPPO" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-brand-badge brand-oppo">
+                                        <span>OPPO</span>
+                                    </div>
+                                    <div class="fw-bold text-dark mt-1">OPPO</div>
+                                    <small class="text-muted">Chuyên gia chân dung AI</small>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="survey-chip-card" data-value="Vivo" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-brand-badge brand-vivo">
+                                        <span>vivo</span>
+                                    </div>
+                                    <div class="fw-bold text-dark mt-1">Vivo</div>
+                                    <small class="text-muted">Camera ZEISS sắc nét</small>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <div class="survey-chip-card" data-value="Realme" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-brand-badge brand-realme">
+                                        <span>realme</span>
+                                    </div>
+                                    <div class="fw-bold text-dark mt-1">Realme</div>
+                                    <small class="text-muted">Trẻ trung, pin bền bỉ</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MÀN HÌNH 2/5: Khoảng ngân sách -->
+                    <div class="survey-step-pane d-none" id="surveyStep2">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h5 class="fw-bold text-dark mb-0">
+                                2. Khoảng ngân sách dự kiến của bạn cho chiếc máy mới?
+                            </h5>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">Chọn 1 mức</span>
+                        </div>
+                        <div class="row g-3" id="surveyBudgetGroup">
+                            <div class="col-12 col-md-6">
+                                <div class="survey-option-box d-flex align-items-center gap-3" data-min="0" data-max="7000000" onclick="selectSurveySingleOption('#surveyBudgetGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-success-subtle text-success">
+                                        <i class="fas fa-coins"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Dưới 7 triệu</div>
+                                        <small class="text-muted">Phổ thông, tiết kiệm, đáp ứng tốt nhu cầu cơ bản</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="survey-option-box d-flex align-items-center gap-3" data-min="7000000" data-max="15000000" onclick="selectSurveySingleOption('#surveyBudgetGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-primary-subtle text-primary">
+                                        <i class="fas fa-wallet"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Từ 7 – 15 triệu</div>
+                                        <small class="text-muted">Tầm trung cân bằng nhất giữa thiết kế & hiệu năng</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="survey-option-box d-flex align-items-center gap-3" data-min="15000000" data-max="25000000" onclick="selectSurveySingleOption('#surveyBudgetGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-info-subtle text-info">
+                                        <i class="fas fa-gem"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Từ 15 – 25 triệu</div>
+                                        <small class="text-muted">Cận cao cấp, cấu hình mạnh, camera sắc nét</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="survey-option-box d-flex align-items-center gap-3" data-min="25000000" data-max="100000000" onclick="selectSurveySingleOption('#surveyBudgetGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-warning-subtle text-warning">
+                                        <i class="fas fa-crown"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Trên 25 triệu</div>
+                                        <small class="text-muted">Flagship đầu bảng, công nghệ đỉnh cao nhất</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="survey-option-box d-flex align-items-center justify-content-center gap-2 py-2" data-min="0" data-max="0" onclick="selectSurveySingleOption('#surveyBudgetGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <i class="fas fa-wand-magic-sparkles text-primary"></i>
+                                    <span class="fw-bold text-dark">Linh hoạt mọi mức giá</span>
+                                    <small class="text-muted">(Ưu tiên máy phù hợp nhu cầu nhất)</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MÀN HÌNH 3/5: Nhu cầu sử dụng thực tế -->
+                    <div class="survey-step-pane d-none" id="surveyStep3">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h5 class="fw-bold text-dark mb-0">
+                                3. Bạn thường dùng điện thoại vào mục đích nào nhiều nhất?
+                            </h5>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1">Chọn nhiều</span>
+                        </div>
+                        <div class="row g-3" id="surveyUsageGroup">
+                            <div class="col-12 col-md-6">
+                                <div class="survey-option-box d-flex align-items-start gap-3" data-value="gaming" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-danger-subtle text-danger">
+                                        <i class="fas fa-gamepad"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Chiến Game & Đa nhiệm</div>
+                                        <small class="text-muted">Ưu tiên chip khỏe, màn hình 120Hz mượt mà</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="survey-option-box d-flex align-items-start gap-3" data-value="camera" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-primary-subtle text-primary">
+                                        <i class="fas fa-camera-retro"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Chụp ảnh & Quay Vlog</div>
+                                        <small class="text-muted">Camera chống rung OIS, chụp đêm, zoom xa</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="survey-option-box d-flex align-items-start gap-3" data-value="battery" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-success-subtle text-success">
+                                        <i class="fas fa-battery-full"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Pin trâu & Sạc siêu nhanh</div>
+                                        <small class="text-muted">Dung lượng pin 5000mAh+ dùng liên tục cả ngày</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="survey-option-box d-flex align-items-start gap-3" data-value="daily" onclick="toggleSurveyMultiChip(this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-info-subtle text-info">
+                                        <i class="fas fa-briefcase"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Công việc & Học tập</div>
+                                        <small class="text-muted">Bền bỉ, sóng khỏe, hoạt động ổn định lâu dài</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MÀN HÌNH 4/5: Dung lượng RAM & Bộ nhớ -->
+                    <div class="survey-step-pane d-none" id="surveyStep4">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h5 class="fw-bold text-dark mb-0">
+                                4. Bạn cần mức dung lượng RAM & Bộ nhớ lưu trữ nào?
+                            </h5>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">Chọn 1 mức</span>
+                        </div>
+                        <div class="row g-3" id="surveyRamStorageGroup">
+                            <div class="col-12">
+                                <div class="survey-option-box d-flex align-items-center gap-3" data-value="basic" onclick="selectSurveySingleOption('#surveyRamStorageGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-secondary-subtle text-secondary">
+                                        <i class="fas fa-sd-card"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Cơ bản tiết kiệm (RAM 6–8GB / Bộ nhớ 128GB)</div>
+                                        <small class="text-muted">Đáp ứng tốt nhu cầu lướt web, mạng xã hội và lưu trữ vừa phải</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="survey-option-box d-flex align-items-center gap-3" data-value="standard" onclick="selectSurveySingleOption('#surveyRamStorageGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-primary-subtle text-primary">
+                                        <i class="fas fa-microchip"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Tiêu chuẩn phổ biến (RAM 8–12GB / Bộ nhớ 256GB)</div>
+                                        <small class="text-muted">Đa nhiệm mượt mà, thoải mái lưu ảnh & video trong 3–4 năm</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="survey-option-box d-flex align-items-center gap-3" data-value="high" onclick="selectSurveySingleOption('#surveyRamStorageGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-warning-subtle text-warning">
+                                        <i class="fas fa-rocket"></i>
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">Dung lượng khủng (RAM 12–16GB / Bộ nhớ 512GB+)</div>
+                                        <small class="text-muted">Quay video 4K/8K chuyên nghiệp & tải nhiều tựa game nặng</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MÀN HÌNH 5/5: Kiểu dáng màn hình & Ưu đãi -->
+                    <div class="survey-step-pane d-none" id="surveyStep5">
+                        <div class="d-flex align-items-center justify-content-between mb-3">
+                            <h5 class="fw-bold text-dark mb-0">
+                                5. Bạn thích kiểu dáng màn hình và ưu đãi nào?
+                            </h5>
+                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle rounded-pill px-3 py-1">Bước cuối</span>
+                        </div>
+                        <div class="row g-3 mb-3" id="surveyScreenGroup">
+                            <div class="col-12 col-md-4">
+                                <div class="survey-option-box text-center" data-value="large" onclick="selectSurveySingleOption('#surveyScreenGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-primary-subtle text-primary mx-auto mb-2">
+                                        <i class="fas fa-expand"></i>
+                                    </div>
+                                    <div class="fw-bold text-dark">Màn hình lớn</div>
+                                    <small class="text-muted">6.7"–6.8" xem phim, chiến game đã</small>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="survey-option-box text-center" data-value="compact" onclick="selectSurveySingleOption('#surveyScreenGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-success-subtle text-success mx-auto mb-2">
+                                        <i class="fas fa-mobile-screen"></i>
+                                    </div>
+                                    <div class="fw-bold text-dark">Nhỏ gọn vừa tay</div>
+                                    <small class="text-muted">6.1"–6.4" dễ cầm nắm bằng 1 tay</small>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-4">
+                                <div class="survey-option-box text-center" data-value="foldable" onclick="selectSurveySingleOption('#surveyScreenGroup', this)">
+                                    <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                                    <div class="survey-opt-icon bg-warning-subtle text-warning mx-auto mb-2">
+                                        <i class="fas fa-book-open"></i>
+                                    </div>
+                                    <div class="fw-bold text-dark">Màn hình Gập</div>
+                                    <small class="text-muted">Fold / Flip thời thượng, độc đáo</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-check form-switch p-3 bg-danger-subtle bg-opacity-50 rounded-3 border border-danger-subtle">
+                            <input class="form-check-input ms-0 me-2" type="checkbox" id="surveyPrioritizeDiscount">
+                            <label class="form-check-label fw-semibold text-danger" for="surveyPrioritizeDiscount">
+                                <i class="fas fa-fire me-1"></i> Ưu tiên đẩy các mẫu điện thoại đang có chương trình Giảm giá sâu lên đầu
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer điều hướng Modal -->
+                <div class="modal-footer justify-content-between bg-light px-3 py-2">
+                    <button type="button" class="btn btn-secondary btn-sm px-3 fw-semibold" onclick="skipOnboardingSurvey()">
+                        Bỏ qua
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold d-none" id="btnSurveyPrev" onclick="changeSurveyStep(-1)">
+                            <i class="fas fa-arrow-left me-1"></i> Quay lại
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold" id="btnSurveyNext" onclick="changeSurveyStep(1)">
+                            Tiếp theo <i class="fas fa-arrow-right ms-1"></i>
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm px-3 fw-semibold d-none" id="btnSurveySubmit" onclick="submitOnboardingSurveyForm()">
+                            <i class="fas fa-check-circle me-1"></i> Hoàn tất & Xem gợi ý
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Component -->
+    <div id="app-footer"></div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Swiper JS -->
+    <script src="https://cdn.jsdelivr.net/npm/swiper@10/swiper-bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+        <!-- Backend API Services Layer -->
+    <script src="js/services/api-bundle.js?v=20261022"></script>
+    <!-- UI Components -->
+    <script src="js/components/header.js"></script>
+    <script src="js/components/footer.js"></script>
+    <script src="js/settings-loader.js"></script>
+    <script src="js/auth.js?v=20261023_logout"></script>
+    <script src="js/main.js"></script>
+    <script src="js/pages/home.js?v=20261023_clean"></script>
+    
+    
+    
+</body>
+</html>

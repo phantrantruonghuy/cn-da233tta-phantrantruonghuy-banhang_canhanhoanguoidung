@@ -1,0 +1,270 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chi tiết sản phẩm - Thế Giới Di Động</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="../images/banners/08Oct Anis  Free Upload .png">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+  <!-- Header -->
+<!-- Header Component -->
+    <div id="app-header"></div>
+
+<!-- CSS -->
+<link rel="stylesheet" href="../css/pages/chitiet.css">
+
+    <!-- Breadcrumb -->
+    <section class="breadcrumb-section py-3 bg-light">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="../index.html">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="sanpham.html">Điện thoại</a></li>
+                    <li class="breadcrumb-item active" aria-current="page" id="productBreadcrumb">Chi tiết</li>
+                </ol>
+            </nav>
+        </div>
+    </section>
+
+    <!-- Product Detail Section -->
+    <section class="product-detail py-4">
+        <div class="container">
+            <div class="row g-4">
+                <!-- Product Image -->
+                <div class="col-lg-5">
+                    <div class="product-image-section">
+                        <div class="main-image mb-3 text-center bg-white p-3 rounded border">
+                            <img src="" alt="" class="img-fluid" id="mainImage" style="max-height: 400px; object-fit: contain;">
+                        </div>
+                        <div class="image-thumbnails d-flex gap-2 flex-wrap justify-content-center">
+                            <!-- Thumbnails will be loaded by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Product Info -->
+                <div class="col-lg-7">
+                    <div class="product-info">
+                        <h2 class="product-title mb-3" id="productTitle"></h2>
+                        
+                        <div class="product-rating mb-3">
+                            <div class="stars">
+                                <i class="fas fa-star text-warning"></i>
+                                <i class="fas fa-star text-warning"></i>
+                                <i class="fas fa-star text-warning"></i>
+                                <i class="fas fa-star text-warning"></i>
+                                <i class="fas fa-star text-warning"></i>
+                            </div>
+                            <span class="text-muted ms-2">(128 đánh giá) | Đã bán 500+</span>
+                        </div>
+
+                        <div class="product-price mb-4">
+                            <h3 class="text-danger fw-bold mb-2">
+                                <span id="productPrice"></span>
+                                <span class="text-decoration-line-through text-muted fs-5 ms-2" id="oldPrice"></span>
+                            </h3>
+                            <span class="badge bg-danger" id="discount"></span>
+                        </div>
+
+                        <!-- Promotions -->
+                        <div class="promotions mb-4">
+                            <h5 class="mb-3"><i class="fas fa-gift text-danger"></i> Khuyến mãi</h5>
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    Giảm thêm 500.000đ khi thanh toán qua VNPay
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    Trả góp 0% qua thẻ tín dụng
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    Thu cũ đổi mới - Trợ giá lên đến 1.000.000đ
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success"></i>
+                                    Bảo hành chính hãng 12 tháng
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Quantity and Actions -->
+                        <div class="product-actions mb-4">
+                            <div class="row g-3">
+                                <div class="col-md-3">
+                                    <div class="input-group">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="decreaseQuantity()">
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                        <input type="number" class="form-control text-center" value="1" min="1" id="quantity">
+                                        <button class="btn btn-outline-secondary" type="button" onclick="increaseQuantity()">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-9">
+                                    <button class="btn btn-primary btn-lg w-100" onclick="addToCart()">
+                                        <i class="fas fa-shopping-cart"></i> THÊM VÀO GIỎ HÀNG
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <button class="btn btn-outline-primary btn-lg w-100">
+                                    <i class="fas fa-phone"></i> GỌI ĐẶT HÀNG: <span data-setting="hotline">1800.6789</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Product Details Tabs -->
+            <div class="row mt-5">
+                <div class="col-12">
+                    <ul class="nav nav-tabs" id="productTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="specs-tab" data-bs-toggle="tab" data-bs-target="#specs" type="button">
+                                <i class="fas fa-list"></i> Thông số kỹ thuật
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="description-tab" data-bs-toggle="tab" data-bs-target="#description" type="button">
+                                <i class="fas fa-info-circle"></i> Mô tả sản phẩm
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button">
+                                <i class="fas fa-star"></i> Đánh giá (128)
+                            </button>
+                        </li>
+                    </ul>
+                    <div class="tab-content border border-top-0 p-4" id="productTabsContent">
+                        <!-- Specifications -->
+                        <div class="tab-pane fade show active" id="specs" role="tabpanel">
+                            <table class="table table-bordered" id="specsTable">
+                                <!-- Specs will be loaded by JavaScript -->
+                            </table>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="tab-pane fade" id="description" role="tabpanel">
+                            <div id="productDescription">
+                                <!-- Description will be loaded by JavaScript -->
+                            </div>
+                        </div>
+
+                        <!-- Reviews -->
+                        <div class="tab-pane fade" id="reviews" role="tabpanel">
+                            <div class="reviews-section">
+                                <h5 class="mb-4">Đánh giá từ khách hàng</h5>
+                                
+                                <!-- Form đánh giá (chỉ hiện nếu đã mua) -->
+                                <div id="reviewFormSection" style="display: none;">
+                                    <div class="card mb-4">
+                                        <div class="card-body">
+                                            <h6 class="card-title mb-3">Viết đánh giá của bạn</h6>
+                                            <form id="productReviewForm">
+                                                <div class="mb-3">
+                                                    <label class="form-label">Đánh giá của bạn <span class="text-danger">*</span></label>
+                                                    <div class="rating-input">
+                                                        <input type="radio" name="rating" value="5" id="star5" required>
+                                                        <label for="star5"><i class="fas fa-star text-warning"></i></label>
+                                                        <input type="radio" name="rating" value="4" id="star4">
+                                                        <label for="star4"><i class="fas fa-star text-warning"></i></label>
+                                                        <input type="radio" name="rating" value="3" id="star3">
+                                                        <label for="star3"><i class="fas fa-star text-warning"></i></label>
+                                                        <input type="radio" name="rating" value="2" id="star2">
+                                                        <label for="star2"><i class="fas fa-star text-warning"></i></label>
+                                                        <input type="radio" name="rating" value="1" id="star1">
+                                                        <label for="star1"><i class="fas fa-star text-warning"></i></label>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Nhận xét <span class="text-danger">*</span></label>
+                                                    <textarea class="form-control" id="reviewComment" rows="4" required placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm này..."></textarea>
+                                                </div>
+                                                <button type="submit" class="btn btn-primary">
+                                                    <i class="fas fa-paper-plane"></i> Gửi đánh giá
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Thông báo nếu chưa mua -->
+                                <div id="notPurchasedMessage" style="display: none;">
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i> Bạn cần mua sản phẩm này trước khi có thể đánh giá.
+                                    </div>
+                                </div>
+                                
+                                <!-- Danh sách đánh giá -->
+                                <div id="reviewsList">
+                                    <!-- Reviews will be loaded by JavaScript -->
+                                    <p class="text-muted">Đang tải đánh giá...</p>
+                                </div>
+
+                                <div class="text-center mt-4">
+                                    <a href="danhgia.html" class="btn btn-outline-primary">
+                                        Xem tất cả đánh giá <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Related Products -->
+            <div class="row mt-5">
+                <div class="col-12">
+                    <h4 class="mb-4"><i class="fas fa-layer-group"></i> Sản phẩm liên quan</h4>
+                    <div class="row g-3" id="relatedProducts">
+                        <!-- Related products will be loaded by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Recommended Accessories Section -->
+    <section id="recommendedAccessories">
+        <!-- Accessories will be loaded by JavaScript -->
+    </section>
+
+    <!-- Footer -->
+    <!-- Footer Component -->
+    <div id="app-footer"></div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+        <!-- Backend API Services Layer -->
+    <script src="../js/services/api-bundle.js"></script>
+    <!-- UI Components -->
+    <script src="../js/components/header.js"></script>
+    <script src="../js/components/footer.js"></script>
+    <script src="../js/settings-loader.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/pages/product-detail.js"></script>
+    
+</body>
+</html>

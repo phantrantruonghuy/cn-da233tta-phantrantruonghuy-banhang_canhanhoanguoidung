@@ -1,0 +1,259 @@
+/**
+ * Product Detail Page Controller
+ * Tải chi tiết sản phẩm và danh sách đánh giá từ Node.js REST API
+ * Xử lý thêm vào giỏ hàng, mua ngay và gửi đánh giá
+ */
+
+let currentProduct = null;
+
+function getProductIdFromURL() {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('id');
+}
+
+/**
+ * Tải thông tin chi tiết sản phẩm từ Backend
+ */
+async function loadProductDetail() {
+    const productId = getProductIdFromURL();
+    if (!productId) {
+        window.location.href = 'sanpham.html';
+        return;
+    }
+
+    try {
+        const res = await ProductService.getById(productId);
+        currentProduct = (res && (res.data || res.product || res)) || null;
+
+        if (!currentProduct || !currentProduct.name) {
+            alert('Không tìm thấy sản phẩm!');
+            window.location.href = 'sanpham.html';
+            return;
+        }
+
+        renderProductInfo(currentProduct);
+        loadRelatedProducts(currentProduct);
+        loadProductReviews(productId);
+
+        if (typeof PersonalizationService !== 'undefined' && typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+            PersonalizationService.recordView(productId).catch(() => {});
+        }
+    } catch (err) {
+        console.error('[loadProductDetail] Lỗi:', err);
+        alert('Không thể kết nối đến máy chủ để lấy thông tin sản phẩm!');
+    }
+}
+
+/**
+ * Điền dữ liệu sản phẩm vào DOM
+ */
+function renderProductInfo(product) {
+    document.title = `${product.name} - Thế Giới Di Động`;
+
+    const breadcrumb = document.getElementById('productBreadcrumb');
+    if (breadcrumb) breadcrumb.textContent = product.name;
+
+    const titleEl = document.getElementById('productTitle');
+    if (titleEl) titleEl.textContent = product.name;
+
+    const mainImage = document.getElementById('mainImage');
+    if (mainImage) {
+        mainImage.src = product.image;
+        mainImage.alt = product.name;
+    }
+
+    // Render danh sách ảnh thu nhỏ
+    const thumbnails = document.querySelector('.image-thumbnails');
+    if (thumbnails) {
+        const images = product.images && product.images.length > 0 ? product.images : [product.image, product.image, product.image];
+        thumbnails.innerHTML = images.slice(0, 4).map((img, idx) => `
+            <img src="${img}" alt="${product.name} - ${idx + 1}" class="${idx === 0 ? 'active' : ''}" 
+                 onclick="changeMainImage('${img}', this)" style="cursor: pointer; max-height: 70px; object-fit: contain;">
+        `).join('');
+    }
+
+    // Giá và khuyến mãi
+    const priceEl = document.getElementById('productPrice');
+    if (priceEl) priceEl.textContent = formatPrice(product.price);
+
+    const oldPriceEl = document.getElementById('oldPrice');
+    if (oldPriceEl) {
+        oldPriceEl.textContent = product.oldPrice ? formatPrice(product.oldPrice) : '';
+    }
+
+    const discountEl = document.getElementById('discount');
+    if (discountEl) {
+        if (product.discount > 0) {
+            discountEl.textContent = `-${product.discount}%`;
+            discountEl.style.display = 'inline-block';
+        } else {
+            discountEl.style.display = 'none';
+        }
+    }
+
+    // Bảng thông số kỹ thuật (Specs)
+    const specsTable = document.getElementById('specsTable');
+    if (specsTable) {
+        const specs = product.specs || {};
+        if (Object.keys(specs).length > 0) {
+            specsTable.innerHTML = `
+                <tbody>
+                    ${Object.entries(specs).map(([key, val]) => `
+                        <tr>
+                            <td class="bg-light fw-bold" style="width: 35%;">${key}</td>
+                            <td>${val}</td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            `;
+        } else {
+            specsTable.innerHTML = `
+                <tbody>
+                    <tr><td class="bg-light fw-bold" style="width: 35%;">Màn hình</td><td>${product.screen || '6.7 inch Super AMOLED'}</td></tr>
+                    <tr><td class="bg-light fw-bold">Camera sau</td><td>${product.camera || '48MP, 12MP, 12MP'}</td></tr>
+                    <tr><td class="bg-light fw-bold">CPU</td><td>${product.cpu || 'Chipset hiệu năng cao'}</td></tr>
+                    <tr><td class="bg-light fw-bold">RAM</td><td>${product.ram ? product.ram + ' GB' : '8 GB'}</td></tr>
+                    <tr><td class="bg-light fw-bold">Bộ nhớ trong</td><td>${product.storage ? product.storage + ' GB' : '256 GB'}</td></tr>
+                    <tr><td class="bg-light fw-bold">Dung lượng Pin</td><td>${product.battery ? product.battery + ' mAh' : '5000 mAh'}</td></tr>
+                </tbody>
+            `;
+        }
+    }
+
+    // Mô tả sản phẩm
+    const descEl = document.getElementById('productDescription');
+    if (descEl) {
+        descEl.innerHTML = product.description 
+            ? `<p class="lead">${product.description}</p>`
+            : `<p class="text-muted">Thông tin mô tả chi tiết đang được cập nhật...</p>`;
+    }
+}
+
+function changeMainImage(src, element) {
+    const mainImage = document.getElementById('mainImage');
+    if (mainImage) mainImage.src = src;
+
+    document.querySelectorAll('.image-thumbnails img').forEach(img => img.classList.remove('active'));
+    if (element) element.classList.add('active');
+}
+
+/**
+ * Tải các sản phẩm tương tự
+ */
+async function loadRelatedProducts(product) {
+    const container = document.getElementById('relatedProducts');
+    if (!container) return;
+
+    try {
+        const res = await ProductService.getAll({ brand: product.brand, limit: 4 });
+        const list = (res && (res.data || res.products || res)) || [];
+        const related = list.filter(p => (p.id || p._id) != (product.id || product._id)).slice(0, 4);
+
+        if (related.length > 0) {
+            container.innerHTML = related.map(p => renderProductCardWithoutBadges(p)).join('');
+        } else {
+            container.innerHTML = '<div class="col-12 text-muted">Không có sản phẩm tương tự</div>';
+        }
+    } catch (e) {
+        console.warn('Lỗi tải sản phẩm tương tự:', e.message);
+    }
+}
+
+/**
+ * Tải danh sách đánh giá của sản phẩm
+ */
+async function loadProductReviews(productId) {
+    const listEl = document.getElementById('reviewsList');
+    const formSection = document.getElementById('reviewFormSection');
+    if (!listEl) return;
+
+    // Cho phép gửi đánh giá nếu đã đăng nhập
+    if (formSection) {
+        formSection.style.display = AuthService.isAuthenticated() ? 'block' : 'none';
+    }
+
+    try {
+        const res = await ReviewService.getByProduct(productId);
+        const reviews = (res && (res.data || res.reviews || res)) || [];
+
+        if (Array.isArray(reviews) && reviews.length > 0) {
+            listEl.innerHTML = reviews.map(r => `
+                <div class="card mb-3 border-0 bg-light">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="card-subtitle fw-bold mb-0">${r.name || 'Khách hàng'}</h6>
+                            <small class="text-muted">${r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</small>
+                        </div>
+                        <div class="mb-2">${renderStars(r.rating || 5)}</div>
+                        <p class="card-text mb-0">${r.comment || ''}</p>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            listEl.innerHTML = '<div class="text-muted py-3">Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên đánh giá!</div>';
+        }
+    } catch (err) {
+        listEl.innerHTML = '<div class="text-muted py-3">Chưa có đánh giá nào.</div>';
+    }
+}
+
+// Xử lý gửi form đánh giá
+async function handleReviewSubmit(e) {
+    if (e) e.preventDefault();
+
+    const productId = getProductIdFromURL();
+    const ratingInput = document.querySelector('input[name="rating"]:checked');
+    const commentInput = document.getElementById('reviewComment');
+
+    if (!ratingInput) {
+        alert('Vui lòng chọn số sao đánh giá!');
+        return;
+    }
+    if (!commentInput || !commentInput.value.trim()) {
+        alert('Vui lòng nhập nội dung đánh giá!');
+        return;
+    }
+
+    const user = AuthService.getCurrentUser() || {};
+    try {
+        await ReviewService.create({
+            productId: productId,
+            rating: Number(ratingInput.value),
+            comment: commentInput.value.trim(),
+            name: user.name || 'Khách hàng',
+            phone: user.phone || ''
+        });
+        alert('Cảm ơn bạn đã gửi đánh giá! Đánh giá sẽ được hiển thị sau khi duyệt.');
+        commentInput.value = '';
+        loadProductReviews(productId);
+    } catch (err) {
+        alert(err.message || 'Không thể gửi đánh giá lúc này.');
+    }
+}
+
+// Thêm vào giỏ hàng
+async function addCurrentToCart() {
+    if (!currentProduct) return false;
+    const qtyInput = document.getElementById('quantity');
+    const qty = qtyInput ? parseInt(qtyInput.value) || 1 : 1;
+
+    return await addToCart(currentProduct.id || currentProduct._id, qty);
+}
+
+// Mua ngay -> thêm vào giỏ và chuyển sang giỏ hàng / checkout
+async function buyNow() {
+    if (!currentProduct) return;
+    const added = await addCurrentToCart();
+    if (added) {
+        window.location.href = 'giohang.html';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadProductDetail();
+
+    const reviewForm = document.getElementById('productReviewForm');
+    if (reviewForm) {
+        reviewForm.addEventListener('submit', handleReviewSubmit);
+    }
+});

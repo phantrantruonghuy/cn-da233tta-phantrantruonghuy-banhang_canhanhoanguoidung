@@ -1,0 +1,15 @@
+/**
+ * Base CSS Variables
+ * Định nghĩa bảng màu và biến hệ thống dùng chung
+ */
+:root {
+    --bs-primary: #0066cc;
+    --bs-primary-rgb: 0, 102, 204;
+    --primary-color: #0066cc;
+    --secondary-color: #ff6600;
+    --success-color: #28a745;
+    --danger-color: #dc3545;
+    --dark-blue: #001f3f;
+    --light-bg: #f8f9fa;
+    --border-color: #e9ecef;
+}

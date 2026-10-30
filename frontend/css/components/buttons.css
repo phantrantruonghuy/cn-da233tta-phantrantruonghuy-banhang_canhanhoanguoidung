@@ -1,0 +1,28 @@
+/**
+ * Button & Floating Controls Component CSS
+ */
+.btn-primary {
+    --bs-btn-bg: #0066cc;
+    --bs-btn-border-color: #0066cc;
+    --bs-btn-hover-bg: #0052a3;
+    --bs-btn-hover-border-color: #0052a3;
+}
+
+.btn-floating {
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    transition: all 0.3s ease;
+}
+
+.btn-floating:hover {
+    transform: translateY(-3px);
+}

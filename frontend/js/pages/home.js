@@ -1,0 +1,702 @@
+const swiper = new Swiper(".bannerSwiper", {
+    loop: true,
+    autoplay: { delay: 4000 },
+    pagination: { el: ".swiper-pagination", clickable: true },
+    navigation: {
+      nextEl: ".swiper-button-next",
+      prevEl: ".swiper-button-prev",
+    },
+  });
+
+// Brands marquee initializer: clone items for seamless loop and enable pause on hover
+      document.addEventListener('DOMContentLoaded', function() {
+        const track = document.getElementById('brandsTrack');
+        if (!track) return;
+
+        // Duplicate children to allow seamless infinite scroll
+        const children = Array.from(track.children);
+        children.forEach(node => {
+          const clone = node.cloneNode(true);
+          track.appendChild(clone);
+        });
+
+        // Pause on hover
+        track.parentElement.addEventListener('mouseenter', () => track.classList.add('paused'));
+        track.parentElement.addEventListener('mouseleave', () => track.classList.remove('paused'));
+      });
+
+// === Flash sale swiper init ===
+      document.addEventListener('DOMContentLoaded', function () {
+        if (typeof Swiper !== 'undefined' && document.querySelector('.flashSwiper')) {
+          new Swiper('.flashSwiper', {
+            slidesPerView: 3,
+            spaceBetween: 20,
+            loop: true,
+            navigation: {
+              nextEl: '.flashSwiper .swiper-button-next',
+              prevEl: '.flashSwiper .swiper-button-prev',
+            },
+            pagination: {
+              el: '.flashSwiper .swiper-pagination',
+              clickable: true,
+            },
+            breakpoints: {
+              0: { slidesPerView: 1 },
+              576: { slidesPerView: 2 },
+              992: { slidesPerView: 3 }
+            }
+          });
+        }
+
+        // === Flash sale countdown ===
+        const countdownEl = document.getElementById('flashCountdown');
+        if (countdownEl) {
+          // target: 2025-11-07 00:00 local time (adjust as needed)
+          const target = new Date('2025-11-07T00:00:00');
+
+          function updateCountdown() {
+            const now = new Date();
+            let diff = Math.max(0, Math.floor((target - now) / 1000));
+
+            const days = Math.floor(diff / 86400); diff %= 86400;
+            const hours = Math.floor(diff / 3600); diff %= 3600;
+            const minutes = Math.floor(diff / 60); const seconds = diff % 60;
+
+            countdownEl.innerHTML = `
+              <div class="badge bg-danger text-white py-2 px-3">${String(days).padStart(2,'0')}</div>
+              <div class="badge bg-danger text-white py-2 px-3">${String(hours).padStart(2,'0')}</div>
+              <div class="badge bg-danger text-white py-2 px-3">${String(minutes).padStart(2,'0')}</div>
+              <div class="badge bg-danger text-white py-2 px-3">${String(seconds).padStart(2,'0')}</div>
+            `;
+          }
+
+          updateCountdown();
+          setInterval(updateCountdown, 1000);
+        }
+
+        // === Hot products countdown ===
+        const hotCountdownEl = document.getElementById('hotCountdown');
+        if (hotCountdownEl) {
+          // Get target from localStorage or use default
+          const savedHotTarget = localStorage.getItem('hotCountdownTarget');
+          const target = savedHotTarget ? new Date(savedHotTarget) : new Date('2025-12-31T23:59:59');
+
+          function updateHotCountdown() {
+            const now = new Date();
+            let diff = Math.floor((target - now) / 1000);
+
+            if (diff <= 0) {
+              hotCountdownEl.innerHTML = '<span class="text-muted">Đã hết hạn</span> <button class="btn btn-sm btn-outline-primary ms-2" onclick="resetHotCountdown()">Reset</button>';
+              hotCountdownEl.closest('.countdown-container').classList.remove('bg-danger');
+              hotCountdownEl.closest('.countdown-container').classList.add('bg-secondary');
+              return;
+            }
+
+            const days = Math.floor(diff / 86400); diff %= 86400;
+            const hours = Math.floor(diff / 3600); diff %= 3600;
+            const minutes = Math.floor(diff / 60); const seconds = diff % 60;
+
+            hotCountdownEl.innerHTML = `
+              <div class="badge bg-light text-danger py-1 px-2">${String(days).padStart(2,'0')}d</div>
+              <div class="badge bg-light text-danger py-1 px-2">${String(hours).padStart(2,'0')}h</div>
+              <div class="badge bg-light text-danger py-1 px-2">${String(minutes).padStart(2,'0')}m</div>
+              <div class="badge bg-light text-danger py-1 px-2">${String(seconds).padStart(2,'0')}s</div>
+            `;
+          }
+
+          updateHotCountdown();
+          setInterval(updateHotCountdown, 1000);
+        }
+
+        // === Discount products countdown ===
+        const discountCountdownEl = document.getElementById('discountCountdown');
+        if (discountCountdownEl) {
+          // Get target from localStorage or use default
+          const savedDiscountTarget = localStorage.getItem('discountCountdownTarget');
+          const target = savedDiscountTarget ? new Date(savedDiscountTarget) : new Date('2025-12-31T23:59:59');
+
+          function updateDiscountCountdown() {
+            const now = new Date();
+            let diff = Math.floor((target - now) / 1000);
+
+            if (diff <= 0) {
+              discountCountdownEl.innerHTML = '<span class="text-muted">Đã hết hạn</span> <button class="btn btn-sm btn-outline-success ms-2" onclick="resetDiscountCountdown()">Reset</button>';
+              discountCountdownEl.closest('.countdown-container').classList.remove('bg-success');
+              discountCountdownEl.closest('.countdown-container').classList.add('bg-secondary');
+              return;
+            }
+
+            const days = Math.floor(diff / 86400); diff %= 86400;
+            const hours = Math.floor(diff / 3600); diff %= 3600;
+            const minutes = Math.floor(diff / 60); const seconds = diff % 60;
+
+            discountCountdownEl.innerHTML = `
+              <div class="badge bg-light text-success py-1 px-2">${String(days).padStart(2,'0')}d</div>
+              <div class="badge bg-light text-success py-1 px-2">${String(hours).padStart(2,'0')}h</div>
+              <div class="badge bg-light text-success py-1 px-2">${String(minutes).padStart(2,'0')}m</div>
+              <div class="badge bg-light text-success py-1 px-2">${String(seconds).padStart(2,'0')}s</div>
+            `;
+          }
+
+          updateDiscountCountdown();
+          setInterval(updateDiscountCountdown, 1000);
+        }
+      });
+
+      // Reset countdown functions
+      function resetHotCountdown() {
+        // Reset to 30 days from now
+        const newTarget = new Date();
+        newTarget.setDate(newTarget.getDate() + 30);
+        localStorage.setItem('hotCountdownTarget', newTarget.toISOString());
+        location.reload();
+      }
+
+      function resetDiscountCountdown() {
+        // Reset to 30 days from now
+        const newTarget = new Date();
+        newTarget.setDate(newTarget.getDate() + 30);
+        localStorage.setItem('discountCountdownTarget', newTarget.toISOString());
+        location.reload();
+      }
+
+// =========================================================================
+// HỆ THỐNG KHẢO SÁT CÁ NHÂN HÓA LẦN ĐẦU (6 CÂU HỎI) & 4 BỘ LỌC GỢI Ý
+// =========================================================================
+
+const ONBOARDING_STORAGE_KEY = 'tgdd_onboarding_survey_v1';
+const ONBOARDING_SKIPPED_KEY = 'tgdd_onboarding_skipped_session';
+
+let currentSurveyStep = 1;
+let onboardingModalInstance = null;
+let currentRecommenderFilter = 'hybrid';
+
+function getSurveyStorageKey() {
+    try {
+        const user = typeof AuthService !== 'undefined' ? AuthService.getCurrentUser() : null;
+        return user && user.id ? `${ONBOARDING_STORAGE_KEY}_user_${user.id}` : ONBOARDING_STORAGE_KEY;
+    } catch (e) {
+        return ONBOARDING_STORAGE_KEY;
+    }
+}
+
+function getLocalSurveyData() {
+    try {
+        const raw = localStorage.getItem(getSurveyStorageKey());
+        return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function saveLocalSurveyData(data) {
+    try {
+        localStorage.setItem(getSurveyStorageKey(), JSON.stringify(data));
+    } catch (e) {
+        // ignore
+    }
+}
+
+/**
+ * [MỚI THÊM] Đồng bộ trạng thái isSurveyCompleted = true vào localStorage / sessionStorage
+ * để khóa Form Khảo Sát không tự bật lại khi F5 trang hoặc chuyển trang
+ */
+function markUserSurveyCompletedInStorage() {
+    try {
+        const userKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.USER_KEY) ? API_CONFIG.USER_KEY : 'auth_user';
+        [localStorage, sessionStorage].forEach(storage => {
+            const raw = storage.getItem(userKey);
+            if (raw) {
+                const userObj = JSON.parse(raw);
+                userObj.isSurveyCompleted = true;
+                storage.setItem(userKey, JSON.stringify(userObj));
+            }
+        });
+    } catch (e) {
+        // ignore
+    }
+}
+
+/**
+ * Render thẻ sản phẩm kèm Huy hiệu Độ phù hợp (Match Score) & Lý do gợi ý
+ */
+function renderPersonalizedProductCard(product) {
+    if (!product) return '';
+    const detailUrl = `${getCardPagePath('chitiet.html')}?id=${product.id || product._id}`;
+    const matchScore = product.matchScore ? Number(product.matchScore) : null;
+    const reasons = Array.isArray(product.matchReasons) ? product.matchReasons : [];
+
+    return `
+        <div class="col-md-3 col-sm-6 col-6">
+            <div class="card product-card h-100 shadow-sm border-0 position-relative">
+                ${product.discount > 0 ? `<span class="badge bg-danger position-absolute top-0 start-0 m-2" style="z-index:2;">-${product.discount}%</span>` : ''}
+                ${matchScore ? `<span class="badge bg-primary position-absolute top-0 end-0 m-2" style="z-index:2;"><i class="fas fa-bullseye me-1"></i>Phù hợp ${matchScore}%</span>` : ''}
+                <a href="${detailUrl}" class="text-center p-3 mt-2">
+                    <img src="${product.image}" class="card-img-top img-fluid" alt="${product.name}" style="max-height: 190px; object-fit: contain;">
+                </a>
+                <div class="card-body d-flex flex-column justify-content-between pt-2">
+                    <div>
+                        ${reasons.length > 0 ? `<div class="mb-2">${reasons.map(r => `<span class="match-reason-tag">${r}</span>`).join('')}</div>` : ''}
+                        <h6 class="card-title mb-1">
+                            <a href="${detailUrl}" class="text-decoration-none text-dark fw-bold line-clamp-2">${product.name}</a>
+                        </h6>
+                        <div class="small text-muted mb-1">
+                            ${product.ram ? `RAM ${product.ram}GB` : ''} ${product.storage ? `• ${product.storage}GB` : ''}
+                        </div>
+                        <div class="product-rating mb-2">
+                            ${renderStars(product.rating || 5)}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="product-price mb-3">
+                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(product.price)}</span>
+                            ${product.oldPrice ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(product.oldPrice)}</small>` : ''}
+                        </div>
+                        <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${product.id || product._id}')">
+                            <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+/**
+ * Hiển thị thanh tóm tắt các tiêu chí khảo sát mà người dùng đã chọn
+ */
+function renderActiveSurveySummary(survey) {
+    const summaryEl = document.getElementById('activeSurveySummary');
+    if (!summaryEl) return;
+
+    if (!survey || (!survey.favoriteBrands?.length && !survey.usageNeeds?.length && !survey.screenPreference)) {
+        summaryEl.classList.add('d-none');
+        return;
+    }
+
+    const usageMap = {
+        gaming: '🎮 Chiến Game',
+        camera: '📸 Chụp ảnh/Vlog',
+        battery: '🔋 Pin trâu',
+        daily: '💼 Công việc/Học tập'
+    };
+    const ramMap = {
+        basic: 'RAM 6-8GB / 128GB',
+        standard: 'RAM 8-12GB / 256GB',
+        high: 'RAM 12-16GB / 512GB+'
+    };
+    const screenMap = {
+        large: '📱 Màn hình lớn 6.7"-6.8"',
+        compact: '✋ Nhỏ gọn 6.1"-6.4"',
+        foldable: '🦋 Màn hình gập'
+    };
+
+    const tags = [];
+    if (Array.isArray(survey.favoriteBrands) && survey.favoriteBrands.length > 0) {
+        tags.push(`<span class="badge bg-light text-dark border"><i class="fas fa-tag text-primary me-1"></i>Hãng: ${survey.favoriteBrands.join(', ')}</span>`);
+    }
+    if (Number(survey.maxBudget) > 0 || Number(survey.minBudget) > 0) {
+        const minM = Math.round(Number(survey.minBudget || 0) / 1000000);
+        const maxM = Math.round(Number(survey.maxBudget || 0) / 1000000);
+        const label = maxM >= 90 ? `Trên ${minM} triệu` : minM === 0 ? `Dưới ${maxM} triệu` : `${minM} - ${maxM} triệu`;
+        tags.push(`<span class="badge bg-light text-dark border"><i class="fas fa-wallet text-success me-1"></i>Ngân sách: ${label}</span>`);
+    }
+    if (Array.isArray(survey.usageNeeds) && survey.usageNeeds.length > 0) {
+        tags.push(`<span class="badge bg-light text-dark border">${survey.usageNeeds.map(u => usageMap[u] || u).join(', ')}</span>`);
+    }
+    if (survey.ramStorageLevel && ramMap[survey.ramStorageLevel]) {
+        tags.push(`<span class="badge bg-light text-dark border"><i class="fas fa-microchip text-warning me-1"></i>${ramMap[survey.ramStorageLevel]}</span>`);
+    }
+    if (survey.screenPreference && screenMap[survey.screenPreference]) {
+        tags.push(`<span class="badge bg-light text-dark border">${screenMap[survey.screenPreference]}</span>`);
+    }
+
+    summaryEl.className = 'mt-3 d-flex align-items-center gap-2 flex-wrap';
+    summaryEl.innerHTML = `
+        <small class="text-white-50 me-1"><i class="fas fa-check-circle text-warning me-1"></i>Hồ sơ của bạn:</small>
+        ${tags.join('')}
+    `;
+}
+
+/**
+ * Chuyển đổi giữa 4 Bộ lọc Gợi ý Cá nhân hóa trên Trang chủ
+ */
+async function switchRecommenderFilter(filterType, btnEl) {
+    currentRecommenderFilter = filterType || 'hybrid';
+
+    if (btnEl) {
+        document.querySelectorAll('#recommenderFilterTabs .recommender-tab').forEach(b => b.classList.remove('active'));
+        btnEl.classList.add('active');
+    }
+
+    const subtitleEl = document.getElementById('personalizedSubtitle');
+    const descriptions = {
+        hybrid: 'Kết hợp thông minh cả 3 bộ lọc: Cộng tác + Hồ sơ nội dung + Độ phổ biến',
+        content: 'Lọc theo Nội dung (Content-based): Khớp với 6 câu hỏi khảo sát sở thích & các dòng máy bạn đã xem',
+        collaborative: 'Lọc Cộng tác (Collaborative): Đề xuất từ những khách hàng có cùng gu điện thoại giống bạn',
+        popularity: 'Lọc Độ phổ biến (Popularity-based): Top sản phẩm Hot, Bán chạy và được đánh giá 5 sao nhiều nhất'
+    };
+    if (subtitleEl && descriptions[currentRecommenderFilter]) {
+        subtitleEl.textContent = descriptions[currentRecommenderFilter];
+    }
+
+    await loadPersonalizedRecommendations(currentRecommenderFilter);
+}
+
+/**
+ * Tải danh sách sản phẩm từ Backend theo Bộ lọc cá nhân hóa đang chọn
+ */
+async function loadPersonalizedRecommendations(filterType = 'hybrid') {
+    const container = document.getElementById('personalizedProducts');
+    const accWrapper = document.getElementById('personalizedAccessoriesWrapper');
+    const accContainer = document.getElementById('personalizedAccessories');
+    if (!container) return;
+
+    container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
+
+    try {
+        const isLoggedIn = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
+        const localSurvey = getLocalSurveyData();
+        let products = [];
+        let accessories = [];
+
+        if (filterType === 'popularity') {
+            const res = await PersonalizationService.getPopularRecommendations(8);
+            products = (res && (res.data || res.products || res)) || [];
+        } else if (localSurvey && (filterType === 'content' || (!isLoggedIn && filterType === 'hybrid'))) {
+            const res = await PersonalizationService.submitOnboardingSurvey(localSurvey, 8);
+            const data = (res && res.data) || res || {};
+            products = data.products || [];
+            accessories = data.accessories || [];
+        } else if (isLoggedIn) {
+            const res = await PersonalizationService.getRecommendations(filterType, 8);
+            products = (res && (res.data || res.products || res)) || [];
+        } else if (localSurvey) {
+            const res = await PersonalizationService.submitOnboardingSurvey(localSurvey, 8);
+            const data = (res && res.data) || res || {};
+            products = data.products || [];
+            accessories = data.accessories || [];
+        } else {
+            const res = await PersonalizationService.getPopularRecommendations(8);
+            products = (res && (res.data || res.products || res)) || [];
+        }
+
+        if (Array.isArray(products) && products.length > 0) {
+            container.innerHTML = products.map(p => renderPersonalizedProductCard(p)).join('');
+        } else {
+            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có sản phẩm gợi ý phù hợp</div>';
+        }
+
+        if (accWrapper && accContainer) {
+            if (Array.isArray(accessories) && accessories.length > 0) {
+                accWrapper.classList.remove('d-none');
+                accContainer.innerHTML = accessories.map(a => renderAccessoryCard(a)).join('');
+            } else {
+                accWrapper.classList.add('d-none');
+            }
+        }
+    } catch (err) {
+        console.warn('[loadPersonalizedRecommendations] Fallback to Popular:', err);
+        try {
+            const res = await ProductService.getHotProducts(8);
+            const list = (res && (res.data || res.products || res)) || [];
+            container.innerHTML = Array.isArray(list) ? list.map(p => renderPersonalizedProductCard(p)).join('') : '';
+        } catch (e) {
+            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Đang kết nối tới máy chủ gợi ý...</div>';
+        }
+    }
+}
+
+// ==================== ĐIỀU KHIỂN MODAL KHẢO SÁT 6 CÂU HỎI (3 BƯỚC) ====================
+
+function toggleSurveyMultiChip(el) {
+    if (!el) return;
+    el.classList.toggle('active');
+}
+
+function selectSurveySingleOption(groupSelector, el) {
+    const group = document.querySelector(groupSelector);
+    if (!group || !el) return;
+    group.querySelectorAll('.survey-option-box').forEach(item => item.classList.remove('active'));
+    el.classList.add('active');
+}
+
+function updateSurveyModalStepUI() {
+    const stepSubtitles = {
+        1: 'Bước 1/5 • Chọn thương hiệu yêu thích',
+        2: 'Bước 2/5 • Khoảng ngân sách dự kiến',
+        3: 'Bước 3/5 • Nhu cầu sử dụng thực tế',
+        4: 'Bước 4/5 • Dung lượng RAM & Bộ nhớ',
+        5: 'Bước 5/5 • Kiểu dáng màn hình & Ưu đãi'
+    };
+
+    for (let i = 1; i <= 5; i++) {
+        const pane = document.getElementById(`surveyStep${i}`);
+        if (pane) {
+            pane.classList.toggle('d-none', i !== currentSurveyStep);
+        }
+    }
+
+    const badgeEl = document.getElementById('surveyStepBadge');
+    if (badgeEl) {
+        badgeEl.textContent = `Câu ${currentSurveyStep} / 5`;
+    }
+
+    const subtitleEl = document.getElementById('surveyStepSubtitle');
+    if (subtitleEl && stepSubtitles[currentSurveyStep]) {
+        subtitleEl.textContent = stepSubtitles[currentSurveyStep];
+    }
+
+    const progressEl = document.getElementById('surveyProgressBar');
+    if (progressEl) {
+        progressEl.style.width = `${currentSurveyStep * 20}%`;
+    }
+
+    const prevBtn = document.getElementById('btnSurveyPrev');
+    const nextBtn = document.getElementById('btnSurveyNext');
+    const submitBtn = document.getElementById('btnSurveySubmit');
+
+    if (prevBtn) prevBtn.classList.toggle('d-none', currentSurveyStep === 1);
+    if (nextBtn) nextBtn.classList.toggle('d-none', currentSurveyStep === 5);
+    if (submitBtn) submitBtn.classList.toggle('d-none', currentSurveyStep !== 5);
+}
+
+function changeSurveyStep(delta) {
+    const nextStep = currentSurveyStep + delta;
+    if (nextStep < 1 || nextStep > 5) return;
+    currentSurveyStep = nextStep;
+    updateSurveyModalStepUI();
+}
+
+function openOnboardingSurveyModal(isManualOpen = false) {
+    // [MỚI SỬA] Chốt chặn bắt buộc: Tuyệt đối không mở Form Khảo Sát khi chưa đăng nhập
+    const isLoggedIn = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
+    if (!isLoggedIn) {
+        return;
+    }
+
+    const modalEl = document.getElementById('onboardingSurveyModal');
+    if (!modalEl || typeof bootstrap === 'undefined') return;
+
+    // Reset toàn bộ lựa chọn về trạng thái trống để người dùng tự click chọn
+    modalEl.querySelectorAll('.survey-chip-card.active, .survey-option-box.active').forEach(el => {
+        el.classList.remove('active');
+    });
+    const discountToggle = document.getElementById('surveyPrioritizeDiscount');
+    if (discountToggle) {
+        discountToggle.checked = false;
+    }
+
+    currentSurveyStep = 1;
+    updateSurveyModalStepUI();
+
+    if (!onboardingModalInstance) {
+        onboardingModalInstance = new bootstrap.Modal(modalEl, {
+            backdrop: isManualOpen ? true : 'static',
+            keyboard: true
+        });
+    }
+    onboardingModalInstance.show();
+}
+
+/**
+ * Xử lý khi người dùng bấm "Bỏ qua lúc này" (Skip)
+ * - Đóng form, cập nhật isSurveyCompleted = true trong localStorage/sessionStorage và Database
+ * - Tự động Fallback về Bộ lọc 1: Độ phổ biến (Popularity-based)
+ */
+function skipOnboardingSurvey() {
+    sessionStorage.setItem(ONBOARDING_SKIPPED_KEY, 'true');
+    // [MỚI SỬA] Khóa trạng thái khảo sát trong Storage và đồng bộ lên Backend nếu đã đăng nhập
+    markUserSurveyCompletedInStorage();
+    if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+        PersonalizationService.submitOnboardingSurvey({ skip: true }, 8).catch(() => {});
+    }
+    if (onboardingModalInstance) {
+        onboardingModalInstance.hide();
+    }
+    const popBtn = document.querySelector('#recommenderFilterTabs .recommender-tab[data-filter="popularity"]');
+    switchRecommenderFilter('popularity', popBtn);
+    if (typeof showNotification === 'function') {
+        showNotification('Đã chuyển sang gợi ý theo Xu hướng phổ biến. Bạn có thể mở lại Khảo sát bất cứ lúc nào!', 'info');
+    }
+}
+
+/**
+ * Thu thập dữ liệu 6 câu hỏi từ Modal và gửi lên Backend lưu vào user_preferences + nhận gợi ý
+ */
+async function submitOnboardingSurveyForm() {
+    // Câu 1: Thương hiệu yêu thích
+    const favoriteBrands = Array.from(document.querySelectorAll('#surveyBrandsGroup .survey-chip-card.active'))
+        .map(el => el.getAttribute('data-value'))
+        .filter(Boolean);
+
+    // Câu 2: Khoảng ngân sách
+    const activeBudget = document.querySelector('#surveyBudgetGroup .survey-option-box.active');
+    const minBudget = activeBudget ? Number(activeBudget.getAttribute('data-min') || 0) : 0;
+    const maxBudget = activeBudget ? Number(activeBudget.getAttribute('data-max') || 0) : 0;
+
+    // Câu 3: Mục đích sử dụng chính
+    const usageNeeds = Array.from(document.querySelectorAll('#surveyUsageGroup .survey-option-box.active'))
+        .map(el => el.getAttribute('data-value'))
+        .filter(Boolean);
+
+    // Câu 4: Mức RAM & Bộ nhớ
+    const activeRamStorage = document.querySelector('#surveyRamStorageGroup .survey-option-box.active');
+    const ramStorageLevel = activeRamStorage ? activeRamStorage.getAttribute('data-value') : '';
+
+    // Câu 5: Kiểu màn hình
+    const activeScreen = document.querySelector('#surveyScreenGroup .survey-option-box.active');
+    const screenPreference = activeScreen ? activeScreen.getAttribute('data-value') : '';
+
+    // Phụ kiện đi kèm & Ưu tiên giảm giá
+    const accessoryTypes = Array.from(document.querySelectorAll('#surveyAccessoriesGroup .survey-option-box.active'))
+        .map(el => el.getAttribute('data-value'))
+        .filter(Boolean);
+    const prioritizeDiscount = Boolean(document.getElementById('surveyPrioritizeDiscount')?.checked);
+
+    const surveyPayload = {
+        favoriteBrands,
+        minBudget,
+        maxBudget,
+        usageNeeds,
+        ramStorageLevel,
+        screenPreference,
+        accessoryTypes,
+        prioritizeDiscount
+    };
+
+    const submitBtn = document.getElementById('btnSurveySubmit');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang phân tích sở thích...';
+    }
+
+    try {
+        saveLocalSurveyData(surveyPayload);
+        renderActiveSurveySummary(surveyPayload);
+
+        const res = await PersonalizationService.submitOnboardingSurvey(surveyPayload, 8);
+        const data = (res && res.data) || res || {};
+        const products = data.products || [];
+        const accessories = data.accessories || [];
+
+        // [MỚI SỬA] Cập nhật isSurveyCompleted = true vào localStorage / sessionStorage ngay sau khi lưu thành công
+        markUserSurveyCompletedInStorage();
+
+        const container = document.getElementById('personalizedProducts');
+        if (container && products.length > 0) {
+            container.innerHTML = products.map(p => renderPersonalizedProductCard(p)).join('');
+        }
+
+        const accWrapper = document.getElementById('personalizedAccessoriesWrapper');
+        const accContainer = document.getElementById('personalizedAccessories');
+        if (accWrapper && accContainer) {
+            if (accessories.length > 0) {
+                accWrapper.classList.remove('d-none');
+                accContainer.innerHTML = accessories.map(a => renderAccessoryCard(a)).join('');
+            } else {
+                accWrapper.classList.add('d-none');
+            }
+        }
+
+        // Đặt tab active sang Content-based / Hybrid
+        const contentTab = document.querySelector('#recommenderFilterTabs .recommender-tab[data-filter="content"]');
+        if (contentTab) {
+            document.querySelectorAll('#recommenderFilterTabs .recommender-tab').forEach(b => b.classList.remove('active'));
+            contentTab.classList.add('active');
+        }
+
+        if (onboardingModalInstance) {
+            onboardingModalInstance.hide();
+        }
+
+        if (typeof showNotification === 'function') {
+            showNotification('Đã cá nhân hóa danh sách sản phẩm theo 6 tiêu chí sở thích của bạn!', 'success');
+        }
+
+        const sectionEl = document.getElementById('personalizedSection');
+        if (sectionEl) {
+            sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } catch (err) {
+        console.error('[submitOnboardingSurveyForm] Lỗi:', err);
+        markUserSurveyCompletedInStorage();
+        if (typeof showNotification === 'function') {
+            showNotification('Đã lưu sở thích cục bộ của bạn!', 'info');
+        }
+        if (onboardingModalInstance) onboardingModalInstance.hide();
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-check-circle me-1"></i> Hoàn tất & Xem gợi ý';
+        }
+    }
+}
+
+/**
+ * Khởi tạo luồng Cá nhân hóa & Tự động kiểm tra isSurveyCompleted ngay khi vào Trang chủ
+ */
+async function initPersonalizationAndSurvey() {
+    const isLoggedIn = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
+    const currentUser = typeof AuthService !== 'undefined' ? AuthService.getCurrentUser() : null;
+    const surveyTriggerBtn = document.querySelector('button[onclick*="openOnboardingSurveyModal"]');
+
+    // 1. Khi CHƯA đăng nhập: Tuyệt đối KHÔNG hiện Form Khảo Sát và ẩn nút khảo sát
+    if (!isLoggedIn || !currentUser) {
+        if (surveyTriggerBtn) {
+            surveyTriggerBtn.classList.add('d-none');
+        }
+        renderActiveSurveySummary(null);
+        if (onboardingModalInstance) {
+            onboardingModalInstance.hide();
+        }
+        await loadPersonalizedRecommendations('popularity');
+        return;
+    }
+
+    // 2. Khi ĐÃ đăng nhập: Hiển thị nút khảo sát và kiểm tra ngay cờ isSurveyCompleted
+    if (surveyTriggerBtn) {
+        surveyTriggerBtn.classList.remove('d-none');
+    }
+
+    const localSurvey = getLocalSurveyData();
+    if (localSurvey) {
+        renderActiveSurveySummary(localSurvey);
+    }
+
+    let modalScheduled = false;
+    if (currentUser.isSurveyCompleted === false || !currentUser.isSurveyCompleted) {
+        modalScheduled = true;
+        setTimeout(() => openOnboardingSurveyModal(false), 400);
+    }
+
+    // Đồng bộ trạng thái khảo sát trực tiếp từ Database qua API
+    try {
+        const statusRes = await PersonalizationService.getOnboardingStatus();
+        const status = (statusRes && statusRes.data) || statusRes || {};
+
+        if (status.isSurveyCompleted === false && !modalScheduled) {
+            setTimeout(() => openOnboardingSurveyModal(false), 400);
+        } else if (status.isSurveyCompleted === true) {
+            markUserSurveyCompletedInStorage();
+            if (status.preference && status.preference.surveyData) {
+                const mergedSurvey = {
+                    favoriteBrands: status.preference.favoriteBrands || [],
+                    minBudget: status.preference.minBudget || 0,
+                    maxBudget: status.preference.maxBudget || 0,
+                    ...status.preference.surveyData
+                };
+                saveLocalSurveyData(mergedSurvey);
+                renderActiveSurveySummary(mergedSurvey);
+            }
+        }
+    } catch (e) {
+        // ignore
+    }
+
+    await loadPersonalizedRecommendations('hybrid');
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    initPersonalizationAndSurvey();
+});

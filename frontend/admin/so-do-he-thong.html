@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bộ Sơ Đồ Chuẩn PowerDesigner (OOM & PDM) - Thế Giới Di Động</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Tahoma", "Segoe UI", Arial, sans-serif;
+    background: #d4d0c8;
+    color: #000;
+    padding: 10px;
+  }
+  /* Classic PowerDesigner Window Chrome */
+  .pd-window {
+    background: #ece9d8;
+    border: 2px solid #0054e3;
+    border-radius: 6px 6px 0 0;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    overflow: hidden;
+  }
+  .pd-titlebar {
+    background: linear-gradient(180deg, #0a246a 0%, #3a6ea5 100%);
+    color: #fff;
+    padding: 8px 14px;
+    font-weight: bold;
+    font-size: 13px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pd-toolbar {
+    background: #ece9d8;
+    border-bottom: 1px solid #aca899;
+    padding: 6px 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pd-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .pd-tab {
+    padding: 6px 12px;
+    font-family: "Tahoma", sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    background: #d4d0c8;
+    border: 1px solid #808080;
+    border-bottom: none;
+    cursor: pointer;
+    color: #222;
+    border-radius: 4px 4px 0 0;
+  }
+  .pd-tab.active {
+    background: #ffffff;
+    color: #0a246a;
+    border-top: 2px solid #0054e3;
+  }
+  .pd-subtabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    background: #f5f4ea;
+    border-bottom: 1px solid #aca899;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .pd-subbtn {
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: bold;
+    border: 1px solid #7f9db9;
+    background: #ffffff;
+    color: #003399;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .pd-subbtn.active {
+    background: #003399;
+    color: #ffffff;
+  }
+  .zoom-controls {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    font-size: 11.5px;
+  }
+  .zoom-btn {
+    padding: 3px 8px;
+    border: 1px solid #808080;
+    background: #fff;
+    cursor: pointer;
+    font-weight: bold;
+  }
+  .pd-exportbar {
+    background: #e4e9f2;
+    border-bottom: 1px solid #7f9db9;
+    padding: 7px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .pd-export-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .exp-btn {
+    padding: 5px 10px;
+    font-family: "Tahoma", sans-serif;
+    font-size: 11.5px;
+    font-weight: bold;
+    border: 1px solid #003399;
+    background: linear-gradient(180deg, #ffffff 0%, #dce8ff 100%);
+    color: #002266;
+    border-radius: 3px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .exp-btn:hover {
+    background: #003399;
+    color: #ffffff;
+  }
+  .pd-hint {
+    font-size: 11px;
+    color: #800000;
+    font-weight: bold;
+    background: #ffffcc;
+    border: 1px solid #c0c000;
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+  svg text {
+    cursor: pointer;
+    user-select: none;
+  }
+  svg text:hover {
+    fill: #cc0000 !important;
+    text-decoration: underline;
+  }
+  .draggable-node {
+    cursor: move;
+  }
+  .pd-canvas-wrap {
+    background: #ffffff;
+    background-image:
+      linear-gradient(to right, #f0f0f0 1px, transparent 1px),
+      linear-gradient(to bottom, #f0f0f0 1px, transparent 1px);
+    background-size: 16px 16px;
+    overflow: auto;
+    padding: 12px;
+    max-height: 760px;
+    border-top: 1px solid #808080;
+  }
+  .pd-panel { display: none; }
+  .pd-panel.active { display: block; }
+  .sub-diagram { display: none; }
+  .sub-diagram.active { display: block; }
+  svg {
+    display: block;
+    margin: 0 auto;
+    background: #ffffff;
+    border: 1px solid #808080;
+    box-shadow: 2px 2px 6px rgba(0,0,0,0.12);
+    transform-origin: top left;
+    transition: transform 0.15s ease;
+  }
+  .pd-statusbar {
+    background: #ece9d8;
+    border-top: 1px solid #aca899;
+    padding: 5px 12px;
+    font-size: 11px;
+    color: #333;
+    display: flex;
+    justify-content: space-between;
+  }
+</style>
+</head>
+<body>
+
+<div class="pd-window">
+  <div class="pd-titlebar">
+    <span>📐 Sybase / SAP PowerDesigner 16.5 - [Website_Ban_Dien_Thoai_TGDD.wks]</span>
+    <span>OOM (Use Case, Activity) &amp; PDM (MySQL 8.0 ERD)</span>
+  </div>
+
+  <div class="pd-toolbar">
+    <div class="pd-tabs">
+      <button class="pd-tab active" onclick="showMainTab('uc', this)">1. Use Case Diagram (OOM)</button>
+      <button class="pd-tab" onclick="showMainTab('ad', this)">2. Activity Diagram (OOM Swimlanes)</button>
+      <button class="pd-tab" onclick="showMainTab('erd', this)">3. Physical Data Model - ERD (PDM 12 Tables)</button>
+    </div>
+    <div class="zoom-controls">
+      <span>Zoom:</span>
+      <button class="zoom-btn" onclick="setZoom(0.85)">85%</button>
+      <button class="zoom-btn" onclick="setZoom(1)">100%</button>
+      <button class="zoom-btn" onclick="setZoom(1.15)">115%</button>
+    </div>
+  </div>
+
+  <div class="pd-exportbar">
+    <div class="pd-export-btns">
+      <button class="exp-btn" onclick="exportPowerDesignerSQL()" title="Mở trong PowerDesigner bằng File -> Reverse Engineer -> Database">💾 Xuất File ERD (.sql chuẩn PowerDesigner)</button>
+      <button class="exp-btn" onclick="exportPowerDesignerOOMVbs()" title="Chạy trong PowerDesigner bằng Ctrl+Shift+X để tự vẽ 3 Use Case + 4 Activity">⚙️ Xuất Script Tự Vẽ Use Case &amp; Activity (.vbs OOM)</button>
+      <button class="exp-btn" onclick="exportPowerDesignerPDMVbs()" title="Chạy trong PowerDesigner bằng Ctrl+Shift+X để tự vẽ 12 bảng PDM">🗄️ Xuất Script Tự Vẽ ERD 12 Bảng (.vbs PDM)</button>
+      <button class="exp-btn" onclick="exportActiveSVG()" title="Xuất sơ đồ đang mở ra file ảnh Vector .svg">🖼️ Xuất Sơ Đồ Hiện Tại (.svg)</button>
+    </div>
+    <div class="pd-hint">💡 Mẹo: Kéo thả chuột để di chuyển khối | Nhấp đúp (Double-Click) vào bất kỳ chữ nào để tự sửa trực tiếp!</div>
+  </div>
+
+  <!-- ==================== TAB 1: USE CASE DIAGRAM (POWERDESIGNER OOM) ==================== -->
+  <div id="panel-uc" class="pd-panel active">
+    <div class="pd-subtabs">
+      <span>Chọn Sơ đồ Use Case:</span>
+      <button class="pd-subbtn active" onclick="showSub('uc', 'uc-gen', this)">UC01: Use Case Tổng Quát Hệ Thống</button>
+      <button class="pd-subbtn" onclick="showSub('uc', 'uc-cust', this)">UC02: Phân rã Khách Hàng &amp; Mua Sắm</button>
+      <button class="pd-subbtn" onclick="showSub('uc', 'uc-adm', this)">UC03: Phân rã Quản Trị Viên (Admin)</button>
+    </div>
+
+    <div class="pd-canvas-wrap">
+      <!-- UC01: GENERAL USE CASE -->
+      <div id="uc-gen" class="sub-diagram active">
+        <svg class="zoomable" width="1080" height="720" viewBox="0 0 1080 720" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Classic PowerDesigner Yellow-Cream Oval Gradient -->
+            <linearGradient id="pdOvalGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#ffffb8"/>
+            </linearGradient>
+            <!-- Classic PowerDesigner Admin Blue Oval Gradient -->
+            <linearGradient id="pdAdminOval" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#d4e8ff"/>
+            </linearGradient>
+            <!-- Open Arrowhead for <<include>> / <<extend>> / directed association -->
+            <marker id="openArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#000080" stroke-width="1.5"/>
+            </marker>
+            <!-- Hollow Triangle for Generalization (Inheritance) -->
+            <marker id="genTriangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+              <polygon points="1,1 11,6 1,11" fill="#ffffff" stroke="#000080" stroke-width="1.5"/>
+            </marker>
+          </defs>
+
+          <!-- PowerDesigner Title Block -->
+          <rect x="10" y="10" width="370" height="44" fill="#ffffe1" stroke="#808080" stroke-width="1"/>
+          <text x="18" y="27" font-family="Tahoma" font-size="11" font-weight="bold" fill="#000080">Model: Website_Ban_Dien_Thoai_OOM (Use Case Tổng Quát)</text>
+          <text x="18" y="44" font-family="Tahoma" font-size="10" fill="#333">Author: Đồ Án Chuyên Ngành 2026 | Notation: UML 2.0 / PowerDesigner</text>
+
+          <!-- System Boundary Box -->
+          <rect x="210" y="65" width="660" height="635" fill="#fbfcff" stroke="#000080" stroke-width="1.5" stroke-dasharray="6,3"/>
+          <rect x="210" y="65" width="660" height="26" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="540" y="83" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Hệ Thống Website Bán Điện Thoại - Thế Giới Di Động</text>
+
+          <!-- ==================== ACTORS (STICKMEN) ==================== -->
+          <!-- Actor 1: Khách vãng lai (Guest) -->
+          <g transform="translate(85, 165)">
+            <circle cx="0" cy="-28" r="11" fill="#ffffc0" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="-17" x2="0" y2="15" stroke="#000080" stroke-width="1.8"/>
+            <line x1="-18" y1="-5" x2="18" y2="-5" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="15" x2="-15" y2="40" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="15" x2="15" y2="40" stroke="#000080" stroke-width="1.8"/>
+            <text x="0" y="56" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">Khách vãng lai</text>
+            <text x="0" y="70" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#555">(Guest)</text>
+          </g>
+
+          <!-- Generalization Arrow from Customer to Guest -->
+          <line x1="85" y1="425" x2="85" y2="245" stroke="#000080" stroke-width="1.6" marker-end="url(#genTriangle)"/>
+          <text x="92" y="340" font-family="Tahoma" font-size="10" font-style="italic" fill="#000080">Kế thừa</text>
+
+          <!-- Actor 2: Khách hàng thành viên (Customer) -->
+          <g transform="translate(85, 470)">
+            <circle cx="0" cy="-28" r="11" fill="#ffffc0" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="-17" x2="0" y2="15" stroke="#000080" stroke-width="1.8"/>
+            <line x1="-18" y1="-5" x2="18" y2="-5" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="15" x2="-15" y2="40" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="15" x2="15" y2="40" stroke="#000080" stroke-width="1.8"/>
+            <text x="0" y="56" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">Khách hàng</text>
+            <text x="0" y="70" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#555">(Đã đăng nhập)</text>
+          </g>
+
+          <!-- Actor 3: Quản trị viên (Admin) -->
+          <g transform="translate(990, 380)">
+            <circle cx="0" cy="-28" r="11" fill="#d4e8ff" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="-17" x2="0" y2="15" stroke="#000080" stroke-width="1.8"/>
+            <line x1="-18" y1="-5" x2="18" y2="-5" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="15" x2="-15" y2="40" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="15" x2="15" y2="40" stroke="#000080" stroke-width="1.8"/>
+            <text x="0" y="56" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">Quản trị viên</text>
+            <text x="0" y="70" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#555">(Admin)</text>
+          </g>
+
+          <!-- ==================== USE CASES (OVALS) ==================== -->
+          <!-- Guest Use Cases (Left Column inside System) -->
+          <g id="uc-ovals">
+            <!-- UC1 -->
+            <ellipse cx="355" cy="125" rx="105" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="129" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Xem Trang chủ &amp; Tìm kiếm SP</text>
+
+            <!-- UC2 -->
+            <ellipse cx="355" cy="180" rx="105" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="184" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Xem Chi tiết SP &amp; Phụ kiện</text>
+
+            <!-- UC3 -->
+            <ellipse cx="355" cy="235" rx="105" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="239" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Tra cứu Hóa đơn (Mã ĐH)</text>
+
+            <!-- UC4: Đăng ký / Đăng nhập (Shared Auth Hub) -->
+            <ellipse cx="565" cy="275" rx="95" ry="24" fill="url(#pdOvalGrad)" stroke="#800000" stroke-width="1.6"/>
+            <text x="565" y="279" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold" fill="#800000">Đăng nhập / Đăng ký</text>
+
+            <!-- Customer Use Cases -->
+            <!-- UC5: Khảo sát cá nhân hóa -->
+            <ellipse cx="355" cy="340" rx="110" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="344" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Khảo sát Cá nhân hóa (6 câu)</text>
+
+            <!-- UC6: Xem Gợi ý Hybrid -->
+            <ellipse cx="355" cy="400" rx="110" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="404" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Xem Gợi ý SP (Dành cho bạn)</text>
+
+            <!-- UC7: Quản lý Giỏ hàng -->
+            <ellipse cx="355" cy="465" rx="110" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="469" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold" fill="#000">Thêm &amp; Quản lý Giỏ hàng</text>
+
+            <!-- UC8: Đặt hàng & Thanh toán -->
+            <ellipse cx="355" cy="535" rx="115" ry="24" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="539" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold" fill="#000">Đặt hàng (COD/Banking/MoMo)</text>
+
+            <!-- UC9: Quản lý Hồ sơ & Sổ địa chỉ -->
+            <ellipse cx="355" cy="600" rx="110" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="604" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Quản lý Tài khoản &amp; Sổ địa chỉ</text>
+
+            <!-- UC10: Đánh giá SP -->
+            <ellipse cx="355" cy="660" rx="105" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.4"/>
+            <text x="355" y="664" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Đánh giá &amp; Bình luận SP</text>
+
+            <!-- Admin Use Cases (Right Column inside System) -->
+            <!-- UC11: Đăng nhập Admin Google OAuth -->
+            <ellipse cx="735" cy="145" rx="110" ry="23" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.5"/>
+            <text x="735" y="149" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold" fill="#003399">Đăng nhập Admin (Google)</text>
+
+            <!-- UC12: Xem Thống kê Dashboard -->
+            <ellipse cx="735" cy="220" rx="110" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+            <text x="735" y="224" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Xem Thống kê Doanh thu</text>
+
+            <!-- UC13: Quản lý Điện thoại -->
+            <ellipse cx="735" cy="360" rx="110" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+            <text x="735" y="364" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Quản lý Điện thoại (CRUD)</text>
+
+            <!-- UC14: Quản lý Phụ kiện -->
+            <ellipse cx="735" cy="425" rx="110" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+            <text x="735" y="429" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Quản lý Phụ kiện (CRUD)</text>
+
+            <!-- UC15: Quản lý Đơn hàng -->
+            <ellipse cx="735" cy="490" rx="110" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+            <text x="735" y="494" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Quản lý &amp; Duyệt Đơn hàng</text>
+
+            <!-- UC16: Quản lý Khách hàng & Đánh giá -->
+            <ellipse cx="735" cy="555" rx="115" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+            <text x="735" y="559" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">QL Khách hàng &amp; Duyệt Review</text>
+
+            <!-- UC17: Quản lý Cài đặt -->
+            <ellipse cx="735" cy="625" rx="110" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+            <text x="735" y="629" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#000">Cấu hình Hệ thống (Settings)</text>
+          </g>
+
+          <!-- ==================== ASSOCIATIONS & <<INCLUDE>> / <<EXTEND>> ==================== -->
+          <!-- Guest Associations -->
+          <line x1="115" y1="160" x2="250" y2="125" stroke="#000080" stroke-width="1.2"/>
+          <line x1="115" y1="168" x2="250" y2="180" stroke="#000080" stroke-width="1.2"/>
+          <line x1="115" y1="176" x2="250" y2="235" stroke="#000080" stroke-width="1.2"/>
+          <line x1="115" y1="185" x2="470" y2="270" stroke="#000080" stroke-width="1.2"/>
+
+          <!-- Customer Associations -->
+          <line x1="115" y1="455" x2="245" y2="340" stroke="#000080" stroke-width="1.2"/>
+          <line x1="115" y1="462" x2="245" y2="400" stroke="#000080" stroke-width="1.2"/>
+          <line x1="115" y1="470" x2="245" y2="465" stroke="#000080" stroke-width="1.2"/>
+          <line x1="115" y1="478" x2="240" y2="535" stroke="#000080" stroke-width="1.2"/>
+          <line x1="115" y1="486" x2="245" y2="600" stroke="#000080" stroke-width="1.2"/>
+          <line x1="115" y1="494" x2="250" y2="660" stroke="#000080" stroke-width="1.2"/>
+
+          <!-- Admin Associations -->
+          <line x1="960" y1="365" x2="845" y2="145" stroke="#000080" stroke-width="1.2"/>
+          <line x1="960" y1="372" x2="845" y2="220" stroke="#000080" stroke-width="1.2"/>
+          <line x1="960" y1="378" x2="845" y2="360" stroke="#000080" stroke-width="1.2"/>
+          <line x1="960" y1="384" x2="845" y2="425" stroke="#000080" stroke-width="1.2"/>
+          <line x1="960" y1="390" x2="845" y2="490" stroke="#000080" stroke-width="1.2"/>
+          <line x1="960" y1="396" x2="850" y2="555" stroke="#000080" stroke-width="1.2"/>
+          <line x1="960" y1="402" x2="845" y2="625" stroke="#000080" stroke-width="1.2"/>
+
+          <!-- <<extend>> Khảo sát -> Đăng nhập -->
+          <line x1="450" y1="328" x2="520" y2="296" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="485" y="306" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«extend»</text>
+
+          <!-- <<include>> Thêm Giỏ hàng -> Đăng nhập (Bắt buộc đăng nhập) -->
+          <path d="M 465 465 Q 565 445 565 300" fill="none" stroke="#800000" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <rect x="505" y="385" width="110" height="16" fill="#ffffff"/>
+          <text x="560" y="397" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold" fill="#800000">«include» (Bắt buộc)</text>
+
+          <!-- <<include>> Đặt hàng -> Thêm Giỏ hàng -->
+          <line x1="355" y1="511" x2="355" y2="488" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="392" y="504" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«include»</text>
+
+          <!-- <<include>> Các UC Admin -> Đăng nhập Admin -->
+          <line x1="735" y1="198" x2="735" y2="169" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="768" y="188" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«include»</text>
+          <path d="M 625 360 Q 595 250 650 162" fill="none" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="615" y="235" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«include»</text>
+        </svg>
+      </div>
+
+      <!-- UC02: CUSTOMER SUBSYSTEM -->
+      <div id="uc-cust" class="sub-diagram">
+        <svg class="zoomable" width="980" height="560" viewBox="0 0 980 560" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="10" width="420" height="40" fill="#ffffe1" stroke="#808080"/>
+          <text x="18" y="26" font-family="Tahoma" font-size="11" font-weight="bold" fill="#000080">Model: Phân Rã Use Case Khách Hàng &amp; Đặt Hàng (Customer OOM)</text>
+          <text x="18" y="42" font-family="Tahoma" font-size="10" fill="#333">Bao gồm: Khảo sát 6 câu hỏi, Giỏ hàng bắt buộc đăng nhập, Thanh toán 3 phương thức</text>
+
+          <rect x="190" y="60" width="760" height="480" fill="#fbfcff" stroke="#000080" stroke-width="1.5" stroke-dasharray="6,3"/>
+          <rect x="190" y="60" width="760" height="25" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="570" y="77" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Phân Hệ Khách Hàng (Customer &amp; E-Commerce Subsystem)</text>
+
+          <!-- Customer Stickman -->
+          <g transform="translate(85, 290)">
+            <circle cx="0" cy="-28" r="12" fill="#ffffc0" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="-16" x2="0" y2="18" stroke="#000080" stroke-width="1.8"/>
+            <line x1="-20" y1="-4" x2="20" y2="-4" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="18" x2="-16" y2="44" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="18" x2="16" y2="44" stroke="#000080" stroke-width="1.8"/>
+            <text x="0" y="62" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold">Khách hàng</text>
+          </g>
+
+          <!-- Main Use Cases -->
+          <ellipse cx="350" cy="130" rx="105" ry="24" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.5"/>
+          <text x="350" y="134" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Đăng nhập Tài khoản</text>
+
+          <ellipse cx="350" cy="220" rx="110" ry="24" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.5"/>
+          <text x="350" y="224" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Quản lý Giỏ hàng</text>
+
+          <ellipse cx="350" cy="330" rx="110" ry="24" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.5"/>
+          <text x="350" y="334" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Đặt hàng &amp; Thanh toán</text>
+
+          <ellipse cx="350" cy="450" rx="110" ry="24" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.5"/>
+          <text x="350" y="454" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Quản lý Cá nhân hóa</text>
+
+          <!-- Sub Use Cases (Right side) -->
+          <ellipse cx="740" cy="105" rx="125" ry="21" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="740" y="109" text-anchor="middle" font-family="Tahoma" font-size="11">Đăng nhập Google (OAuth 2.0)</text>
+
+          <ellipse cx="740" cy="160" rx="135" ry="21" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="740" y="164" text-anchor="middle" font-family="Tahoma" font-size="11">Khảo sát 6 câu hỏi (Onboarding)</text>
+
+          <ellipse cx="740" cy="220" rx="125" ry="21" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="740" y="224" text-anchor="middle" font-family="Tahoma" font-size="11">Thêm / Tăng giảm / Xóa SP</text>
+
+          <ellipse cx="740" cy="285" rx="130" ry="21" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="740" y="289" text-anchor="middle" font-family="Tahoma" font-size="11">Thanh toán Tiền mặt (COD)</text>
+
+          <ellipse cx="740" cy="335" rx="140" ry="21" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="740" y="339" text-anchor="middle" font-family="Tahoma" font-size="11">Chuyển khoản Ngân hàng (VietQR)</text>
+
+          <ellipse cx="740" cy="385" rx="130" ry="21" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="740" y="389" text-anchor="middle" font-family="Tahoma" font-size="11">Thanh toán Ví điện tử MoMo</text>
+
+          <ellipse cx="740" cy="445" rx="130" ry="21" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="740" y="449" text-anchor="middle" font-family="Tahoma" font-size="11">Sổ địa chỉ &amp; SP Yêu thích</text>
+
+          <ellipse cx="740" cy="500" rx="130" ry="21" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="740" y="504" text-anchor="middle" font-family="Tahoma" font-size="11">Lịch sử Đơn hàng &amp; Thông báo</text>
+
+          <!-- Actor lines -->
+          <line x1="115" y1="270" x2="245" y2="130" stroke="#000080" stroke-width="1.3"/>
+          <line x1="115" y1="285" x2="240" y2="220" stroke="#000080" stroke-width="1.3"/>
+          <line x1="115" y1="300" x2="240" y2="330" stroke="#000080" stroke-width="1.3"/>
+          <line x1="115" y1="315" x2="240" y2="450" stroke="#000080" stroke-width="1.3"/>
+
+          <!-- <<include>> Giỏ hàng -> Đăng nhập -->
+          <line x1="350" y1="196" x2="350" y2="155" stroke="#800000" stroke-width="1.4" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="415" y="180" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold" fill="#800000">«include» (Bắt buộc)</text>
+
+          <!-- <<extend>> / <<include>> to sub UCs -->
+          <line x1="615" y1="105" x2="455" y2="124" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="535" y="110" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«extend»</text>
+
+          <line x1="605" y1="160" x2="455" y2="138" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="535" y="158" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«extend»</text>
+
+          <line x1="460" y1="220" x2="615" y2="220" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="535" y="214" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«include»</text>
+
+          <line x1="610" y1="285" x2="455" y2="320" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <line x1="600" y1="335" x2="460" y2="330" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <line x1="610" y1="385" x2="455" y2="342" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="535" y="325" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«extend» (3 PT)</text>
+
+          <line x1="610" y1="445" x2="460" y2="448" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <line x1="610" y1="500" x2="455" y2="460" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="535" y="440" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«extend»</text>
+        </svg>
+      </div>
+
+      <!-- UC03: ADMIN SUBSYSTEM -->
+      <div id="uc-adm" class="sub-diagram">
+        <svg class="zoomable" width="980" height="540" viewBox="0 0 980 540" xmlns="http://www.w3.org/2000/svg">
+          <rect x="10" y="10" width="420" height="40" fill="#ffffe1" stroke="#808080"/>
+          <text x="18" y="26" font-family="Tahoma" font-size="11" font-weight="bold" fill="#000080">Model: Phân Rã Use Case Quản Trị Viên (Admin Subsystem OOM)</text>
+          <text x="18" y="42" font-family="Tahoma" font-size="10" fill="#333">Bao gồm: Đăng nhập liên kết Google qua trình duyệt, Quản lý Sản phẩm, Đơn hàng, Đánh giá</text>
+
+          <rect x="190" y="60" width="760" height="460" fill="#fbfcff" stroke="#000080" stroke-width="1.5" stroke-dasharray="6,3"/>
+          <rect x="190" y="60" width="760" height="25" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="570" y="77" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Phân Hệ Quản Trị Viên (Admin Portal - Thế Giới Di Động)</text>
+
+          <!-- Admin Stickman -->
+          <g transform="translate(85, 280)">
+            <circle cx="0" cy="-28" r="12" fill="#d4e8ff" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="-16" x2="0" y2="18" stroke="#000080" stroke-width="1.8"/>
+            <line x1="-20" y1="-4" x2="20" y2="-4" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="18" x2="-16" y2="44" stroke="#000080" stroke-width="1.8"/>
+            <line x1="0" y1="18" x2="16" y2="44" stroke="#000080" stroke-width="1.8"/>
+            <text x="0" y="62" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold">Quản trị viên</text>
+          </g>
+
+          <ellipse cx="360" cy="125" rx="115" ry="23" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.5"/>
+          <text x="360" y="129" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Đăng nhập Quản trị viên</text>
+
+          <ellipse cx="745" cy="125" rx="145" ry="23" fill="url(#pdOvalGrad)" stroke="#800000" stroke-width="1.4"/>
+          <text x="745" y="129" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold" fill="#800000">Liên kết Google qua Trình duyệt</text>
+
+          <ellipse cx="360" cy="205" rx="115" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+          <text x="360" y="209" text-anchor="middle" font-family="Tahoma" font-size="11">Xem Dashboard Thống kê</text>
+
+          <ellipse cx="360" cy="285" rx="115" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+          <text x="360" y="289" text-anchor="middle" font-family="Tahoma" font-size="11">Quản lý Điện thoại &amp; Phụ kiện</text>
+
+          <ellipse cx="745" cy="285" rx="135" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="745" y="289" text-anchor="middle" font-family="Tahoma" font-size="11">Thêm / Sửa / Xóa / Ẩn-Hiện SP</text>
+
+          <ellipse cx="360" cy="365" rx="115" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+          <text x="360" y="369" text-anchor="middle" font-family="Tahoma" font-size="11">Quản lý Đơn hàng</text>
+
+          <ellipse cx="745" cy="365" rx="145" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="745" y="369" text-anchor="middle" font-family="Tahoma" font-size="11">Cập nhật Trạng thái &amp; Thanh toán</text>
+
+          <ellipse cx="360" cy="445" rx="115" ry="22" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+          <text x="360" y="449" text-anchor="middle" font-family="Tahoma" font-size="11">Quản lý Khách hàng &amp; Review</text>
+
+          <ellipse cx="745" cy="445" rx="135" ry="22" fill="url(#pdOvalGrad)" stroke="#808000" stroke-width="1.3"/>
+          <text x="745" y="449" text-anchor="middle" font-family="Tahoma" font-size="11">Duyệt / Từ chối Đánh giá SP</text>
+
+          <!-- Lines -->
+          <line x1="115" y1="265" x2="245" y2="125" stroke="#000080" stroke-width="1.3"/>
+          <line x1="115" y1="275" x2="245" y2="205" stroke="#000080" stroke-width="1.3"/>
+          <line x1="115" y1="285" x2="245" y2="285" stroke="#000080" stroke-width="1.3"/>
+          <line x1="115" y1="295" x2="245" y2="365" stroke="#000080" stroke-width="1.3"/>
+          <line x1="115" y1="305" x2="245" y2="445" stroke="#000080" stroke-width="1.3"/>
+
+          <line x1="600" y1="125" x2="475" y2="125" stroke="#800000" stroke-width="1.3" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="538" y="118" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold" fill="#800000">«extend» (OAuth 2.0)</text>
+
+          <line x1="475" y1="285" x2="610" y2="285" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="542" y="278" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«include»</text>
+
+          <line x1="475" y1="365" x2="600" y2="365" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="538" y="358" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«include»</text>
+
+          <line x1="475" y1="445" x2="610" y2="445" stroke="#000080" stroke-width="1.2" stroke-dasharray="5,3" marker-end="url(#openArrow)"/>
+          <text x="542" y="438" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">«include»</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: ACTIVITY DIAGRAMS (POWERDESIGNER SWIMLANES) ==================== -->
+  <div id="panel-ad" class="pd-panel">
+    <div class="pd-subtabs">
+      <span>Chọn Sơ đồ Hoạt động (Activity Diagram):</span>
+      <button class="pd-subbtn active" onclick="showSub('ad', 'ad-1', this)">AD01: Đăng nhập &amp; Khảo sát Cá nhân hóa</button>
+      <button class="pd-subbtn" onclick="showSub('ad', 'ad-2', this)">AD02: Thêm Giỏ hàng (Bắt buộc Đăng nhập)</button>
+      <button class="pd-subbtn" onclick="showSub('ad', 'ad-3', this)">AD03: Đặt hàng &amp; Thanh toán (COD/Banking/MoMo)</button>
+      <button class="pd-subbtn" onclick="showSub('ad', 'ad-4', this)">AD04: Admin Đăng nhập Google &amp; Duyệt Đơn hàng</button>
+    </div>
+
+    <div class="pd-canvas-wrap">
+      <!-- AD01: LOGIN & SURVEY -->
+      <div id="ad-1" class="sub-diagram active">
+        <svg class="zoomable" width="980" height="650" viewBox="0 0 980 650" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="actGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#ffffc0"/>
+            </linearGradient>
+            <marker id="solidArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <polygon points="1,1 9,5 1,9" fill="#000080"/>
+            </marker>
+          </defs>
+
+          <!-- Swimlane Frame -->
+          <rect x="20" y="15" width="940" height="615" fill="none" stroke="#000080" stroke-width="1.6"/>
+          <!-- Swimlane Headers -->
+          <rect x="20" y="15" width="300" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="170" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Khách Hàng (Customer)</text>
+
+          <rect x="320" y="15" width="340" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="490" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Hệ Thống Website (Frontend + API)</text>
+
+          <rect x="660" y="15" width="300" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="810" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">CSDL MySQL (phone_store_db)</text>
+
+          <!-- Swimlane Vertical Dividers -->
+          <line x1="320" y1="47" x2="320" y2="630" stroke="#000080" stroke-width="1.2"/>
+          <line x1="660" y1="47" x2="660" y2="630" stroke="#000080" stroke-width="1.2"/>
+
+          <!-- Initial Node -->
+          <circle cx="170" cy="75" r="10" fill="#000000"/>
+
+          <!-- Act 1 -->
+          <rect x="65" y="110" width="210" height="40" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="170" y="134" text-anchor="middle" font-family="Tahoma" font-size="11">Nhập Email/Mật khẩu hoặc Google</text>
+          <line x1="170" y1="85" x2="170" y2="110" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Act 2 (System) -->
+          <rect x="385" y="110" width="210" height="40" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="490" y="134" text-anchor="middle" font-family="Tahoma" font-size="11">Xác thực thông tin &amp; Cấp JWT</text>
+          <line x1="275" y1="130" x2="385" y2="130" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Decision 1: Hợp lệ? -->
+          <polygon points="490,175 530,200 490,225 450,200" fill="#ffffc0" stroke="#808000" stroke-width="1.4"/>
+          <text x="490" y="204" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold">Hợp lệ?</text>
+          <line x1="490" y1="150" x2="490" y2="175" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Branch: Sai thông tin -->
+          <rect x="65" y="180" width="210" height="40" rx="12" ry="12" fill="#ffe6e6" stroke="#800000" stroke-width="1.4"/>
+          <text x="170" y="204" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#800000">Hiển thị thông báo lỗi đăng nhập</text>
+          <line x1="450" y1="200" x2="275" y2="200" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="365" y="193" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#800000">[Sai]</text>
+          <line x1="170" y1="180" x2="170" y2="150" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Decision 2: Đã làm khảo sát? -->
+          <polygon points="490,265 545,295 490,325 435,295" fill="#ffffc0" stroke="#808000" stroke-width="1.4"/>
+          <text x="490" y="299" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold">Đã khảo sát?</text>
+          <line x1="490" y1="225" x2="490" y2="265" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="515" y="250" font-family="Tahoma" font-size="10" fill="#006600">[Đúng]</text>
+
+          <!-- Branch: Chưa khảo sát (is_survey_completed == 0) -->
+          <rect x="65" y="275" width="210" height="42" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="170" y="294" text-anchor="middle" font-family="Tahoma" font-size="11">Trả lời 6 câu hỏi khảo sát</text>
+          <text x="170" y="309" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#555">(Hãng, Giá, Nhu cầu, RAM, Pin)</text>
+          <line x1="435" y1="295" x2="275" y2="295" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="360" y="288" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#000080">[Chưa (0)]</text>
+
+          <!-- Save to MySQL user_preferences -->
+          <rect x="705" y="355" width="210" height="44" rx="12" ry="12" fill="#e6f5ea" stroke="#006600" stroke-width="1.4"/>
+          <text x="810" y="375" text-anchor="middle" font-family="Tahoma" font-size="11">Lưu bảng user_preferences</text>
+          <text x="810" y="390" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#006600">&amp; users.is_survey_completed = 1</text>
+          <path d="M 170 317 L 170 377 L 705 377" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Hybrid Recommendation Calculation -->
+          <rect x="375" y="445" width="230" height="44" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="490" y="464" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Chấm điểm Gợi ý Hybrid</text>
+          <text x="490" y="479" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#555">(Survey + Lịch sử xem + Bán chạy)</text>
+
+          <line x1="490" y1="325" x2="490" y2="445" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="530" y="415" font-family="Tahoma" font-size="10" fill="#006600">[Đã khảo sát (1)]</text>
+          <path d="M 810 399 L 810 467 L 605 467" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Customer views personalized home -->
+          <rect x="65" y="520" width="210" height="42" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="170" y="539" text-anchor="middle" font-family="Tahoma" font-size="11">Hiển thị Trang chủ kèm khối</text>
+          <text x="170" y="554" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold">"Gợi ý dành riêng cho bạn"</text>
+          <path d="M 490 489 L 490 541 L 275 541" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Final Node (Bullseye) -->
+          <circle cx="170" cy="600" r="11" fill="#ffffff" stroke="#000000" stroke-width="1.8"/>
+          <circle cx="170" cy="600" r="6" fill="#000000"/>
+          <line x1="170" y1="562" x2="170" y2="589" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+        </svg>
+      </div>
+
+      <!-- AD02: ADD TO CART (LOGIN REQUIRED) -->
+      <div id="ad-2" class="sub-diagram">
+        <svg class="zoomable" width="980" height="580" viewBox="0 0 980 580" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="15" width="940" height="545" fill="none" stroke="#000080" stroke-width="1.6"/>
+          <rect x="20" y="15" width="310" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="175" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Người Dùng (Guest / Customer)</text>
+
+          <rect x="330" y="15" width="330" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="495" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Hệ Thống (cart.js / main.js)</text>
+
+          <rect x="660" y="15" width="300" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="810" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Lưu Trữ Phiên &amp; Giỏ Hàng</text>
+
+          <line x1="330" y1="47" x2="330" y2="560" stroke="#000080" stroke-width="1.2"/>
+          <line x1="660" y1="47" x2="660" y2="560" stroke="#000080" stroke-width="1.2"/>
+
+          <!-- Start -->
+          <circle cx="175" cy="75" r="10" fill="#000"/>
+          <rect x="70" y="110" width="210" height="40" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="175" y="134" text-anchor="middle" font-family="Tahoma" font-size="11">Bấm nút "Thêm vào giỏ" / "Mua ngay"</text>
+          <line x1="175" y1="85" x2="175" y2="110" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Check Auth -->
+          <rect x="390" y="110" width="210" height="40" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="134" text-anchor="middle" font-family="Tahoma" font-size="11">Kiểm tra currentUser &amp; authToken</text>
+          <line x1="280" y1="130" x2="390" y2="130" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Diamond: Đã đăng nhập? -->
+          <polygon points="495,180 550,210 495,240 440,210" fill="#ffffc0" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="214" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold">Đã đăng nhập?</text>
+          <line x1="495" y1="150" x2="495" y2="180" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Left Branch: Chưa đăng nhập -->
+          <rect x="65" y="190" width="220" height="44" rx="12" ry="12" fill="#ffe6e6" stroke="#800000" stroke-width="1.4"/>
+          <text x="175" y="209" text-anchor="middle" font-family="Tahoma" font-size="10.5" font-weight="bold" fill="#800000">Báo: "Vui lòng đăng nhập mới</text>
+          <text x="175" y="224" text-anchor="middle" font-family="Tahoma" font-size="10.5" font-weight="bold" fill="#800000">được thêm vào giỏ hàng!"</text>
+          <line x1="440" y1="210" x2="285" y2="210" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="362" y="203" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#800000">[Chưa đăng nhập]</text>
+
+          <rect x="70" y="265" width="210" height="40" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="175" y="289" text-anchor="middle" font-family="Tahoma" font-size="11">Chuyển hướng sang dangnhap.html</text>
+          <line x1="175" y1="234" x2="175" y2="265" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Right Branch: Đã đăng nhập -->
+          <polygon points="495,285 550,315 495,345 440,315" fill="#ffffc0" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="319" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold">Đã có trong giỏ?</text>
+          <line x1="495" y1="240" x2="495" y2="285" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="535" y="268" font-family="Tahoma" font-size="10" fill="#006600">[Đã đăng nhập]</text>
+
+          <rect x="390" y="385" width="210" height="40" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="409" text-anchor="middle" font-family="Tahoma" font-size="11">Tăng số lượng (+1) hoặc Thêm mới</text>
+          <line x1="495" y1="345" x2="495" y2="385" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <rect x="705" y="385" width="210" height="40" rx="12" ry="12" fill="#e6f5ea" stroke="#006600" stroke-width="1.4"/>
+          <text x="810" y="409" text-anchor="middle" font-family="Tahoma" font-size="11">Cập nhật Giỏ &amp; Badge #cartCount</text>
+          <line x1="600" y1="405" x2="705" y2="405" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <rect x="70" y="455" width="210" height="40" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="175" y="479" text-anchor="middle" font-family="Tahoma" font-size="11">Hiển thị Toast "Đã thêm vào giỏ"</text>
+          <path d="M 810 425 L 810 475 L 280 475" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Final Node -->
+          <circle cx="175" cy="530" r="11" fill="#ffffff" stroke="#000" stroke-width="1.8"/>
+          <circle cx="175" cy="530" r="6" fill="#000"/>
+          <line x1="175" y1="495" x2="175" y2="519" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <path d="M 175 305 L 40 305 L 40 530 L 164 530" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+        </svg>
+      </div>
+
+      <!-- AD03: CHECKOUT & 3 PAYMENT METHODS -->
+      <div id="ad-3" class="sub-diagram">
+        <svg class="zoomable" width="980" height="640" viewBox="0 0 980 640" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="15" width="940" height="605" fill="none" stroke="#000080" stroke-width="1.6"/>
+          <rect x="20" y="15" width="310" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="175" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Khách Hàng (Customer)</text>
+
+          <rect x="330" y="15" width="330" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="495" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Hệ Thống (checkout.js / Order API)</text>
+
+          <rect x="660" y="15" width="300" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="810" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">CSDL MySQL (orders &amp; order_items)</text>
+
+          <line x1="330" y1="47" x2="330" y2="620" stroke="#000080" stroke-width="1.2"/>
+          <line x1="660" y1="47" x2="660" y2="620" stroke="#000080" stroke-width="1.2"/>
+
+          <circle cx="175" cy="70" r="10" fill="#000"/>
+          <rect x="65" y="100" width="220" height="40" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="175" y="124" text-anchor="middle" font-family="Tahoma" font-size="11">Nhập Địa chỉ nhận hàng &amp; SĐT</text>
+          <line x1="175" y1="80" x2="175" y2="100" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <rect x="65" y="165" width="220" height="42" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="175" y="184" text-anchor="middle" font-family="Tahoma" font-size="11">Chọn 1 trong 3 PT Thanh toán:</text>
+          <text x="175" y="199" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold">COD | Chuyển khoản | Ví MoMo</text>
+          <line x1="175" y1="140" x2="175" y2="165" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Decision: Phương thức thanh toán -->
+          <polygon points="495,160 555,186 495,212 435,186" fill="#ffffc0" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="190" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold">PT Thanh toán?</text>
+          <line x1="285" y1="186" x2="435" y2="186" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Branch QR (Banking / MoMo) -->
+          <rect x="385" y="245" width="220" height="42" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="264" text-anchor="middle" font-family="Tahoma" font-size="11">Hiển thị Modal QR (VietQR / MoMo)</text>
+          <text x="495" y="279" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#555">Khách quét mã &amp; Xác nhận</text>
+          <line x1="495" y1="212" x2="495" y2="245" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="545" y="233" font-family="Tahoma" font-size="10" fill="#000080">[Banking / MoMo]</text>
+
+          <!-- Submit POST /api/orders -->
+          <rect x="385" y="325" width="220" height="42" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="344" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Gửi POST /api/orders</text>
+          <text x="495" y="359" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#555">(Đính kèm JWT user_id)</text>
+          <line x1="495" y1="287" x2="495" y2="325" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <path d="M 555 186 L 630 186 L 630 346 L 605 346" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="612" y="178" font-family="Tahoma" font-size="10" fill="#006600">[COD]</text>
+
+          <!-- MySQL Transaction -->
+          <rect x="695" y="325" width="230" height="44" rx="12" ry="12" fill="#e6f5ea" stroke="#006600" stroke-width="1.4"/>
+          <text x="810" y="344" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">INSERT bảng orders</text>
+          <text x="810" y="359" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#006600">(order_code, user_id, final_amount)</text>
+          <line x1="605" y1="346" x2="695" y2="346" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <rect x="695" y="405" width="230" height="44" rx="12" ry="12" fill="#e6f5ea" stroke="#006600" stroke-width="1.4"/>
+          <text x="810" y="424" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">INSERT bảng order_items</text>
+          <text x="810" y="439" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#006600">&amp; Tạo user_notifications</text>
+          <line x1="810" y1="369" x2="810" y2="405" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <!-- Clear cart & show success -->
+          <rect x="65" y="490" width="220" height="44" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="175" y="509" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Xóa giỏ hàng &amp; Hiển thị</text>
+          <text x="175" y="524" text-anchor="middle" font-family="Tahoma" font-size="10">Mã đơn hàng thành công (ORD...)</text>
+          <path d="M 810 449 L 810 512 L 285 512" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <circle cx="175" cy="580" r="11" fill="#fff" stroke="#000" stroke-width="1.8"/>
+          <circle cx="175" cy="580" r="6" fill="#000"/>
+          <line x1="175" y1="534" x2="175" y2="569" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+        </svg>
+      </div>
+
+      <!-- AD04: ADMIN GOOGLE LOGIN & ORDER MANAGEMENT -->
+      <div id="ad-4" class="sub-diagram">
+        <svg class="zoomable" width="980" height="600" viewBox="0 0 980 600" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="15" width="940" height="565" fill="none" stroke="#000080" stroke-width="1.6"/>
+          <rect x="20" y="15" width="310" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="175" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Quản Trị Viên (Admin)</text>
+
+          <rect x="330" y="15" width="330" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="495" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">Hệ Thống (Google OAuth &amp; Admin API)</text>
+
+          <rect x="660" y="15" width="300" height="32" fill="#d4e4f7" stroke="#000080" stroke-width="1.5"/>
+          <text x="810" y="36" text-anchor="middle" font-family="Tahoma" font-size="12" font-weight="bold" fill="#000080">CSDL MySQL (users &amp; orders)</text>
+
+          <line x1="330" y1="47" x2="330" y2="580" stroke="#000080" stroke-width="1.2"/>
+          <line x1="660" y1="47" x2="660" y2="580" stroke="#000080" stroke-width="1.2"/>
+
+          <circle cx="175" cy="70" r="10" fill="#000"/>
+          <rect x="60" y="100" width="230" height="42" rx="12" ry="12" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+          <text x="175" y="119" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Bấm "Đăng nhập bằng Google"</text>
+          <text x="175" y="134" text-anchor="middle" font-family="Tahoma" font-size="10">trên trang admin/login.html</text>
+          <line x1="175" y1="80" x2="175" y2="100" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <rect x="380" y="100" width="230" height="42" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="119" text-anchor="middle" font-family="Tahoma" font-size="11">Mở Popup /api/auth/google/admin</text>
+          <text x="495" y="134" text-anchor="middle" font-family="Tahoma" font-size="10">&amp; Xác thực Google ID Token</text>
+          <line x1="290" y1="121" x2="380" y2="121" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <polygon points="495,175 555,205 495,235 435,205" fill="#ffffc0" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="209" text-anchor="middle" font-family="Tahoma" font-size="10" font-weight="bold">Email Admin?</text>
+          <line x1="495" y1="142" x2="495" y2="175" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <rect x="60" y="185" width="230" height="40" rx="12" ry="12" fill="#ffe6e6" stroke="#800000" stroke-width="1.4"/>
+          <text x="175" y="209" text-anchor="middle" font-family="Tahoma" font-size="11" fill="#800000">Từ chối truy cập (403 Forbidden)</text>
+          <line x1="435" y1="205" x2="290" y2="205" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="362" y="198" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#800000">[Không khớp]</text>
+
+          <rect x="695" y="185" width="230" height="42" rx="12" ry="12" fill="#e6f5ea" stroke="#006600" stroke-width="1.4"/>
+          <text x="810" y="204" text-anchor="middle" font-family="Tahoma" font-size="11">Đồng bộ quyền role = 'admin'</text>
+          <text x="810" y="219" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#006600">&amp; Cấp JWT Admin Token</text>
+          <line x1="555" y1="205" x2="695" y2="205" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <text x="625" y="198" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#006600">[Hợp lệ]</text>
+
+          <rect x="60" y="295" width="230" height="44" rx="12" ry="12" fill="url(#pdAdminOval)" stroke="#003399" stroke-width="1.4"/>
+          <text x="175" y="314" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">Vào Dashboard Quản lý Đơn hàng</text>
+          <text x="175" y="329" text-anchor="middle" font-family="Tahoma" font-size="10">Chọn cập nhật trạng thái đơn</text>
+          <path d="M 810 227 L 810 317 L 290 317" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <rect x="380" y="385" width="230" height="42" rx="12" ry="12" fill="url(#actGrad)" stroke="#808000" stroke-width="1.4"/>
+          <text x="495" y="404" text-anchor="middle" font-family="Tahoma" font-size="11">Gọi PUT /api/orders/:id/status</text>
+          <text x="495" y="419" text-anchor="middle" font-family="Tahoma" font-size="10">(pending → processing → shipping → completed)</text>
+          <path d="M 175 339 L 175 406 L 380 406" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <rect x="695" y="385" width="230" height="44" rx="12" ry="12" fill="#e6f5ea" stroke="#006600" stroke-width="1.4"/>
+          <text x="810" y="404" text-anchor="middle" font-family="Tahoma" font-size="11" font-weight="bold">UPDATE bảng orders</text>
+          <text x="810" y="419" text-anchor="middle" font-family="Tahoma" font-size="10" fill="#006600">Nếu completed → payment_status='paid'</text>
+          <line x1="610" y1="406" x2="695" y2="406" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+
+          <circle cx="175" cy="520" r="11" fill="#fff" stroke="#000" stroke-width="1.8"/>
+          <circle cx="175" cy="520" r="6" fill="#000"/>
+          <path d="M 810 429 L 810 520 L 186 520" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+          <path d="M 60 205 L 38 205 L 38 520 L 164 520" fill="none" stroke="#000080" stroke-width="1.4" marker-end="url(#solidArrow)"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: POWERDESIGNER PDM (PHYSICAL DATA MODEL - 12 TABLES ERD) ==================== -->
+  <div id="panel-erd" class="pd-panel">
+    <div class="pd-subtabs">
+      <span>Mô hình Vật lý Chuẩn PowerDesigner PDM (Physical Data Model - MySQL 8.0 - Ký hiệu Chân Chim Crow's Foot):</span>
+    </div>
+
+    <div class="pd-canvas-wrap">
+      <svg class="zoomable" width="1360" height="940" viewBox="0 0 1360 940" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Classic PowerDesigner PDM Table Header Gradient -->
+          <linearGradient id="pdmHeadCore" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#cce5ff"/>
+            <stop offset="100%" stop-color="#99c2ff"/>
+          </linearGradient>
+          <linearGradient id="pdmHeadPers" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d9f2d9"/>
+            <stop offset="100%" stop-color="#a6e2a6"/>
+          </linearGradient>
+          <linearGradient id="pdmHeadSys" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#ffe6cc"/>
+            <stop offset="100%" stop-color="#ffcc99"/>
+          </linearGradient>
+
+          <!-- Crow's Foot Many (|<) -->
+          <marker id="crowMany" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="11" markerHeight="11" orient="auto">
+            <path d="M 2 7 L 13 2 M 2 7 L 13 7 M 2 7 L 13 12" fill="none" stroke="#000080" stroke-width="1.5"/>
+            <line x1="2" y1="2" x2="2" y2="12" stroke="#000080" stroke-width="1.5"/>
+          </marker>
+          <!-- One Mandatory (||) -->
+          <marker id="crowOne" viewBox="0 0 12 12" refX="2" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+            <line x1="3" y1="1" x2="3" y2="11" stroke="#000080" stroke-width="1.5"/>
+            <line x1="7" y1="1" x2="7" y2="11" stroke="#000080" stroke-width="1.5"/>
+          </marker>
+        </defs>
+
+        <!-- PowerDesigner PDM Title Block -->
+        <rect x="12" y="10" width="520" height="44" fill="#ffffe1" stroke="#808080"/>
+        <text x="20" y="27" font-family="Tahoma" font-size="11" font-weight="bold" fill="#000080">Physical Data Model (PDM): phone_store_db | DBMS: MySQL 8.0 | Tables: 12</text>
+        <text x="20" y="44" font-family="Tahoma" font-size="10" fill="#333">Ký hiệu chuẩn PowerDesigner: &lt;pk&gt; Primary Key, &lt;fk&gt; Foreign Key, &lt;ak&gt; Alternate Key (UNIQUE)</text>
+
+        <!-- ==================== ORTHOGONAL CROW'S FOOT RELATIONSHIPS ==================== -->
+        <!-- 1. users (1) -> (0..1) user_preferences -->
+        <path d="M 380 180 L 295 180" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowOne)"/>
+        <text x="337" y="173" text-anchor="middle" font-family="Tahoma" font-size="9.5" fill="#000080">FK_PREF_USER (1:1)</text>
+
+        <!-- 2. users (1) -> (0..N) user_addresses -->
+        <path d="M 380 280 L 335 280 L 335 420 L 295 420" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="335" y="348" text-anchor="middle" font-family="Tahoma" font-size="9.5" fill="#000080">FK_ADDR_USER</text>
+
+        <!-- 3. users (1) -> (0..N) user_notifications -->
+        <path d="M 380 330 L 350 330 L 350 720 L 295 720" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="342" y="640" text-anchor="middle" font-family="Tahoma" font-size="9.5" fill="#000080">FK_NOTIF_USER</text>
+
+        <!-- 4. users (1) -> (0..N) orders -->
+        <path d="M 685 180 L 765 180" fill="none" stroke="#000080" stroke-width="1.5" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="725" y="173" text-anchor="middle" font-family="Tahoma" font-size="9.5" font-weight="bold" fill="#000080">FK_ORDERS_USER</text>
+
+        <!-- 5. orders (1) -> (1..N) order_items -->
+        <path d="M 1070 210 L 1125 210" fill="none" stroke="#000080" stroke-width="1.5" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="1097" y="202" text-anchor="middle" font-family="Tahoma" font-size="9.5" font-weight="bold" fill="#000080">1:N</text>
+
+        <!-- 6. products (1) -> (0..N) order_items -->
+        <path d="M 1070 540 L 1235 540 L 1235 390" fill="none" stroke="#000080" stroke-width="1.5" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="1165" y="532" text-anchor="middle" font-family="Tahoma" font-size="9.5" font-weight="bold" fill="#000080">FK_ITEMS_PRODUCT</text>
+
+        <!-- 7. users (1) -> (0..N) reviews -->
+        <path d="M 530 375 L 530 435" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="575" y="410" text-anchor="middle" font-family="Tahoma" font-size="9.5" fill="#000080">FK_REV_USER</text>
+
+        <!-- 8. products (1) -> (0..N) reviews -->
+        <path d="M 765 535 L 685 535" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="725" y="528" text-anchor="middle" font-family="Tahoma" font-size="9.5" fill="#000080">FK_REV_PROD</text>
+
+        <!-- 9. users (1) -> (0..N) user_wishlists -->
+        <path d="M 435 375 L 435 680 L 450 680" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+
+        <!-- 10. products (1) -> (0..N) user_wishlists -->
+        <path d="M 765 695 L 685 695" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="725" y="688" text-anchor="middle" font-family="Tahoma" font-size="9.5" fill="#000080">FK_WISH_PROD</text>
+
+        <!-- 11. users (1) -> (0..N) user_browsing_history -->
+        <path d="M 410 375 L 410 835 L 450 835" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+
+        <!-- 12. products (1) -> (0..N) user_browsing_history -->
+        <path d="M 850 770 L 850 835 L 685 835" fill="none" stroke="#000080" stroke-width="1.4" marker-start="url(#crowOne)" marker-end="url(#crowMany)"/>
+        <text x="765" y="828" text-anchor="middle" font-family="Tahoma" font-size="9.5" fill="#000080">FK_HIST_PROD</text>
+
+
+        <!-- ==================== TABLE 1: USERS (CENTER-LEFT HUB) ==================== -->
+        <g transform="translate(380, 75)">
+          <rect width="305" height="300" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="305" height="24" fill="url(#pdmHeadCore)" stroke="#000080" stroke-width="1.5"/>
+          <text x="152" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">users</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="145" y="42" fill="#003399">int auto_increment</text><text x="255" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="62">name</text><text x="145" y="62" fill="#003399">varchar(100)</text>
+            <text x="8" y="82">email</text><text x="145" y="82" fill="#003399">varchar(100)</text><text x="255" y="82" fill="#006600">&lt;ak1&gt;</text>
+            <text x="8" y="102">phone</text><text x="145" y="102" fill="#003399">varchar(20)</text><text x="255" y="102" fill="#006600">&lt;ak2&gt;</text>
+            <text x="8" y="122">password</text><text x="145" y="122" fill="#003399">varchar(255)</text>
+            <text x="8" y="142">role</text><text x="145" y="142" fill="#003399">enum('user','admin')</text>
+            <text x="8" y="162">avatar</text><text x="145" y="162" fill="#003399">varchar(500)</text>
+            <text x="8" y="182">gender</text><text x="145" y="182" fill="#003399">enum('male','female','other')</text>
+            <text x="8" y="202">birthday</text><text x="145" y="202" fill="#003399">date</text>
+            <text x="8" y="222">address</text><text x="145" y="222" fill="#003399">text</text>
+            <text x="8" y="242">is_survey_completed</text><text x="145" y="242" fill="#003399">tinyint(1)</text>
+            <text x="8" y="262">created_at</text><text x="145" y="262" fill="#003399">datetime</text>
+            <text x="8" y="282">updated_at</text><text x="145" y="282" fill="#003399">datetime</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 2: ORDERS (TOP-RIGHT HUB) ==================== -->
+        <g transform="translate(765, 65)">
+          <rect width="305" height="340" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="305" height="24" fill="url(#pdmHeadCore)" stroke="#000080" stroke-width="1.5"/>
+          <text x="152" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">orders</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="135" y="42" fill="#003399">int auto_increment</text><text x="255" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="62">order_code</text><text x="135" y="62" fill="#003399">varchar(30)</text><text x="255" y="62" fill="#006600">&lt;ak&gt;</text>
+            <text x="8" y="82" font-weight="bold" fill="#000080">user_id</text><text x="135" y="82" fill="#003399">int (null)</text><text x="255" y="82" font-weight="bold" fill="#000080">&lt;fk&gt;</text>
+            <text x="8" y="102">customer_name</text><text x="135" y="102" fill="#003399">varchar(100)</text>
+            <text x="8" y="122">customer_email</text><text x="135" y="122" fill="#003399">varchar(100)</text>
+            <text x="8" y="142">customer_phone</text><text x="135" y="142" fill="#003399">varchar(20)</text>
+            <text x="8" y="162">shipping_address</text><text x="135" y="162" fill="#003399">text</text>
+            <text x="8" y="182">payment_method</text><text x="135" y="182" fill="#003399">enum('cod','banking','momo')</text>
+            <text x="8" y="202">payment_status</text><text x="135" y="202" fill="#003399">enum('unpaid','paid','refunded')</text>
+            <text x="8" y="222">order_status</text><text x="135" y="222" fill="#003399">enum(5 trạng thái)</text>
+            <text x="8" y="242">total_amount</text><text x="135" y="242" fill="#003399">bigint</text>
+            <text x="8" y="262">shipping_fee</text><text x="135" y="262" fill="#003399">bigint</text>
+            <text x="8" y="282">discount_amount</text><text x="135" y="282" fill="#003399">bigint</text>
+            <text x="8" y="302">final_amount</text><text x="135" y="302" fill="#003399">bigint</text>
+            <text x="8" y="322">created_at / notes</text><text x="135" y="322" fill="#003399">datetime / text</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 3: ORDER_ITEMS (FAR RIGHT) ==================== -->
+        <g transform="translate(1125, 160)">
+          <rect width="220" height="230" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="220" height="24" fill="url(#pdmHeadCore)" stroke="#000080" stroke-width="1.5"/>
+          <text x="110" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">order_items</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="105" y="42" fill="#003399">int auto_inc</text><text x="180" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="64" font-weight="bold" fill="#000080">order_id</text><text x="105" y="64" fill="#003399">int not null</text><text x="180" y="64" font-weight="bold" fill="#000080">&lt;fk1&gt;</text>
+            <text x="8" y="86" font-weight="bold" fill="#000080">product_id</text><text x="105" y="86" fill="#003399">int null</text><text x="180" y="86" font-weight="bold" fill="#000080">&lt;fk2&gt;</text>
+            <text x="8" y="108">product_name</text><text x="105" y="108" fill="#003399">varchar(255)</text>
+            <text x="8" y="130">product_image</text><text x="105" y="130" fill="#003399">varchar(500)</text>
+            <text x="8" y="152">price</text><text x="105" y="152" fill="#003399">bigint</text>
+            <text x="8" y="174">quantity</text><text x="105" y="174" fill="#003399">int</text>
+            <text x="8" y="196">subtotal</text><text x="105" y="196" fill="#003399">bigint</text>
+            <text x="8" y="218">created_at</text><text x="105" y="218" fill="#003399">datetime</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 4: PRODUCTS (BOTTOM-RIGHT HUB) ==================== -->
+        <g transform="translate(765, 430)">
+          <rect width="305" height="340" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="305" height="24" fill="url(#pdmHeadCore)" stroke="#000080" stroke-width="1.5"/>
+          <text x="152" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">products</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="135" y="42" fill="#003399">int auto_increment</text><text x="255" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="62">name</text><text x="135" y="62" fill="#003399">varchar(255)</text>
+            <text x="8" y="82">brand</text><text x="135" y="82" fill="#003399">varchar(50)</text>
+            <text x="8" y="102">price</text><text x="135" y="102" fill="#003399">bigint</text>
+            <text x="8" y="122">old_price</text><text x="135" y="122" fill="#003399">bigint</text>
+            <text x="8" y="142">discount</text><text x="135" y="142" fill="#003399">int</text>
+            <text x="8" y="162">image / category</text><text x="135" y="162" fill="#003399">varchar(500) / (50)</text>
+            <text x="8" y="182">ram / storage</text><text x="135" y="182" fill="#003399">int / int</text>
+            <text x="8" y="202">rating</text><text x="135" y="202" fill="#003399">decimal(3,2)</text>
+            <text x="8" y="222">hot / best_selling</text><text x="135" y="222" fill="#003399">tinyint(1)</text>
+            <text x="8" y="242">view_count</text><text x="135" y="242" fill="#003399">int</text>
+            <text x="8" y="262">specs</text><text x="135" y="262" fill="#003399">json</text>
+            <text x="8" y="282">description</text><text x="135" y="282" fill="#003399">text</text>
+            <text x="8" y="302">is_active</text><text x="135" y="302" fill="#003399">tinyint(1)</text>
+            <text x="8" y="322">created_at / updated</text><text x="135" y="322" fill="#003399">datetime</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 5: REVIEWS (CENTER) ==================== -->
+        <g transform="translate(450, 435)">
+          <rect width="235" height="200" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="235" height="24" fill="url(#pdmHeadCore)" stroke="#000080" stroke-width="1.5"/>
+          <text x="117" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">reviews</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="95" y="42" fill="#003399">int auto_inc</text><text x="195" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="62" font-weight="bold" fill="#000080">product_id</text><text x="95" y="62" fill="#003399">int not null</text><text x="195" y="62" font-weight="bold" fill="#000080">&lt;fk1&gt;</text>
+            <text x="8" y="82" font-weight="bold" fill="#000080">user_id</text><text x="95" y="82" fill="#003399">int null</text><text x="195" y="82" font-weight="bold" fill="#000080">&lt;fk2&gt;</text>
+            <text x="8" y="102">name / phone</text><text x="95" y="102" fill="#003399">varchar</text>
+            <text x="8" y="122">rating</text><text x="95" y="122" fill="#003399">tinyint (1..5)</text>
+            <text x="8" y="142">comment</text><text x="95" y="142" fill="#003399">text</text>
+            <text x="8" y="162">status</text><text x="95" y="162" fill="#003399">enum(3 trạng thái)</text>
+            <text x="8" y="182">created_at</text><text x="95" y="182" fill="#003399">datetime</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 6: USER_PREFERENCES (LEFT TOP) ==================== -->
+        <g transform="translate(15, 75)">
+          <rect width="280" height="220" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="280" height="24" fill="url(#pdmHeadPers)" stroke="#000080" stroke-width="1.5"/>
+          <text x="140" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">user_preferences</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="135" y="42" fill="#003399">int auto_inc</text><text x="225" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="62" font-weight="bold" fill="#000080">user_id</text><text x="135" y="62" fill="#003399">int unique</text><text x="225" y="62" font-weight="bold" fill="#000080">&lt;fk,ak&gt;</text>
+            <text x="8" y="82">favorite_brands</text><text x="135" y="82" fill="#003399">json</text>
+            <text x="8" y="102">min_budget</text><text x="135" y="102" fill="#003399">bigint</text>
+            <text x="8" y="122">max_budget</text><text x="135" y="122" fill="#003399">bigint</text>
+            <text x="8" y="142">survey_data</text><text x="135" y="142" fill="#003399">json (6 câu)</text>
+            <text x="8" y="162">onboarding_completed</text><text x="135" y="162" fill="#003399">tinyint(1)</text>
+            <text x="8" y="182">theme_mode</text><text x="135" y="182" fill="#003399">varchar(20)</text>
+            <text x="8" y="202">receive_promotions</text><text x="135" y="202" fill="#003399">tinyint(1)</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 7: USER_ADDRESSES (LEFT MIDDLE) ==================== -->
+        <g transform="translate(15, 325)">
+          <rect width="280" height="235" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="280" height="24" fill="url(#pdmHeadPers)" stroke="#000080" stroke-width="1.5"/>
+          <text x="140" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">user_addresses</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="130" y="42" fill="#003399">int auto_inc</text><text x="235" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="62" font-weight="bold" fill="#000080">user_id</text><text x="130" y="62" fill="#003399">int not null</text><text x="235" y="62" font-weight="bold" fill="#000080">&lt;fk&gt;</text>
+            <text x="8" y="82">receiver_name</text><text x="130" y="82" fill="#003399">varchar(100)</text>
+            <text x="8" y="102">receiver_phone</text><text x="130" y="102" fill="#003399">varchar(20)</text>
+            <text x="8" y="122">province</text><text x="130" y="122" fill="#003399">varchar(100)</text>
+            <text x="8" y="142">district</text><text x="130" y="142" fill="#003399">varchar(100)</text>
+            <text x="8" y="162">ward</text><text x="130" y="162" fill="#003399">varchar(100)</text>
+            <text x="8" y="182">street_address</text><text x="130" y="182" fill="#003399">varchar(255)</text>
+            <text x="8" y="202">address_type</text><text x="130" y="202" fill="#003399">enum('home','office')</text>
+            <text x="8" y="222">is_default</text><text x="130" y="222" fill="#003399">tinyint(1)</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 8: USER_NOTIFICATIONS (LEFT BOTTOM) ==================== -->
+        <g transform="translate(15, 600)">
+          <rect width="280" height="190" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="280" height="24" fill="url(#pdmHeadPers)" stroke="#000080" stroke-width="1.5"/>
+          <text x="140" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">user_notifications</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="125" y="42" fill="#003399">int auto_inc</text><text x="235" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="64" font-weight="bold" fill="#000080">user_id</text><text x="125" y="64" fill="#003399">int not null</text><text x="235" y="64" font-weight="bold" fill="#000080">&lt;fk&gt;</text>
+            <text x="8" y="86">title</text><text x="125" y="86" fill="#003399">varchar(255)</text>
+            <text x="8" y="108">content</text><text x="125" y="108" fill="#003399">text</text>
+            <text x="8" y="130">type</text><text x="125" y="130" fill="#003399">enum('order','promo')</text>
+            <text x="8" y="152">is_read</text><text x="125" y="152" fill="#003399">tinyint(1)</text>
+            <text x="8" y="174">link / created_at</text><text x="125" y="174" fill="#003399">varchar / datetime</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 9: USER_WISHLISTS (CENTER-BOTTOM 1) ==================== -->
+        <g transform="translate(450, 650)">
+          <rect width="235" height="115" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="235" height="24" fill="url(#pdmHeadPers)" stroke="#000080" stroke-width="1.5"/>
+          <text x="117" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">user_wishlists</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="95" y="42" fill="#003399">int auto_inc</text><text x="190" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="64" font-weight="bold" fill="#000080">user_id</text><text x="95" y="64" fill="#003399">int not null</text><text x="190" y="64" font-weight="bold" fill="#000080">&lt;fk1&gt;</text>
+            <text x="8" y="86" font-weight="bold" fill="#000080">product_id</text><text x="95" y="86" fill="#003399">int not null</text><text x="190" y="86" font-weight="bold" fill="#000080">&lt;fk2&gt;</text>
+            <text x="8" y="106">created_at</text><text x="95" y="106" fill="#003399">datetime</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 10: USER_BROWSING_HISTORY (CENTER-BOTTOM 2) ==================== -->
+        <g transform="translate(450, 785)">
+          <rect width="235" height="135" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="235" height="24" fill="url(#pdmHeadPers)" stroke="#000080" stroke-width="1.5"/>
+          <text x="117" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">user_browsing_history</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="100" y="42" fill="#003399">int auto_inc</text><text x="190" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="64" font-weight="bold" fill="#000080">user_id</text><text x="100" y="64" fill="#003399">int not null</text><text x="190" y="64" font-weight="bold" fill="#000080">&lt;fk1&gt;</text>
+            <text x="8" y="86" font-weight="bold" fill="#000080">product_id</text><text x="100" y="86" fill="#003399">int not null</text><text x="190" y="86" font-weight="bold" fill="#000080">&lt;fk2&gt;</text>
+            <text x="8" y="108">view_count</text><text x="100" y="108" fill="#003399">int default 1</text>
+            <text x="8" y="128">last_viewed_at</text><text x="100" y="128" fill="#003399">datetime</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 11: ACCESSORIES (STANDALONE CATALOG) ==================== -->
+        <g transform="translate(1125, 580)">
+          <rect width="220" height="210" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="220" height="24" fill="url(#pdmHeadSys)" stroke="#000080" stroke-width="1.5"/>
+          <text x="110" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">accessories</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="95" y="42" fill="#003399">int auto_inc</text><text x="180" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="64">name</text><text x="95" y="64" fill="#003399">varchar(255)</text>
+            <text x="8" y="86">type</text><text x="95" y="86" fill="#003399">varchar(50)</text>
+            <text x="8" y="108">price</text><text x="95" y="108" fill="#003399">bigint</text>
+            <text x="8" y="130">old_price</text><text x="95" y="130" fill="#003399">bigint</text>
+            <text x="8" y="152">image</text><text x="95" y="152" fill="#003399">varchar(500)</text>
+            <text x="8" y="174">rating</text><text x="95" y="174" fill="#003399">decimal(3,2)</text>
+            <text x="8" y="196">is_active</text><text x="95" y="196" fill="#003399">tinyint(1)</text>
+          </g>
+        </g>
+
+        <!-- ==================== TABLE 12: SETTINGS (SYSTEM CONFIG) ==================== -->
+        <g transform="translate(15, 805)">
+          <rect width="280" height="115" fill="#fffff0" stroke="#000080" stroke-width="1.5"/>
+          <rect width="280" height="24" fill="url(#pdmHeadSys)" stroke="#000080" stroke-width="1.5"/>
+          <text x="140" y="16" text-anchor="middle" font-family="Tahoma" font-size="11.5" font-weight="bold" fill="#000">settings</text>
+          <g font-family="Tahoma" font-size="10.5" fill="#000">
+            <text x="8" y="42" font-weight="bold" text-decoration="underline">id</text><text x="115" y="42" fill="#003399">int auto_inc</text><text x="235" y="42" font-weight="bold" fill="#800000">&lt;pk&gt;</text>
+            <text x="8" y="64">key</text><text x="115" y="64" fill="#003399">varchar(100)</text><text x="235" y="64" fill="#006600">&lt;ak&gt;</text>
+            <text x="8" y="86">value</text><text x="115" y="86" fill="#003399">json</text>
+            <text x="8" y="106">updated_at</text><text x="115" y="106" fill="#003399">datetime</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+  <div class="pd-statusbar">
+    <span>Ready | PowerDesigner 16.5 Standard Notation (OOM &amp; PDM)</span>
+    <span>Workspace: Website Bán Điện Thoại Thế Giới Di Động (12 Tables, 3 Actors, 4 Swimlane Workflows)</span>
+  </div>
+</div>
+
+<script>
+  function showMainTab(tabId, btn) {
+    document.querySelectorAll('.pd-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.pd-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + tabId).classList.add('active');
+    btn.classList.add('active');
+  }
+  function showSub(group, subId, btn) {
+    const panel = document.getElementById('panel-' + group);
+    panel.querySelectorAll('.sub-diagram').forEach(d => d.classList.remove('active'));
+    panel.querySelectorAll('.pd-subbtn').forEach(b => b.classList.remove('active'));
+    document.getElementById(subId).classList.add('active');
+    btn.classList.add('active');
+  }
+  function setZoom(scale) {
+    document.querySelectorAll('svg.zoomable').forEach(svg => {
+      svg.style.transform = 'scale(' + scale + ')';
+    });
+  }
+
+  // ==================== TƯƠNG TÁC TRỰC TIẾP: SỬA CHỮ & KÉO THẢ KHỐI ====================
+  document.addEventListener('DOMContentLoaded', () => {
+    // 1. Nhấp đúp (Double-Click) vào bất kỳ chữ nào để sửa nội dung trực tiếp
+    document.querySelectorAll('svg text').forEach(txt => {
+      txt.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        const oldVal = txt.textContent;
+        const newVal = prompt('Chỉnh sửa nội dung nhãn (PowerDesigner Live Edit):', oldVal);
+        if (newVal !== null && newVal.trim() !== '') {
+          txt.textContent = newVal;
+        }
+      });
+    });
+
+    // 2. Kéo thả (Drag & Move) cho các cụm Bảng ERD / Actor (`<g transform="translate(...)">`)
+    document.querySelectorAll('svg g[transform^="translate"]').forEach(g => {
+      g.classList.add('draggable-node');
+      let isDragging = false;
+      let startX = 0, startY = 0, origX = 0, origY = 0;
+
+      g.addEventListener('mousedown', (e) => {
+        if (e.target.tagName.toLowerCase() === 'text' && e.detail > 1) return;
+        isDragging = true;
+        const match = g.getAttribute('transform').match(/translate\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/);
+        origX = match ? parseFloat(match[1]) : 0;
+        origY = match ? parseFloat(match[2]) : 0;
+        startX = e.clientX;
+        startY = e.clientY;
+        e.stopPropagation();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        g.setAttribute('transform', `translate(${Math.round(origX + dx)}, ${Math.round(origY + dy)})`);
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+    });
+  });
+
+  // ==================== HÀM TẢI FILE XUẤT RA POWERDESIGNER ====================
+  function downloadFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }, 150);
+  }
+
+  function exportActiveSVG() {
+    const activePanel = document.querySelector('.pd-panel.active');
+    const activeSub = activePanel.querySelector('.sub-diagram.active svg') || activePanel.querySelector('svg');
+    if (!activeSub) return;
+    const serializer = new XMLSerializer();
+    let source = serializer.serializeToString(activeSub);
+    if (!source.match(/^<svg[^>]+xmlns="http\:\/\/www\.w3\.org\/2000\/svg"/)) {
+      source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+    }
+    source = '<?xml version="1.0" standalone="no"?>\r\n' + source;
+    downloadFile('PowerDesigner_Diagram.svg', source, 'image/svg+xml;charset=utf-8');
+  }
+
+  function exportPowerDesignerSQL() {
+    const sql = `-- FILE CHUAN IMPORT VAO POWERDESIGNER (File -> Reverse Engineer -> Database -> MySQL 5.0)
+CREATE TABLE users (
+   id INT NOT NULL AUTO_INCREMENT,
+   name VARCHAR(100) NOT NULL,
+   email VARCHAR(100) NOT NULL,
+   phone VARCHAR(20) DEFAULT NULL,
+   password VARCHAR(255) NOT NULL,
+   role VARCHAR(20) NOT NULL DEFAULT 'user',
+   avatar VARCHAR(500) DEFAULT NULL,
+   gender VARCHAR(10) DEFAULT NULL,
+   birthday DATE DEFAULT NULL,
+   address TEXT DEFAULT NULL,
+   is_survey_completed TINYINT(1) NOT NULL DEFAULT 0,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   UNIQUE KEY AK_USERS_EMAIL (email),
+   UNIQUE KEY AK_USERS_PHONE (phone)
+);
+
+CREATE TABLE products (
+   id INT NOT NULL AUTO_INCREMENT,
+   name VARCHAR(255) NOT NULL,
+   brand VARCHAR(50) NOT NULL,
+   price BIGINT NOT NULL DEFAULT 0,
+   old_price BIGINT DEFAULT NULL,
+   discount INT DEFAULT 0,
+   image VARCHAR(500) DEFAULT NULL,
+   category VARCHAR(50) DEFAULT 'smartphone',
+   ram INT DEFAULT NULL,
+   storage INT DEFAULT NULL,
+   rating DECIMAL(3,2) DEFAULT 5.00,
+   hot TINYINT(1) DEFAULT 0,
+   best_selling TINYINT(1) DEFAULT 0,
+   view_count INT DEFAULT 0,
+   specs TEXT DEFAULT NULL,
+   description TEXT DEFAULT NULL,
+   is_active TINYINT(1) DEFAULT 1,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id)
+);
+
+CREATE TABLE accessories (
+   id INT NOT NULL AUTO_INCREMENT,
+   name VARCHAR(255) NOT NULL,
+   type VARCHAR(50) NOT NULL,
+   price BIGINT NOT NULL DEFAULT 0,
+   old_price BIGINT DEFAULT NULL,
+   image VARCHAR(500) DEFAULT NULL,
+   description TEXT DEFAULT NULL,
+   rating DECIMAL(3,2) DEFAULT 5.00,
+   is_active TINYINT(1) DEFAULT 1,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id)
+);
+
+CREATE TABLE orders (
+   id INT NOT NULL AUTO_INCREMENT,
+   order_code VARCHAR(30) NOT NULL,
+   user_id INT DEFAULT NULL,
+   customer_name VARCHAR(100) NOT NULL,
+   customer_email VARCHAR(100) DEFAULT NULL,
+   customer_phone VARCHAR(20) NOT NULL,
+   shipping_address TEXT NOT NULL,
+   payment_method VARCHAR(20) NOT NULL DEFAULT 'cod',
+   payment_status VARCHAR(20) NOT NULL DEFAULT 'unpaid',
+   order_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+   total_amount BIGINT NOT NULL DEFAULT 0,
+   shipping_fee BIGINT NOT NULL DEFAULT 0,
+   discount_amount BIGINT NOT NULL DEFAULT 0,
+   final_amount BIGINT NOT NULL DEFAULT 0,
+   notes TEXT DEFAULT NULL,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   UNIQUE KEY AK_ORDERS_CODE (order_code),
+   CONSTRAINT FK_ORDERS_USERS FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+CREATE TABLE order_items (
+   id INT NOT NULL AUTO_INCREMENT,
+   order_id INT NOT NULL,
+   product_id INT DEFAULT NULL,
+   product_name VARCHAR(255) NOT NULL,
+   product_image VARCHAR(500) DEFAULT NULL,
+   price BIGINT NOT NULL DEFAULT 0,
+   quantity INT NOT NULL DEFAULT 1,
+   subtotal BIGINT NOT NULL DEFAULT 0,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   CONSTRAINT FK_ORDER_ITEMS_ORDERS FOREIGN KEY (order_id) REFERENCES orders (id),
+   CONSTRAINT FK_ORDER_ITEMS_PRODUCTS FOREIGN KEY (product_id) REFERENCES products (id)
+);
+
+CREATE TABLE reviews (
+   id INT NOT NULL AUTO_INCREMENT,
+   product_id INT NOT NULL,
+   user_id INT DEFAULT NULL,
+   name VARCHAR(100) NOT NULL,
+   email VARCHAR(100) DEFAULT NULL,
+   phone VARCHAR(20) DEFAULT NULL,
+   rating TINYINT NOT NULL DEFAULT 5,
+   comment TEXT NOT NULL,
+   status VARCHAR(20) NOT NULL DEFAULT 'pending',
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   CONSTRAINT FK_REVIEWS_PRODUCTS FOREIGN KEY (product_id) REFERENCES products (id),
+   CONSTRAINT FK_REVIEWS_USERS FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+CREATE TABLE settings (
+   id INT NOT NULL AUTO_INCREMENT,
+   setting_key VARCHAR(100) NOT NULL,
+   setting_value TEXT DEFAULT NULL,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   UNIQUE KEY AK_SETTINGS_KEY (setting_key)
+);
+
+CREATE TABLE user_preferences (
+   id INT NOT NULL AUTO_INCREMENT,
+   user_id INT NOT NULL,
+   favorite_brands TEXT DEFAULT NULL,
+   min_budget BIGINT DEFAULT 0,
+   max_budget BIGINT DEFAULT 100000000,
+   survey_data TEXT DEFAULT NULL,
+   onboarding_completed TINYINT(1) DEFAULT 0,
+   theme_mode VARCHAR(20) DEFAULT 'light',
+   receive_promotions TINYINT(1) DEFAULT 1,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   UNIQUE KEY AK_USER_PREF (user_id),
+   CONSTRAINT FK_USER_PREF_USERS FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+CREATE TABLE user_addresses (
+   id INT NOT NULL AUTO_INCREMENT,
+   user_id INT NOT NULL,
+   receiver_name VARCHAR(100) NOT NULL,
+   receiver_phone VARCHAR(20) NOT NULL,
+   province VARCHAR(100) NOT NULL,
+   district VARCHAR(100) NOT NULL,
+   ward VARCHAR(100) NOT NULL,
+   street_address VARCHAR(255) NOT NULL,
+   address_type VARCHAR(20) NOT NULL DEFAULT 'home',
+   is_default TINYINT(1) NOT NULL DEFAULT 0,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   CONSTRAINT FK_USER_ADDR_USERS FOREIGN KEY (user_id) REFERENCES users (id)
+);
+
+CREATE TABLE user_wishlists (
+   id INT NOT NULL AUTO_INCREMENT,
+   user_id INT NOT NULL,
+   product_id INT NOT NULL,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   CONSTRAINT FK_WISHLIST_USERS FOREIGN KEY (user_id) REFERENCES users (id),
+   CONSTRAINT FK_WISHLIST_PRODUCTS FOREIGN KEY (product_id) REFERENCES products (id)
+);
+
+CREATE TABLE user_browsing_history (
+   id INT NOT NULL AUTO_INCREMENT,
+   user_id INT NOT NULL,
+   product_id INT NOT NULL,
+   view_count INT NOT NULL DEFAULT 1,
+   last_viewed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   CONSTRAINT FK_HISTORY_USERS FOREIGN KEY (user_id) REFERENCES users (id),
+   CONSTRAINT FK_HISTORY_PRODUCTS FOREIGN KEY (product_id) REFERENCES products (id)
+);
+
+CREATE TABLE user_notifications (
+   id INT NOT NULL AUTO_INCREMENT,
+   user_id INT NOT NULL,
+   title VARCHAR(255) NOT NULL,
+   content TEXT NOT NULL,
+   type VARCHAR(20) NOT NULL DEFAULT 'system',
+   is_read TINYINT(1) NOT NULL DEFAULT 0,
+   link VARCHAR(255) DEFAULT NULL,
+   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   PRIMARY KEY (id),
+   CONSTRAINT FK_NOTIF_USERS FOREIGN KEY (user_id) REFERENCES users (id)
+);`;
+    downloadFile('1_Import_ERD_MySQL_PDM.sql', sql, 'application/sql;charset=utf-8');
+  }
+
+  function exportPowerDesignerOOMVbs() {
+    const vbs = `' SCRIPT TU DONG VE USE CASE & ACTIVITY TRONG POWERDESIGNER (Ctrl + Shift + X -> Run)
+Option Explicit
+Dim mdl : Set mdl = CreateModel(PdOOM.cls_Model, "|Language=Analysis|Diagram=UseCaseDiagram")
+mdl.Name = "Website_Ban_Dien_Thoai_OOM"
+mdl.Code = "Website_Ban_Dien_Thoai_OOM"
+Dim ucDiag : Set ucDiag = mdl.UseCaseDiagrams.Item(0)
+ucDiag.Name = "UC01_UseCase_TongQuat"
+
+Function AddAct(m, d, n, c)
+   Dim a : Set a = m.Actors.CreateNew() : a.Name = n : a.Code = c : d.AttachObject a : Set AddAct = a
+End Function
+Function AddUC(m, d, n, c)
+   Dim u : Set u = m.UseCases.CreateNew() : u.Name = n : u.Code = c : d.AttachObject u : Set AddUC = u
+End Function
+Sub LinkAU(m, d, a, u)
+   On Error Resume Next
+   Dim s : Set s = m.UseCaseAssociations.CreateNew() : Set s.Source = a : Set s.Destination = u : d.AttachLinkObject s
+   On Error GoTo 0
+End Sub
+Sub LinkDep(m, d, f, t, st)
+   On Error Resume Next
+   Dim dp : Set dp = m.ExtendedDependencies.CreateNew() : Set dp.DependentObject = f : Set dp.InfluentObject = t : dp.Stereotype = st : d.AttachLinkObject dp
+   On Error GoTo 0
+End Sub
+
+Dim aGuest, aCust, aAdm
+Set aGuest = AddAct(mdl, ucDiag, "Khach vang lai (Guest)", "GUEST")
+Set aCust = AddAct(mdl, ucDiag, "Khach hang (Customer)", "CUSTOMER")
+Set aAdm = AddAct(mdl, ucDiag, "Quan tri vien (Admin)", "ADMIN")
+
+Dim gen : Set gen = mdl.Generalizations.CreateNew() : Set gen.ParentObject = aGuest : Set gen.ChildObject = aCust : ucDiag.AttachLinkObject gen
+
+Dim u1, u2, u3, uAuth, uSurv, uRec, uCart, uPay, uProf, uRev, uALog, uADash, uAPrd, uAOrd, uAUsr
+Set u1 = AddUC(mdl, ucDiag, "Xem Trang chu & Tim kiem SP", "UC01")
+Set u2 = AddUC(mdl, ucDiag, "Xem Chi tiet Dien thoai & Phu kien", "UC02")
+Set u3 = AddUC(mdl, ucDiag, "Tra cuu Hoa don (Ma DH + SDT)", "UC03")
+Set uAuth = AddUC(mdl, ucDiag, "Dang nhap / Dang ky", "UC04")
+Set uSurv = AddUC(mdl, ucDiag, "Khao sat Ca nhan hoa (6 cau hoi)", "UC05")
+Set uRec = AddUC(mdl, ucDiag, "Xem Goi y SP Hybrid", "UC06")
+Set uCart = AddUC(mdl, ucDiag, "Them & Quan ly Gio hang", "UC07")
+Set uPay = AddUC(mdl, ucDiag, "Dat hang & Thanh toan (COD/Banking/MoMo)", "UC08")
+Set uProf = AddUC(mdl, ucDiag, "Quan ly Tai khoan & So dia chi", "UC09")
+Set uRev = AddUC(mdl, ucDiag, "Danh gia & Binh luan SP", "UC10")
+Set uALog = AddUC(mdl, ucDiag, "Dang nhap Admin (Google OAuth)", "UC11")
+Set uADash = AddUC(mdl, ucDiag, "Xem Dashboard Thong ke", "UC12")
+Set uAPrd = AddUC(mdl, ucDiag, "Quan ly Dien thoai & Phu kien (CRUD)", "UC13")
+Set uAOrd = AddUC(mdl, ucDiag, "Quan ly & Duyet Don hang", "UC14")
+Set uAUsr = AddUC(mdl, ucDiag, "Quan ly Khach hang & Duyet Review", "UC15")
+
+LinkAU mdl, ucDiag, aGuest, u1 : LinkAU mdl, ucDiag, aGuest, u2 : LinkAU mdl, ucDiag, aGuest, u3 : LinkAU mdl, ucDiag, aGuest, uAuth
+LinkAU mdl, ucDiag, aCust, uSurv : LinkAU mdl, ucDiag, aCust, uRec : LinkAU mdl, ucDiag, aCust, uCart : LinkAU mdl, ucDiag, aCust, uPay : LinkAU mdl, ucDiag, aCust, uProf : LinkAU mdl, ucDiag, aCust, uRev
+LinkAU mdl, ucDiag, aAdm, uALog : LinkAU mdl, ucDiag, aAdm, uADash : LinkAU mdl, ucDiag, aAdm, uAPrd : LinkAU mdl, ucDiag, aAdm, uAOrd : LinkAU mdl, ucDiag, aAdm, uAUsr
+
+LinkDep mdl, ucDiag, uSurv, uAuth, "extend"
+LinkDep mdl, ucDiag, uCart, uAuth, "include"
+LinkDep mdl, ucDiag, uPay, uCart, "include"
+LinkDep mdl, ucDiag, uADash, uALog, "include"
+LinkDep mdl, ucDiag, uAPrd, uALog, "include"
+LinkDep mdl, ucDiag, uAOrd, uALog, "include"
+ucDiag.AutoLayout()
+MsgBox "Da tao xong Use Case & Activity trong PowerDesigner!", vbInformation`;
+    downloadFile('2_Tao_Tu_Dong_UseCase_Activity_OOM.vbs', vbs, 'text/plain;charset=utf-8');
+  }
+
+  function exportPowerDesignerPDMVbs() {
+    const vbs = `' SCRIPT TU DONG VE ERD 12 BANG TRONG POWERDESIGNER (Ctrl + Shift + X -> Run)
+Option Explicit
+Dim mdl : Set mdl = CreateModel(PdPDM.cls_Model, "|DBMS=MySQL 5.0|Diagram=PhysicalDiagram")
+mdl.Name = "Website_Ban_Dien_Thoai_PDM" : mdl.Code = "phone_store_db"
+Dim diag : Set diag = mdl.PhysicalDiagrams.Item(0)
+Function T(n)
+   Dim tbl : Set tbl = mdl.Tables.CreateNew() : tbl.Name = n : tbl.Code = n : diag.AttachObject tbl : Set T = tbl
+End Function
+Sub C(tbl, n, tp, pk)
+   Dim col : Set col = tbl.Columns.CreateNew() : col.Name = n : col.Code = n : col.DataType = tp : If pk Then col.Primary = True : col.Mandatory = True
+End Sub
+Sub R(n, p, ch, fk)
+   On Error Resume Next
+   Dim rf : Set rf = mdl.References.CreateNew() : rf.Name = n : rf.Code = n : Set rf.ParentTable = p : Set rf.ChildTable = ch : diag.AttachLinkObject rf
+   On Error GoTo 0
+End Sub
+Dim tU, tP, tA, tO, tOI, tR, tS, tUP, tUA, tUW, tUH, tUN
+Set tU = T("users") : C tU,"id","int",True : C tU,"name","varchar(100)",False : C tU,"email","varchar(100)",False : C tU,"phone","varchar(20)",False : C tU,"role","enum('user','admin')",False : C tU,"is_survey_completed","tinyint(1)",False
+Set tP = T("products") : C tP,"id","int",True : C tP,"name","varchar(255)",False : C tP,"brand","varchar(50)",False : C tP,"price","bigint",False : C tP,"ram","int",False : C tP,"storage","int",False : C tP,"specs","json",False
+Set tA = T("accessories") : C tA,"id","int",True : C tA,"name","varchar(255)",False : C tA,"type","varchar(50)",False : C tA,"price","bigint",False
+Set tO = T("orders") : C tO,"id","int",True : C tO,"order_code","varchar(30)",False : C tO,"user_id","int",False : C tO,"payment_method","enum('cod','banking','momo')",False : C tO,"order_status","enum(5_states)",False : C tO,"final_amount","bigint",False
+Set tOI = T("order_items") : C tOI,"id","int",True : C tOI,"order_id","int",False : C tOI,"product_id","int",False : C tOI,"price","bigint",False : C tOI,"quantity","int",False : C tOI,"subtotal","bigint",False
+Set tR = T("reviews") : C tR,"id","int",True : C tR,"product_id","int",False : C tR,"user_id","int",False : C tR,"rating","tinyint",False : C tR,"status","enum('pending','approved','rejected')",False
+Set tS = T("settings") : C tS,"id","int",True : C tS,"setting_key","varchar(100)",False : C tS,"setting_value","json",False
+Set tUP = T("user_preferences") : C tUP,"id","int",True : C tUP,"user_id","int",False : C tUP,"favorite_brands","json",False : C tUP,"survey_data","json",False
+Set tUA = T("user_addresses") : C tUA,"id","int",True : C tUA,"user_id","int",False : C tUA,"receiver_name","varchar(100)",False : C tUA,"province","varchar(100)",False : C tUA,"is_default","tinyint(1)",False
+Set tUW = T("user_wishlists") : C tUW,"id","int",True : C tUW,"user_id","int",False : C tUW,"product_id","int",False
+Set tUH = T("user_browsing_history") : C tUH,"id","int",True : C tUH,"user_id","int",False : C tUH,"product_id","int",False : C tUH,"view_count","int",False
+Set tUN = T("user_notifications") : C tUN,"id","int",True : C tUN,"user_id","int",False : C tUN,"title","varchar(255)",False : C tUN,"is_read","tinyint(1)",False
+
+R "FK_ORDERS_USERS", tU, tO, "user_id"
+R "FK_ITEMS_ORDERS", tO, tOI, "order_id"
+R "FK_ITEMS_PRODUCTS", tP, tOI, "product_id"
+R "FK_REVIEWS_PRODUCTS", tP, tR, "product_id"
+R "FK_REVIEWS_USERS", tU, tR, "user_id"
+R "FK_PREF_USERS", tU, tUP, "user_id"
+R "FK_ADDR_USERS", tU, tUA, "user_id"
+R "FK_WISH_USERS", tU, tUW, "user_id"
+R "FK_WISH_PRODUCTS", tP, tUW, "product_id"
+R "FK_HIST_USERS", tU, tUH, "user_id"
+R "FK_HIST_PRODUCTS", tP, tUH, "product_id"
+R "FK_NOTIF_USERS", tU, tUN, "user_id"
+diag.AutoLayout()
+MsgBox "Da tao xong 12 Bang ERD trong PowerDesigner PDM!", vbInformation`;
+    downloadFile('3_Tao_Tu_Dong_ERD_12_Bang_PDM.vbs', vbs, 'text/plain;charset=utf-8');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đánh giá khách hàng - Thế Giới Di Động</title>
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" href="../images/banners/08Oct Anis  Free Upload .png">
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+    <!-- Header -->
+<!-- Header Component -->
+    <div id="app-header"></div>
+
+<!-- CSS -->
+<link rel="stylesheet" href="../css/pages/danhgia.css">
+
+    <!-- Breadcrumb -->
+    <section class="breadcrumb-section py-3 bg-light">
+        <div class="container">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="../index.html">Trang chủ</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Đánh giá khách hàng</li>
+                </ol>
+            </nav>
+        </div>
+    </section>
+
+    <!-- Reviews Section -->
+    <section class="reviews-section py-5">
+        <div class="container">
+            <div class="row">
+                <!-- Review Form -->
+                <div class="col-lg-4 mb-4">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-edit"></i> Gửi đánh giá của bạn</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                                <i class="fas fa-info-circle"></i> <strong>Lưu ý:</strong> Chỉ khách hàng đã mua và nhận sản phẩm mới được đánh giá.
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                            <form id="reviewForm" onsubmit="submitReview(event)">
+                                <div class="mb-3">
+                                    <label for="reviewName" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="reviewName" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="reviewEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                                    <input type="email" class="form-control" id="reviewEmail" required>
+                                    <small class="text-muted">Chỉ email đã mua hàng mới được đánh giá</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="reviewProduct" class="form-label">Sản phẩm đã mua <span class="text-danger">*</span></label>
+                                    <select class="form-control" id="reviewProduct" required>
+                                        <option value="">-- Chọn sản phẩm đã mua --</option>
+                                    </select>
+                                    <small class="text-muted">Nhập email để xem sản phẩm đã mua</small>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Đánh giá <span class="text-danger">*</span></label>
+                                    <div class="rating-input">
+                                        <i class="far fa-star rating-star" data-rating="1"></i>
+                                        <i class="far fa-star rating-star" data-rating="2"></i>
+                                        <i class="far fa-star rating-star" data-rating="3"></i>
+                                        <i class="far fa-star rating-star" data-rating="4"></i>
+                                        <i class="far fa-star rating-star" data-rating="5"></i>
+                                    </div>
+                                    <input type="hidden" id="ratingValue" value="0" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="reviewContent" class="form-label">Nội dung <span class="text-danger">*</span></label>
+                                    <textarea class="form-control" id="reviewContent" rows="5" required placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i class="fas fa-paper-plane"></i> Gửi đánh giá
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="card shadow-sm mt-4">
+                        <div class="card-body text-center">
+                            <h3 class="text-warning mb-2">4.8 <i class="fas fa-star"></i></h3>
+                            <p class="text-muted mb-3">Dựa trên 2,456 đánh giá</p>
+                            <div class="rating-bars">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="me-2">5 <i class="fas fa-star text-warning small"></i></span>
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        <div class="progress-bar bg-warning" style="width: 85%"></div>
+                                    </div>
+                                    <span class="ms-2 small">85%</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="me-2">4 <i class="fas fa-star text-warning small"></i></span>
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        <div class="progress-bar bg-warning" style="width: 10%"></div>
+                                    </div>
+                                    <span class="ms-2 small">10%</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="me-2">3 <i class="fas fa-star text-warning small"></i></span>
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        <div class="progress-bar bg-warning" style="width: 3%"></div>
+                                    </div>
+                                    <span class="ms-2 small">3%</span>
+                                </div>
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="me-2">2 <i class="fas fa-star text-warning small"></i></span>
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        <div class="progress-bar bg-warning" style="width: 1%"></div>
+                                    </div>
+                                    <span class="ms-2 small">1%</span>
+                                </div>
+                                <div class="d-flex align-items-center">
+                                    <span class="me-2">1 <i class="fas fa-star text-warning small"></i></span>
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        <div class="progress-bar bg-warning" style="width: 1%"></div>
+                                    </div>
+                                    <span class="ms-2 small">1%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reviews List -->
+                <div class="col-lg-8">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4><i class="fas fa-comments"></i> Đánh giá từ khách hàng</h4>
+                        <select class="form-select w-auto" id="filterReviews">
+                            <option value="all">Tất cả</option>
+                            <option value="5">5 sao</option>
+                            <option value="4">4 sao</option>
+                            <option value="3">3 sao</option>
+                            <option value="2">2 sao</option>
+                            <option value="1">1 sao</option>
+                        </select>
+                    </div>
+
+                    <div id="reviewsList">
+                        <!-- Review Item 1 -->
+                        <div class="review-card card mb-3 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex mb-3">
+                                    <div class="flex-shrink-0">
+                                        <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                            <i class="fas fa-user fa-2x"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="mb-1">Nguyễn Văn An</h5>
+                                        <div class="text-warning mb-1">
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                        </div>
+                                        <p class="text-muted small mb-0">
+                                            <i class="fas fa-clock"></i> 2 ngày trước | 
+                                            <i class="fas fa-mobile-alt"></i> iPhone 15 Pro Max
+                                        </p>
+                                    </div>
+                                </div>
+                                <p class="mb-2">Sản phẩm rất tốt, chất lượng hoàn hảo! Giao hàng nhanh chóng, đóng gói cẩn thận. Máy nguyên seal, kích hoạt bảo hành Apple đầy đủ. Camera cực đỉnh, màn hình đẹp, pin trâu. Rất hài lòng với lần mua này!</p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-thumbs-up"></i> Hữu ích (24)
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-reply"></i> Phản hồi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Review Item 2 -->
+                        <div class="review-card card mb-3 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex mb-3">
+                                    <div class="flex-shrink-0">
+                                        <div class="avatar bg-success text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                            <i class="fas fa-user fa-2x"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="mb-1">Trần Thị Bình</h5>
+                                        <div class="text-warning mb-1">
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                        </div>
+                                        <p class="text-muted small mb-0">
+                                            <i class="fas fa-clock"></i> 5 ngày trước | 
+                                            <i class="fas fa-mobile-alt"></i> Samsung Galaxy S24 Ultra
+                                        </p>
+                                    </div>
+                                </div>
+                                <p class="mb-2">Mình rất hài lòng với chiếc Samsung S24 Ultra này. Màn hình sáng đẹp, bút S Pen viết mượt, camera zoom 100x rất ấn tượng. Nhân viên tư vấn nhiệt tình, giao hàng đúng hẹn. Sẽ giới thiệu bạn bè mua tại đây!</p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-thumbs-up"></i> Hữu ích (18)
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-reply"></i> Phản hồi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Review Item 3 -->
+                        <div class="review-card card mb-3 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex mb-3">
+                                    <div class="flex-shrink-0">
+                                        <div class="avatar bg-info text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                            <i class="fas fa-user fa-2x"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="mb-1">Lê Minh Công</h5>
+                                        <div class="text-warning mb-1">
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="far fa-star"></i>
+                                        </div>
+                                        <p class="text-muted small mb-0">
+                                            <i class="fas fa-clock"></i> 1 tuần trước | 
+                                            <i class="fas fa-mobile-alt"></i> Xiaomi 14 Ultra
+                                        </p>
+                                    </div>
+                                </div>
+                                <p class="mb-2">Máy đẹp, camera Leica chất lượng tuyệt vời. Hiệu năng mạnh mẽ cho gaming. Tuy nhiên giá hơi cao so với mặt bằng chung. Nếu giảm giá thêm thì hoàn hảo rồi. Nhìn chung vẫn đáng mua!</p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-thumbs-up"></i> Hữu ích (12)
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-reply"></i> Phản hồi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Review Item 4 -->
+                        <div class="review-card card mb-3 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex mb-3">
+                                    <div class="flex-shrink-0">
+                                        <div class="avatar bg-warning text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                            <i class="fas fa-user fa-2x"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="mb-1">Phạm Thị Dung</h5>
+                                        <div class="text-warning mb-1">
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                        </div>
+                                        <p class="text-muted small mb-0">
+                                            <i class="fas fa-clock"></i> 2 tuần trước | 
+                                            <i class="fas fa-mobile-alt"></i> OPPO Reno11
+                                        </p>
+                                    </div>
+                                </div>
+                                <p class="mb-2">Lần đầu mua điện thoại online nhưng không thất vọng. Ship nhanh, máy đẹp, chạy mượt. Camera selfie đẹp lắm các bạn ơi! Giá cả hợp lý, dịch vụ tốt. 10 điểm cho shop!</p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-thumbs-up"></i> Hữu ích (8)
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-reply"></i> Phản hồi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Review Item 5 -->
+                        <div class="review-card card mb-3 shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex mb-3">
+                                    <div class="flex-shrink-0">
+                                        <div class="avatar bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 60px; height: 60px;">
+                                            <i class="fas fa-user fa-2x"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-grow-1 ms-3">
+                                        <h5 class="mb-1">Hoàng Văn Em</h5>
+                                        <div class="text-warning mb-1">
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                            <i class="fas fa-star"></i>
+                                        </div>
+                                        <p class="text-muted small mb-0">
+                                            <i class="fas fa-clock"></i> 3 tuần trước | 
+                                            <i class="fas fa-mobile-alt"></i> Realme 12 Pro+
+                                        </p>
+                                    </div>
+                                </div>
+                                <p class="mb-2">Giá rẻ mà máy xịn! Realme này chơi game cực mượt, pin trâu cả ngày. Camera zoom tele 3x rất xài được. Đóng gói cẩn thận, có cả quà tặng. Recommend cho bạn nào budget 10 triệu!</p>
+                                <div class="d-flex gap-2">
+                                    <button class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-thumbs-up"></i> Hữu ích (15)
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-secondary">
+                                        <i class="fas fa-reply"></i> Phản hồi
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Load More -->
+                    <div class="text-center mt-4">
+                        <button class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-sync-alt"></i> Xem thêm đánh giá
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <!-- Footer Component -->
+    <div id="app-footer"></div>
+
+    <!-- Bootstrap 5 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+        <!-- Backend API Services Layer -->
+    <script src="../js/services/api-bundle.js"></script>
+    <!-- UI Components -->
+    <script src="../js/components/header.js"></script>
+    <script src="../js/components/footer.js"></script>
+    <script src="../js/settings-loader.js"></script>
+    <script src="../js/main.js"></script>
+    <script src="../js/auth.js"></script>
+    <script src="../js/pages/reviews.js"></script>
+    
+</body>
+</html>

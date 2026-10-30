@@ -1,0 +1,33 @@
+/**
+ * Header & Navbar Layout CSS
+ * Định dạng thanh header trên cùng, search input và thanh điều hướng
+ */
+.header-top {
+    background-color: #001f3f;
+}
+
+.header-actions a {
+    font-weight: 500;
+    color: #fff !important;
+}
+
+.header-actions a:hover {
+    color: #e0e0e0 !important;
+}
+
+.header-actions i {
+    color: #fff;
+}
+
+.search-form .input-group {
+    background-color: #fff;
+}
+
+.navbar .nav-link {
+    transition: color 0.3s ease;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link.active {
+    color: #0066cc !important;
+}

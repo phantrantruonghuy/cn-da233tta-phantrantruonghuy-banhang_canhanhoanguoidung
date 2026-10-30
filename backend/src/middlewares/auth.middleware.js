@@ -1,0 +1,41 @@
+const { verifyToken } = require('../utils/token.util');
+const { HTTP_STATUS, MESSAGES } = require('../constants');
+const { sendError } = require('../utils/response.util');
+
+const authenticate = (isAdmin = false) => {
+    return (req, res, next) => {
+        try {
+            const authHeader = req.headers.authorization;
+            if (!authHeader || !authHeader.startsWith('Bearer ')) {
+                return sendError(res, MESSAGES.AUTH.UNAUTHORIZED, HTTP_STATUS.UNAUTHORIZED);
+            }
+
+            const token = authHeader.split(' ')[1];
+            const decoded = verifyToken(token, isAdmin);
+
+            req.user = decoded;
+            next();
+        } catch (error) {
+            return sendError(res, 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ', HTTP_STATUS.UNAUTHORIZED);
+        }
+    };
+};
+
+const optionalAuthenticateUser = (req, res, next) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+            const token = authHeader.split(' ')[1];
+            req.user = verifyToken(token, false);
+        }
+    } catch (error) {
+        // Bỏ qua nếu token hết hạn hoặc khách vãng lai
+    }
+    next();
+};
+
+module.exports = {
+    authenticateUser: authenticate(false),
+    authenticateAdmin: authenticate(true),
+    optionalAuthenticateUser
+};

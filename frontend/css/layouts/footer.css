@@ -1,0 +1,22 @@
+/**
+ * Footer Layout CSS
+ * Định dạng phần chân trang, các cột thông tin và bản quyền
+ */
+footer {
+    background-color: #212529;
+    color: #f8f9fa;
+}
+
+footer a {
+    color: #adb5bd;
+    text-decoration: none;
+    transition: color 0.3s ease;
+}
+
+footer a:hover {
+    color: #ffc107;
+}
+
+footer .list-unstyled li {
+    margin-bottom: 8px;
+}
