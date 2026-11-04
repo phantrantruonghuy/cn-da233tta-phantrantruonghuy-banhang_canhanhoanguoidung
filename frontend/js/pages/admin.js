@@ -251,39 +251,114 @@ async function loadProductsTable() {
     }
 }
 
+function ensureProductCategoryOptions() {
+    const categorySelect = document.getElementById('productCategory');
+    if (categorySelect && categorySelect.options.length <= 1) {
+        categorySelect.innerHTML = `
+            <option value="phone">Điện thoại</option>
+            <option value="tablet">Máy tính bảng</option>
+            <option value="laptop">Laptop</option>
+        `;
+    }
+}
+
+function previewProductImage() {
+    const imgUrl = document.getElementById('productImage')?.value?.trim();
+    const previewContainer = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    if (!previewContainer || !previewImg) return;
+
+    if (imgUrl) {
+        previewImg.src = imgUrl;
+        previewContainer.style.display = 'block';
+    } else {
+        previewImg.src = '';
+        previewContainer.style.display = 'none';
+    }
+}
+
 function showAddProductModal() {
+    ensureProductCategoryOptions();
     const form = document.getElementById('productForm');
     if (form) form.reset();
     const idInput = document.getElementById('productId');
     if (idInput) idInput.value = '';
+    const titleEl = document.getElementById('productModalTitle');
+    if (titleEl) titleEl.textContent = 'Thêm sản phẩm mới';
+    previewProductImage();
 
-    const modal = new bootstrap.Modal(document.getElementById('productModal'));
-    modal.show();
+    const modalEl = document.getElementById('productModal');
+    if (modalEl) {
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+    }
 }
 
 async function editProduct(id) {
     try {
+        ensureProductCategoryOptions();
         const res = await ProductService.getById(id);
         const p = res.data || res;
-        if (!p) return;
+        if (!p) {
+            showNotification('Không tìm thấy thông tin sản phẩm!', 'error');
+            return;
+        }
 
-        document.getElementById('productId').value = p.id || p._id || '';
-        document.getElementById('productName').value = p.name || '';
-        document.getElementById('productBrand').value = p.brand || 'Apple';
-        document.getElementById('productPrice').value = p.price || '';
-        document.getElementById('productOldPrice').value = p.oldPrice || '';
-        document.getElementById('productDiscount').value = p.discount || 0;
-        document.getElementById('productImage').value = p.image || '';
+        const titleEl = document.getElementById('productModalTitle');
+        if (titleEl) titleEl.textContent = 'Chỉnh sửa sản phẩm';
+
+        if (document.getElementById('productId')) document.getElementById('productId').value = p.id || p._id || '';
+        if (document.getElementById('productName')) document.getElementById('productName').value = p.name || '';
+        if (document.getElementById('productBrand')) document.getElementById('productBrand').value = p.brand || 'Apple';
+        if (document.getElementById('productPrice')) document.getElementById('productPrice').value = p.price !== undefined && p.price !== null ? Number(p.price) : '';
+        if (document.getElementById('productOldPrice')) document.getElementById('productOldPrice').value = p.oldPrice ? Number(p.oldPrice) : '';
+        if (document.getElementById('productDiscount')) document.getElementById('productDiscount').value = p.discount || 0;
+        if (document.getElementById('productRating')) document.getElementById('productRating').value = p.rating || 5;
+        if (document.getElementById('productImage')) document.getElementById('productImage').value = p.image || '';
         if (document.getElementById('productCategory')) document.getElementById('productCategory').value = p.category || 'phone';
-        if (document.getElementById('productRam')) document.getElementById('productRam').value = p.ram || '';
-        if (document.getElementById('productStorage')) document.getElementById('productStorage').value = p.storage || '';
+
+        const ramEl = document.getElementById('productRam');
+        if (ramEl) {
+            const ramVal = p.ram ? (String(p.ram).toUpperCase().endsWith('GB') ? String(p.ram).toUpperCase() : `${p.ram}GB`) : '';
+            ramEl.value = ramVal;
+        }
+
+        const storageEl = document.getElementById('productStorage');
+        if (storageEl) {
+            let storageVal = '';
+            if (p.storage) {
+                if (Number(p.storage) === 1024 || String(p.storage).toUpperCase() === '1TB') {
+                    storageVal = '1TB';
+                } else {
+                    storageVal = String(p.storage).toUpperCase().endsWith('GB') ? String(p.storage).toUpperCase() : `${p.storage}GB`;
+                }
+            }
+            storageEl.value = storageVal;
+        }
+
         if (document.getElementById('productHot')) document.getElementById('productHot').checked = !!p.hot;
         if (document.getElementById('productBestSelling')) document.getElementById('productBestSelling').checked = !!p.bestSelling;
         if (document.getElementById('productDescription')) document.getElementById('productDescription').value = p.description || '';
 
-        const modal = new bootstrap.Modal(document.getElementById('productModal'));
-        modal.show();
+        let specs = p.specs || {};
+        if (typeof specs === 'string') {
+            try { specs = JSON.parse(specs); } catch (err) { specs = {}; }
+        }
+        if (document.getElementById('productScreen')) document.getElementById('productScreen').value = specs['Màn hình'] || specs.screen || '';
+        if (document.getElementById('productCPU')) document.getElementById('productCPU').value = specs['CPU'] || specs.cpu || '';
+        if (document.getElementById('productCameraBack')) document.getElementById('productCameraBack').value = specs['Camera sau'] || specs.cameraBack || '';
+        if (document.getElementById('productCameraFront')) document.getElementById('productCameraFront').value = specs['Camera trước'] || specs.cameraFront || '';
+        if (document.getElementById('productBattery')) document.getElementById('productBattery').value = specs['Pin'] || specs.battery || '';
+
+        previewProductImage();
+
+        const modalEl = document.getElementById('productModal');
+        if (modalEl) {
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        }
     } catch (e) {
+        console.error('[editProduct] Error:', e);
         showNotification('Không tìm thấy thông tin sản phẩm!', 'error');
     }
 }
@@ -291,24 +366,49 @@ async function editProduct(id) {
 async function saveProduct() {
     const id = document.getElementById('productId')?.value;
     const name = document.getElementById('productName')?.value?.trim();
-    const brand = document.getElementById('productBrand')?.value;
+    const brand = document.getElementById('productBrand')?.value || 'Apple';
     const price = Number(document.getElementById('productPrice')?.value);
     const oldPrice = Number(document.getElementById('productOldPrice')?.value) || 0;
-    const discount = Number(document.getElementById('productDiscount')?.value) || 0;
+    const discountInput = document.getElementById('productDiscount');
+    const discount = discountInput
+        ? (Number(discountInput.value) || 0)
+        : (oldPrice > price && price > 0 ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0);
+    const rating = parseFloat(document.getElementById('productRating')?.value) || 5;
     const image = document.getElementById('productImage')?.value?.trim();
     const category = document.getElementById('productCategory')?.value || 'phone';
-    const ram = Number(document.getElementById('productRam')?.value) || 8;
-    const storage = Number(document.getElementById('productStorage')?.value) || 128;
+
+    const ramRaw = document.getElementById('productRam')?.value || '';
+    const ram = parseInt(ramRaw, 10) || 8;
+
+    const storageRaw = document.getElementById('productStorage')?.value || '';
+    const storage = storageRaw.toUpperCase() === '1TB' ? 1024 : (parseInt(storageRaw, 10) || 128);
+
     const hot = document.getElementById('productHot')?.checked || false;
     const bestSelling = document.getElementById('productBestSelling')?.checked || false;
     const description = document.getElementById('productDescription')?.value?.trim() || '';
+
+    const screen = document.getElementById('productScreen')?.value?.trim() || '';
+    const cpu = document.getElementById('productCPU')?.value?.trim() || '';
+    const cameraBack = document.getElementById('productCameraBack')?.value?.trim() || '';
+    const cameraFront = document.getElementById('productCameraFront')?.value?.trim() || '';
+    const battery = document.getElementById('productBattery')?.value?.trim() || '';
+
+    const specs = {
+        'Màn hình': screen || '6.7", AMOLED',
+        'Camera sau': cameraBack || '50MP',
+        'Camera trước': cameraFront || '12MP',
+        'CPU': cpu || 'Chip xử lý hiệu năng cao',
+        'RAM': `${ram}GB`,
+        'Bộ nhớ trong': storage === 1024 ? '1TB' : `${storage}GB`,
+        'Pin': battery || '5000mAh'
+    };
 
     if (!name || !price || !image) {
         showNotification('Vui lòng điền đầy đủ Tên, Giá và Link ảnh sản phẩm!', 'error');
         return;
     }
 
-    const payload = { name, brand, price, oldPrice, discount, image, category, ram, storage, hot, bestSelling, description };
+    const payload = { name, brand, price, oldPrice, discount, rating, image, category, ram, storage, hot, bestSelling, description, specs };
 
     try {
         if (id) {
