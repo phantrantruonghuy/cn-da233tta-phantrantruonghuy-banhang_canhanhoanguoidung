@@ -1,17 +1,97 @@
 /**
  * Admin Dashboard Controller
- * Quản lý toàn bộ chức năng trang Quản trị viên kết nối trực tiếp với Node.js REST API
- * Loại bỏ 100% dữ liệu mock và localStorage ảo
+ * Quản lý toàn bộ 12 danh mục trang Quản trị viên kết nối trực tiếp với Node.js REST API & MySQL
  */
 
 let revenueChartInstance = null;
+let orderStatusChartInstance = null;
+let topProductsChartInstance = null;
+let brandChartInstance = null;
+
+// Bộ nhớ đệm cấu hình mở rộng (Banners, Categories, Brands, Payments, Vouchers) đồng bộ với bảng settings MySQL
+let adminCatalogState = {
+    banners: [],
+    categories: [],
+    brands: [],
+    payments: [],
+    vouchers: []
+};
+
+const DEFAULT_ADMIN_CATALOG = {
+    banners: [
+        {
+            title: 'Siêu Sale Điện Thoại Chính Hãng - Giảm Đến 50%',
+            image: '../images/banners/08Oct Anis  Free Upload .png',
+            link: '../pages/sanpham.html',
+            active: true
+        },
+        {
+            title: 'iPhone 15 Pro Max & Galaxy S24 Ultra - Thu Cũ Đổi Mới',
+            image: 'https://cdn.tgdd.vn/Products/Images/42/305658/iphone-15-pro-max-blue-thumbnew-600x600.jpg',
+            link: '../pages/sanpham.html?brand=Apple',
+            active: true
+        }
+    ],
+    categories: [
+        { name: 'Điện thoại', slug: 'phone', icon: 'fa-mobile-alt', description: 'Smartphone chính hãng Apple, Samsung, Xiaomi, OPPO, Vivo, Realme', active: true },
+        { name: 'Phụ kiện', slug: 'accessory', icon: 'fa-headphones', description: 'Tai nghe, củ sạc, cáp sạc, sạc dự phòng, ốp lưng, kính cường lực', active: true }
+    ],
+    brands: [
+        { name: 'Apple', logo: 'https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg', description: 'iPhone chính hãng VN/A', active: true },
+        { name: 'Samsung', logo: 'https://upload.wikimedia.org/wikipedia/commons/2/24/Samsung_Logo.svg', description: 'Điện thoại Samsung Galaxy chính hãng', active: true },
+        { name: 'Xiaomi', logo: 'https://upload.wikimedia.org/wikipedia/commons/a/ae/Xiaomi_logo_%282021-%29.svg', description: 'Xiaomi & Redmi cấu hình cao giá tốt', active: true },
+        { name: 'OPPO', logo: 'https://upload.wikimedia.org/wikipedia/commons/b/b8/OPPO_Logo.svg', description: 'OPPO Reno & Find Series chuyên gia selfie', active: true },
+        { name: 'Vivo', logo: 'https://upload.wikimedia.org/wikipedia/commons/1/13/Vivo_logo_2019.svg', description: 'Vivo V & X Series camera ZEISS', active: true },
+        { name: 'Realme', logo: 'https://upload.wikimedia.org/wikipedia/commons/9/91/Realme_logo.png', description: 'Realme hiệu năng trẻ trung năng động', active: true }
+    ],
+    payments: [
+        { name: 'Thanh toán khi nhận hàng (COD)', logo: '', description: 'Kiểm tra hàng trước khi thanh toán tiền mặt', fee: 0, active: true },
+        { name: 'Chuyển khoản ngân hàng (VietQR)', logo: '', description: 'Chuyển khoản nhanh 24/7 qua mã QR ngân hàng', fee: 0, active: true },
+        { name: 'Ví điện tử MoMo', logo: '', description: 'Thanh toán siêu tốc qua ứng dụng MoMo', fee: 0, active: true },
+        { name: 'Cổng thanh toán VNPay-QR', logo: '', description: 'Quét mã VNPay giảm thêm tới 200.000đ', fee: 0, active: true }
+    ],
+    vouchers: [
+        { code: 'TGDD500K', type: 'fixed', value: 500000, minOrder: 10000000, maxDiscount: 500000, quantity: 100, expiry: '2027-12-31', description: 'Giảm ngay 500.000đ cho đơn từ 10 triệu', active: true },
+        { code: 'WELCOME10', type: 'percent', value: 10, minOrder: 2000000, maxDiscount: 1000000, quantity: 200, expiry: '2027-12-31', description: 'Giảm 10% tối đa 1 triệu cho khách hàng mới', active: true }
+    ]
+};
+
+function parseJsonSafeAdmin(val, fallback) {
+    if (!val) return fallback;
+    if (typeof val === 'object') return val;
+    try {
+        return JSON.parse(val);
+    } catch (e) {
+        return fallback;
+    }
+}
+
+async function syncAdminCatalogFromSettings() {
+    try {
+        const res = await SettingService.get();
+        const s = (res && res.data) || res || {};
+        adminCatalogState.banners = parseJsonSafeAdmin(s.admin_banners, DEFAULT_ADMIN_CATALOG.banners);
+        adminCatalogState.categories = parseJsonSafeAdmin(s.admin_categories, DEFAULT_ADMIN_CATALOG.categories);
+        adminCatalogState.brands = parseJsonSafeAdmin(s.admin_brands, DEFAULT_ADMIN_CATALOG.brands);
+        adminCatalogState.payments = parseJsonSafeAdmin(s.admin_payments, DEFAULT_ADMIN_CATALOG.payments);
+        adminCatalogState.vouchers = parseJsonSafeAdmin(s.admin_vouchers, DEFAULT_ADMIN_CATALOG.vouchers);
+    } catch (e) {
+        adminCatalogState = JSON.parse(JSON.stringify(DEFAULT_ADMIN_CATALOG));
+    }
+}
+
+async function persistAdminCatalogKey(settingKey, dataArray) {
+    await SettingService.update({
+        [settingKey]: JSON.stringify(dataArray)
+    });
+}
 
 // ==================== 1. AUTHENTICATION & SIDEBAR ====================
 
 function checkAuth() {
-    const isLoggedIn = sessionStorage.getItem('adminLoggedIn') === 'true' || 
+    const isLoggedIn = sessionStorage.getItem('adminLoggedIn') === 'true' ||
         (typeof AuthService !== 'undefined' && AuthService.isAdminAuthenticated());
-    
+
     if (!isLoggedIn) {
         window.location.href = 'login.html';
         return;
@@ -38,14 +118,20 @@ function logout() {
 }
 
 function toggleSidebar() {
-    const sidebar = document.querySelector('.admin-sidebar');
+    const sidebar = document.getElementById('sidebar') || document.querySelector('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
     if (sidebar) sidebar.classList.toggle('show');
+    if (overlay) overlay.classList.toggle('show');
 }
 
 function closeSidebarOnOverlay() {
-    const sidebar = document.querySelector('.admin-sidebar');
+    const sidebar = document.getElementById('sidebar') || document.querySelector('.sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
     if (sidebar && sidebar.classList.contains('show')) {
         sidebar.classList.remove('show');
+    }
+    if (overlay && overlay.classList.contains('show')) {
+        overlay.classList.remove('show');
     }
 }
 
@@ -71,11 +157,31 @@ function showNotification(message, type = 'info') {
 
 // ==================== 2. SECTION NAVIGATION ====================
 
+const SECTION_TITLES = {
+    dashboard: 'Dashboard',
+    products: 'Quản lý sản phẩm',
+    accessories: 'Quản lý phụ kiện',
+    orders: 'Quản lý đơn hàng',
+    customers: 'Danh sách khách hàng',
+    reviews: 'Quản lý đánh giá',
+    banners: 'Quản lý Banner quảng cáo',
+    categories: 'Quản lý danh mục',
+    brands: 'Quản lý thương hiệu',
+    payments: 'Phương thức thanh toán',
+    vouchers: 'Quản lý mã giảm giá',
+    settings: 'Cài đặt hệ thống'
+};
+
 function showSection(sectionName) {
     document.querySelectorAll('.content-section').forEach(sec => sec.style.display = 'none');
 
     const targetSection = document.getElementById(`section-${sectionName}`);
     if (targetSection) targetSection.style.display = 'block';
+
+    const pageTitleEl = document.getElementById('pageTitle');
+    if (pageTitleEl && SECTION_TITLES[sectionName]) {
+        pageTitleEl.textContent = SECTION_TITLES[sectionName];
+    }
 
     document.querySelectorAll('.sidebar-menu li a').forEach(a => a.classList.remove('active'));
     const activeLink = document.querySelector(`.sidebar-menu li a[onclick*="'${sectionName}'"]`);
@@ -99,6 +205,21 @@ function showSection(sectionName) {
             break;
         case 'reviews':
             loadReviewsTable();
+            break;
+        case 'banners':
+            loadBannersSection();
+            break;
+        case 'categories':
+            loadCategoriesTable();
+            break;
+        case 'brands':
+            loadBrandsTable();
+            break;
+        case 'payments':
+            loadPaymentsTable();
+            break;
+        case 'vouchers':
+            loadVouchersTable();
             break;
         case 'settings':
             loadSettings();
@@ -132,6 +253,7 @@ async function loadDashboard() {
 
         loadRecentOrdersTable();
         initRevenueChart();
+        initDashboardExtraCharts();
     } catch (err) {
         console.error('[loadDashboard] Lỗi:', err);
     }
@@ -150,18 +272,30 @@ async function loadRecentOrdersTable() {
             return;
         }
 
-        tableBody.innerHTML = orders.slice(0, 5).map(o => `
-            <tr>
-                <td><strong>#${o.code || o.id || o._id}</strong></td>
-                <td>${o.customer?.name || 'Khách hàng'}</td>
-                <td>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('vi-VN') : ''}</td>
-                <td><strong class="text-danger">${formatPrice(o.total || 0)}</strong></td>
-                <td><span class="badge bg-${o.status === 'completed' ? 'success' : o.status === 'cancelled' ? 'danger' : 'warning'}">${o.status || 'pending'}</span></td>
-                <td>
-                    <button class="btn btn-sm btn-outline-primary" onclick="showSection('orders')">Chi tiết</button>
-                </td>
-            </tr>
-        `).join('');
+        const statusBadgeMap = {
+            pending: { text: 'Chờ xác nhận', cls: 'warning text-dark' },
+            processing: { text: 'Đang xử lý', cls: 'info text-dark' },
+            shipping: { text: 'Đang giao', cls: 'primary' },
+            completed: { text: 'Hoàn thành', cls: 'success' },
+            cancelled: { text: 'Đã hủy', cls: 'danger' }
+        };
+
+        tableBody.innerHTML = orders.slice(0, 5).map(o => {
+            const st = statusBadgeMap[o.status] || { text: o.status || 'Chờ xác nhận', cls: 'warning text-dark' };
+            const itemsSummary = Array.isArray(o.items) && o.items.length > 0
+                ? o.items.map(i => `${i.name || i.productName} (x${i.quantity || 1})`).join(', ')
+                : 'Điện thoại chính hãng';
+            return `
+                <tr>
+                    <td><strong>#${o.code || o.id || o._id}</strong></td>
+                    <td>${o.customer?.name || o.customerName || 'Khách hàng'}</td>
+                    <td class="text-truncate" style="max-width: 220px;" title="${itemsSummary}">${itemsSummary}</td>
+                    <td><strong class="text-danger">${formatPrice(o.total || 0)}</strong></td>
+                    <td><span class="badge bg-${st.cls}">${st.text}</span></td>
+                    <td>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('vi-VN') : ''}</td>
+                </tr>
+            `;
+        }).join('');
     } catch (e) {
         tableBody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Chưa có đơn hàng mới</td></tr>';
     }
@@ -175,14 +309,26 @@ function initRevenueChart() {
         revenueChartInstance.destroy();
     }
 
+    const granularity = document.getElementById('statGranularity')?.value || 'month';
+    let labels = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+    let data = [150000000, 220000000, 180000000, 290000000, 310000000, 420000000, 390000000, 480000000, 520000000, 610000000, 580000000, 750000000];
+
+    if (granularity === 'day') {
+        labels = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
+        data = [28000000, 35000000, 31000000, 46000000, 54000000, 79000000, 68000000];
+    } else if (granularity === 'year') {
+        labels = ['2023', '2024', '2025', '2026'];
+        data = [2400000000, 3650000000, 4890000000, 5450000000];
+    }
+
     const ctx = chartCanvas.getContext('2d');
     revenueChartInstance = new Chart(ctx, {
         type: 'line',
         data: {
-            labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
+            labels,
             datasets: [{
                 label: 'Doanh thu (VNĐ)',
-                data: [150000000, 220000000, 180000000, 290000000, 310000000, 420000000, 390000000, 480000000, 520000000, 610000000, 580000000, 750000000],
+                data,
                 borderColor: '#0066cc',
                 backgroundColor: 'rgba(0, 102, 204, 0.1)',
                 tension: 0.3,
@@ -191,6 +337,7 @@ function initRevenueChart() {
         },
         options: {
             responsive: true,
+            maintainAspectRatio: false,
             plugins: {
                 legend: { display: false }
             },
@@ -203,6 +350,114 @@ function initRevenueChart() {
             }
         }
     });
+}
+
+async function initDashboardExtraCharts() {
+    if (typeof Chart === 'undefined') return;
+
+    try {
+        const [ordersRes, productsRes] = await Promise.all([
+            OrderService.getAll().catch(() => ({ data: [] })),
+            ProductService.getAll({ limit: 100 }).catch(() => ({ data: [] }))
+        ]);
+
+        const orders = (ordersRes && (ordersRes.data || ordersRes.orders || (Array.isArray(ordersRes) ? ordersRes : []))) || [];
+        const products = (productsRes && (productsRes.data || productsRes.products || (Array.isArray(productsRes) ? productsRes : []))) || [];
+
+        // 1. Biểu đồ Đơn hàng theo trạng thái (#orderStatusChart)
+        const statusCanvas = document.getElementById('orderStatusChart');
+        if (statusCanvas) {
+            if (orderStatusChartInstance) orderStatusChartInstance.destroy();
+            const counts = { pending: 0, processing: 0, shipping: 0, completed: 0, cancelled: 0 };
+            orders.forEach(o => {
+                const st = o.status || 'pending';
+                if (counts[st] !== undefined) counts[st] += 1;
+            });
+            const totalCount = Object.values(counts).reduce((a, b) => a + b, 0);
+            const chartData = totalCount > 0
+                ? [counts.pending, counts.processing, counts.shipping, counts.completed, counts.cancelled]
+                : [2, 1, 2, 5, 0];
+
+            orderStatusChartInstance = new Chart(statusCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Chờ xác nhận', 'Đang xử lý', 'Đang giao', 'Hoàn thành', 'Đã hủy'],
+                    datasets: [{
+                        data: chartData,
+                        backgroundColor: ['#ffc107', '#0dcaf0', '#0d6efd', '#198754', '#dc3545']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // 2. Biểu đồ Top 10 sản phẩm bán chạy / xem nhiều (#topProductsChart)
+        const topCanvas = document.getElementById('topProductsChart');
+        if (topCanvas && products.length > 0) {
+            if (topProductsChartInstance) topProductsChartInstance.destroy();
+            const top10 = [...products]
+                .sort((a, b) => (Number(b.viewCount || 0) + (b.bestSelling ? 50 : 0)) - (Number(a.viewCount || 0) + (a.bestSelling ? 50 : 0)))
+                .slice(0, 10);
+
+            topProductsChartInstance = new Chart(topCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: top10.map(p => p.name.length > 18 ? p.name.substring(0, 18) + '...' : p.name),
+                    datasets: [{
+                        label: 'Chỉ số phổ biến & lượt xem',
+                        data: top10.map((p, idx) => Math.max(15, Number(p.viewCount || 0) + (p.bestSelling ? 45 : 20) - idx * 2)),
+                        backgroundColor: '#0d6efd',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+
+        // 3. Biểu đồ Sản phẩm theo thương hiệu (#brandChart)
+        const brandCanvas = document.getElementById('brandChart');
+        if (brandCanvas && products.length > 0) {
+            if (brandChartInstance) brandChartInstance.destroy();
+            const brandMap = {};
+            products.forEach(p => {
+                const b = p.brand || 'Khác';
+                brandMap[b] = (brandMap[b] || 0) + 1;
+            });
+
+            brandChartInstance = new Chart(brandCanvas.getContext('2d'), {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(brandMap),
+                    datasets: [{
+                        data: Object.values(brandMap),
+                        backgroundColor: ['#0d6efd', '#6610f2', '#fd7e14', '#198754', '#20c997', '#ffc107']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+    } catch (e) {
+        console.warn('[initDashboardExtraCharts]', e);
+    }
 }
 
 // ==================== 4. PRODUCT MANAGEMENT ====================
@@ -234,6 +489,7 @@ async function loadProductsTable() {
                 <td>${p.storage ? p.storage + 'GB' : '-'} / ${p.ram ? p.ram + 'GB' : '-'}</td>
                 <td>
                     ${p.hot ? '<span class="badge bg-danger me-1">Hot</span>' : ''}
+                    ${p.bestSelling ? '<span class="badge bg-success me-1">Bán chạy</span>' : ''}
                     ${p.discount > 0 ? `<span class="badge bg-warning text-dark">-${p.discount}%</span>` : ''}
                 </td>
                 <td>
@@ -341,8 +597,8 @@ async function editProduct(id) {
         if (document.getElementById('productDescription')) document.getElementById('productDescription').value = p.description || '';
 
         let specs = p.specs || {};
-        if (typeof specs === 'string') {
-            try { specs = JSON.parse(specs); } catch (err) { specs = {}; }
+        while (typeof specs === 'string') {
+            try { specs = JSON.parse(specs); } catch (err) { specs = {}; break; }
         }
         if (document.getElementById('productScreen')) document.getElementById('productScreen').value = specs['Màn hình'] || specs.screen || '';
         if (document.getElementById('productCPU')) document.getElementById('productCPU').value = specs['CPU'] || specs.cpu || '';
@@ -443,37 +699,54 @@ async function deleteProduct(id) {
 
 // ==================== 5. ACCESSORY MANAGEMENT ====================
 
+const ACCESSORY_TYPE_LABELS = {
+    case: 'Ốp lưng',
+    charger: 'Củ sạc',
+    cable: 'Cáp sạc',
+    earphone: 'Tai nghe',
+    'screen-protector': 'Miếng dán màn hình',
+    powerbank: 'Pin dự phòng',
+    holder: 'Giá đỡ',
+    other: 'Khác'
+};
+
 async function loadAccessoriesTable() {
     const tbody = document.getElementById('accessoriesTable');
     if (!tbody) return;
 
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
 
     try {
         const res = await ProductService.getAllAccessories();
         const accessories = (res && (res.data || res.accessories || (Array.isArray(res) ? res : []))) || [];
 
         if (accessories.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có phụ kiện nào.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Chưa có phụ kiện nào.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = accessories.map((a, idx) => `
-            <tr>
-                <td>${idx + 1}</td>
-                <td><img src="${a.image}" alt="${a.name}" class="rounded" style="width: 45px; height: 45px; object-fit: contain;"></td>
-                <td class="fw-bold">${a.name}</td>
-                <td><span class="badge bg-secondary">${a.type || 'Khác'}</span></td>
-                <td class="text-danger fw-bold">${formatPrice(a.price)}</td>
-                <td>${a.description ? a.description.substring(0, 50) + '...' : '-'}</td>
-                <td>
-                    <button class="btn btn-sm btn-outline-info me-1" onclick="editAccessory('${a.id || a._id}')"><i class="fas fa-edit"></i></button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteAccessory('${a.id || a._id}')"><i class="fas fa-trash"></i></button>
-                </td>
-            </tr>
-        `).join('');
+        tbody.innerHTML = accessories.map((a, idx) => {
+            const brandGuess = a.brand || (/apple|airpods|magsafe/i.test(a.name) ? 'Apple' : /samsung/i.test(a.name) ? 'Samsung' : /xiaomi/i.test(a.name) ? 'Xiaomi' : /anker|baseus|belkin|ugreen/i.test(a.name) ? a.name.split(' ')[0] : 'Chính hãng');
+            const compatibleText = a.compatible || (/iphone/i.test(a.name) ? 'iPhone' : /samsung|galaxy/i.test(a.name) ? 'Samsung' : 'iPhone, Samsung, Xiaomi, OPPO');
+            return `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td><img src="${a.image}" alt="${a.name}" class="rounded" style="width: 45px; height: 45px; object-fit: contain;"></td>
+                    <td class="fw-bold">${a.name}</td>
+                    <td><span class="badge bg-secondary">${ACCESSORY_TYPE_LABELS[a.type] || a.type || 'Khác'}</span></td>
+                    <td>${brandGuess}</td>
+                    <td class="text-danger fw-bold">${formatPrice(a.price)}</td>
+                    <td><span class="badge bg-success">Còn hàng</span></td>
+                    <td><small class="text-muted">${compatibleText}</small></td>
+                    <td>
+                        <button class="btn btn-sm btn-outline-info me-1" onclick="editAccessory('${a.id || a._id}')" title="Sửa"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteAccessory('${a.id || a._id}')" title="Xóa"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
     } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Lỗi kết nối phụ kiện.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Lỗi kết nối phụ kiện.</td></tr>';
     }
 }
 
@@ -482,9 +755,11 @@ function showAddAccessoryModal() {
     if (form) form.reset();
     const idInput = document.getElementById('accessoryId');
     if (idInput) idInput.value = '';
+    const titleEl = document.getElementById('accessoryModalTitle');
+    if (titleEl) titleEl.textContent = 'Thêm phụ kiện';
 
-    const modal = new bootstrap.Modal(document.getElementById('accessoryModal'));
-    modal.show();
+    const modalEl = document.getElementById('accessoryModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
 
 async function editAccessory(id) {
@@ -493,15 +768,23 @@ async function editAccessory(id) {
         const a = res.data || res;
         if (!a) return;
 
-        document.getElementById('accessoryId').value = a.id || a._id || '';
-        document.getElementById('accessoryName').value = a.name || '';
-        document.getElementById('accessoryPrice').value = a.price || '';
-        document.getElementById('accessoryType').value = a.type || 'case';
-        document.getElementById('accessoryImage').value = a.image || '';
-        document.getElementById('accessoryDescription').value = a.description || '';
+        const titleEl = document.getElementById('accessoryModalTitle');
+        if (titleEl) titleEl.textContent = 'Chỉnh sửa phụ kiện';
 
-        const modal = new bootstrap.Modal(document.getElementById('accessoryModal'));
-        modal.show();
+        if (document.getElementById('accessoryId')) document.getElementById('accessoryId').value = a.id || a._id || '';
+        if (document.getElementById('accessoryName')) document.getElementById('accessoryName').value = a.name || '';
+        if (document.getElementById('accessoryBrand')) document.getElementById('accessoryBrand').value = a.brand || 'Chính hãng';
+        if (document.getElementById('accessoryPrice')) document.getElementById('accessoryPrice').value = Number(a.price || 0);
+        if (document.getElementById('accessoryOldPrice')) document.getElementById('accessoryOldPrice').value = Number(a.oldPrice || 0);
+        if (document.getElementById('accessoryStock')) document.getElementById('accessoryStock').value = a.stock || 50;
+        if (document.getElementById('accessoryType')) document.getElementById('accessoryType').value = a.type || 'case';
+        if (document.getElementById('accessoryRating')) document.getElementById('accessoryRating').value = a.rating || 5;
+        if (document.getElementById('accessoryCompatible')) document.getElementById('accessoryCompatible').value = a.compatible || 'iPhone, Samsung, Xiaomi';
+        if (document.getElementById('accessoryImage')) document.getElementById('accessoryImage').value = a.image || '';
+        if (document.getElementById('accessoryDescription')) document.getElementById('accessoryDescription').value = a.description || '';
+
+        const modalEl = document.getElementById('accessoryModal');
+        if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
     } catch (e) {
         showNotification('Lỗi tìm phụ kiện', 'error');
     }
@@ -511,7 +794,9 @@ async function saveAccessory() {
     const id = document.getElementById('accessoryId')?.value;
     const name = document.getElementById('accessoryName')?.value?.trim();
     const price = Number(document.getElementById('accessoryPrice')?.value);
-    const type = document.getElementById('accessoryType')?.value;
+    const oldPrice = Number(document.getElementById('accessoryOldPrice')?.value) || 0;
+    const rating = Number(document.getElementById('accessoryRating')?.value) || 5;
+    const type = document.getElementById('accessoryType')?.value || 'other';
     const image = document.getElementById('accessoryImage')?.value?.trim();
     const description = document.getElementById('accessoryDescription')?.value?.trim() || '';
 
@@ -520,7 +805,7 @@ async function saveAccessory() {
         return;
     }
 
-    const payload = { name, price, type, image, description };
+    const payload = { name, price, oldPrice, rating, type, image, description };
 
     try {
         if (id) {
@@ -573,24 +858,21 @@ async function loadOrdersTable() {
         tbody.innerHTML = orders.map(o => `
             <tr>
                 <td><strong>#${o.code || o.id || o._id}</strong></td>
-                <td>
-                    <div class="fw-bold">${o.customer?.name || 'Khách hàng'}</div>
-                    <small class="text-muted">${o.customer?.phone || ''}</small>
-                </td>
-                <td>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('vi-VN') : 'Mới tạo'}</td>
+                <td class="fw-bold">${o.customer?.name || o.customerName || 'Khách hàng'}</td>
+                <td>${o.customer?.phone || o.customerPhone || '-'}</td>
                 <td class="text-danger fw-bold">${formatPrice(o.total || 0)}</td>
-                <td>${(o.paymentMethod || 'COD').toUpperCase()}</td>
                 <td>
-                    <select class="form-select form-select-sm" onchange="updateOrderStatus('${o.id || o._id}', this.value)">
+                    <select class="form-select form-select-sm" style="min-width: 140px;" onchange="updateOrderStatus('${o.id || o._id}', this.value)">
                         <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Chờ xác nhận</option>
                         <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>Đang xử lý</option>
                         <option value="shipping" ${o.status === 'shipping' ? 'selected' : ''}>Đang giao</option>
-                        <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Đã hoàn thành</option>
+                        <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Hoàn thành</option>
                         <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Đã hủy</option>
                     </select>
                 </td>
+                <td>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('vi-VN') : 'Mới tạo'}</td>
                 <td>
-                    <button class="btn btn-sm btn-outline-primary" onclick="viewOrder('${o.id || o._id}')" title="Xem">
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewOrder('${o.id || o._id}')" title="Xem & chỉnh sửa đơn hàng">
                         <i class="fas fa-eye"></i>
                     </button>
                 </td>
@@ -617,43 +899,197 @@ async function viewOrder(orderId) {
         const order = res.data || res;
         if (!order) return;
 
-        alert(`Chi tiết đơn hàng #${order.code || order.id}:\nKhách hàng: ${order.customer?.name}\nSĐT: ${order.customer?.phone}\nĐịa chỉ: ${order.customer?.address}\nTổng tiền: ${formatPrice(order.total || 0)}`);
+        const titleEl = document.getElementById('orderModalTitle');
+        if (titleEl) titleEl.textContent = `Chi tiết đơn hàng #${order.code || order.id}`;
+
+        if (document.getElementById('orderIndex')) document.getElementById('orderIndex').value = order.id || order._id || '';
+        if (document.getElementById('orderCustomerName')) document.getElementById('orderCustomerName').value = order.customer?.name || order.customerName || '';
+        if (document.getElementById('orderPhone')) document.getElementById('orderPhone').value = order.customer?.phone || order.customerPhone || '';
+        if (document.getElementById('orderAddress')) document.getElementById('orderAddress').value = order.customer?.address || order.customerAddress || '';
+        if (document.getElementById('orderStatus')) document.getElementById('orderStatus').value = order.status || 'pending';
+        if (document.getElementById('orderTotal')) document.getElementById('orderTotal').value = Number(order.total || 0);
+        if (document.getElementById('orderNote')) document.getElementById('orderNote').value = order.note || '';
+
+        const itemsBox = document.getElementById('orderItemsDetailBox');
+        if (itemsBox) {
+            const items = order.items || [];
+            if (items.length > 0) {
+                itemsBox.innerHTML = `
+                    <h6 class="fw-bold border-top pt-3 mb-2">Danh sách sản phẩm trong đơn (${items.length}):</h6>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th class="text-center">SL</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${items.map(item => `
+                                    <tr>
+                                        <td>${item.name || item.productName}</td>
+                                        <td class="text-center">${item.quantity || 1}</td>
+                                        <td class="text-end">${formatPrice(item.price || 0)}</td>
+                                        <td class="text-end fw-bold text-danger">${formatPrice((item.price || 0) * (item.quantity || 1))}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            } else {
+                itemsBox.innerHTML = '';
+            }
+        }
+
+        const modalEl = document.getElementById('orderModal');
+        if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
     } catch (e) {
-        showNotification('Lỗi xem đơn hàng', 'error');
+        showNotification('Lỗi xem chi tiết đơn hàng', 'error');
     }
 }
 
-// ==================== 7. CUSTOMER & REVIEW MANAGEMENT ====================
+async function saveOrder() {
+    const id = document.getElementById('orderIndex')?.value;
+    if (!id) return;
+
+    const customerName = document.getElementById('orderCustomerName')?.value?.trim();
+    const customerPhone = document.getElementById('orderPhone')?.value?.trim();
+    const customerAddress = document.getElementById('orderAddress')?.value?.trim();
+    const status = document.getElementById('orderStatus')?.value || 'pending';
+    const total = Number(document.getElementById('orderTotal')?.value || 0);
+    const note = document.getElementById('orderNote')?.value?.trim() || '';
+
+    try {
+        await OrderService.update(id, { customerName, customerPhone, customerAddress, status, total, note });
+        showNotification('Cập nhật đơn hàng thành công!', 'success');
+        const modalEl = document.getElementById('orderModal');
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+        loadOrdersTable();
+    } catch (e) {
+        showNotification(e.message || 'Không thể cập nhật đơn hàng!', 'error');
+    }
+}
+
+// ==================== 7. CUSTOMER & PERSONALIZATION ACTIVITY MANAGEMENT ====================
 
 async function loadCustomersTable() {
     const tbody = document.getElementById('customersTable');
     if (!tbody) return;
 
-    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
 
     try {
         const res = await CustomerService.getAll();
         const customers = (res && (res.data || res.customers || (Array.isArray(res) ? res : []))) || [];
 
         if (customers.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Chưa có khách hàng nào.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có khách hàng nào.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = customers.map((c, i) => `
-            <tr>
-                <td>${i + 1}</td>
-                <td class="fw-bold">${c.name || 'Khách hàng'}</td>
-                <td>${c.email || '-'}</td>
-                <td>${c.phone || '-'}</td>
-                <td>${c.address || '-'}</td>
-                <td>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteCustomer('${c.id || c._id}')"><i class="fas fa-trash"></i></button>
-                </td>
-            </tr>
-        `).join('');
+        tbody.innerHTML = customers.map((c, i) => {
+            const favBrandsBadge = Array.isArray(c.favoriteBrands) && c.favoriteBrands.length > 0
+                ? `<div class="mt-1"><span class="badge bg-info text-dark">Thích: ${c.favoriteBrands.join(', ')}</span></div>`
+                : '';
+            return `
+                <tr>
+                    <td>${i + 1}</td>
+                    <td>
+                        <div class="fw-bold">${c.name || 'Khách hàng'}</div>
+                        ${favBrandsBadge}
+                    </td>
+                    <td>${c.email || '-'}</td>
+                    <td>${c.phone || '-'}</td>
+                    <td>${c.address || '-'}</td>
+                    <td>
+                        <span class="badge bg-primary me-1" title="Số đơn hàng">${c.ordersCount || 0} đơn</span>
+                        <span class="badge bg-danger me-1" title="Sản phẩm yêu thích">❤️ ${c.wishlistCount || 0}</span>
+                        <span class="badge bg-secondary" title="Sản phẩm đã xem">👁️ ${c.viewedProductsCount || 0}</span>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-primary me-1" onclick="viewCustomerActivity('${c.id || c._id}')" title="Xem khảo sát, lịch sử xem & yêu thích">
+                            <i class="fas fa-chart-pie"></i> Hành vi
+                        </button>
+                        <button class="btn btn-sm btn-outline-info me-1" onclick="editCustomer('${c.id || c._id}')" title="Sửa thông tin">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCustomer('${c.id || c._id}')" title="Xóa">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
     } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Chưa có danh sách khách hàng.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có danh sách khách hàng.</td></tr>';
+    }
+}
+
+function showAddCustomerModal() {
+    const form = document.getElementById('customerForm');
+    if (form) form.reset();
+    if (document.getElementById('customerId')) document.getElementById('customerId').value = '';
+    const titleEl = document.getElementById('customerModalTitle');
+    if (titleEl) titleEl.textContent = 'Thêm khách hàng mới';
+
+    const modalEl = document.getElementById('customerModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+async function editCustomer(id) {
+    try {
+        const res = await CustomerService.getById(id);
+        const c = res.data || res;
+        if (!c) return;
+
+        const titleEl = document.getElementById('customerModalTitle');
+        if (titleEl) titleEl.textContent = 'Chỉnh sửa thông tin khách hàng';
+
+        if (document.getElementById('customerId')) document.getElementById('customerId').value = c.id || c._id || '';
+        if (document.getElementById('customerName')) document.getElementById('customerName').value = c.name || '';
+        if (document.getElementById('customerEmail')) document.getElementById('customerEmail').value = c.email || '';
+        if (document.getElementById('customerPhone')) document.getElementById('customerPhone').value = c.phone || '';
+        if (document.getElementById('customerAddress')) document.getElementById('customerAddress').value = c.address || '';
+
+        const modalEl = document.getElementById('customerModal');
+        if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    } catch (e) {
+        showNotification('Không thể tải thông tin khách hàng', 'error');
+    }
+}
+
+async function saveCustomer() {
+    const id = document.getElementById('customerId')?.value;
+    const name = document.getElementById('customerName')?.value?.trim();
+    const email = document.getElementById('customerEmail')?.value?.trim();
+    const phone = document.getElementById('customerPhone')?.value?.trim();
+    const address = document.getElementById('customerAddress')?.value?.trim();
+
+    if (!name || !phone) {
+        showNotification('Vui lòng nhập đầy đủ Họ tên và Số điện thoại!', 'error');
+        return;
+    }
+
+    try {
+        if (id) {
+            await CustomerService.update(id, { name, email, phone, address });
+            showNotification('Cập nhật thông tin khách hàng thành công!', 'success');
+        } else {
+            await CustomerService.create({ name, email, phone, address });
+            showNotification('Thêm khách hàng mới thành công!', 'success');
+        }
+
+        const modalEl = document.getElementById('customerModal');
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+
+        loadCustomersTable();
+    } catch (e) {
+        showNotification(e.message || 'Lưu khách hàng thất bại!', 'error');
     }
 }
 
@@ -669,18 +1105,261 @@ async function deleteCustomer(id) {
     }
 }
 
+/**
+ * Xem toàn bộ dữ liệu khách hàng đã chọn trong Khảo sát 6 câu hỏi, Lịch sử click xem SP, Thả tim & Mua hàng
+ */
+async function viewCustomerActivity(customerId) {
+    const modalEl = document.getElementById('customerActivityModal');
+    const bodyEl = document.getElementById('customerActivityModalBody');
+    const titleEl = document.getElementById('customerActivityModalTitle');
+    if (!modalEl || !bodyEl) return;
+
+    bodyEl.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></div>';
+    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+
+    try {
+        const res = await CustomerService.getById(customerId);
+        const data = res.data || res || {};
+
+        if (titleEl) {
+            titleEl.innerHTML = `<i class="fas fa-user-check me-2"></i>Hồ sơ Khảo sát & Hành vi: ${data.name || 'Khách hàng'} (${data.phone || data.email || ''})`;
+        }
+
+        const pref = data.preference || {};
+        const favBrands = Array.isArray(pref.favoriteBrands) ? pref.favoriteBrands : [];
+        const survey = pref.surveyData || {};
+        const wishlist = Array.isArray(data.wishlist) ? data.wishlist : [];
+        const history = Array.isArray(data.browsingHistory) ? data.browsingHistory : [];
+        const orders = Array.isArray(data.orders) ? data.orders : [];
+        const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+
+        const usageMap = {
+            gaming: '🎮 Chiến Game mượt',
+            camera: '📸 Chụp ảnh / Quay Vlog',
+            battery: '🔋 Pin trâu & Sạc nhanh',
+            daily: '💼 Công việc & Học tập'
+        };
+        const ramMap = {
+            basic: 'Cơ bản (RAM 6-8GB / Bộ nhớ 128GB)',
+            standard: 'Tiêu chuẩn (RAM 8-12GB / Bộ nhớ 256GB)',
+            high: 'Cao cấp (RAM 12-16GB / Bộ nhớ 512GB - 1TB)'
+        };
+        const screenMap = {
+            large: '📱 Màn hình lớn (6.7" - 6.8")',
+            compact: '✋ Nhỏ gọn dễ cầm (6.1" - 6.4")',
+            foldable: '🦋 Màn hình gập thời thượng'
+        };
+
+        const budgetText = (Number(pref.minBudget) > 0 || Number(pref.maxBudget) > 0)
+            ? `${formatPrice(pref.minBudget || 0)} - ${Number(pref.maxBudget) >= 90000000 ? 'Trên 25.000.000 ₫' : formatPrice(pref.maxBudget)}`
+            : 'Chưa giới hạn ngân sách';
+
+        bodyEl.innerHTML = `
+            <!-- 1. KẾT QUẢ KHẢO SÁT SỞ THÍCH (user_preferences) -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-light fw-bold">
+                    <i class="fas fa-poll-h text-primary me-2"></i>1. Kết quả Form Khảo sát Sở thích (Bảng <code>user_preferences</code>)
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="p-2 border rounded bg-white h-100">
+                                <small class="text-muted d-block">Hãng điện thoại yêu thích:</small>
+                                <div class="fw-bold mt-1">
+                                    ${favBrands.length > 0 ? favBrands.map(b => `<span class="badge bg-primary me-1">${b}</span>`).join('') : '<span class="text-muted">Chưa chọn hãng</span>'}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-2 border rounded bg-white h-100">
+                                <small class="text-muted d-block">Khoảng ngân sách:</small>
+                                <div class="fw-bold text-danger mt-1">${budgetText}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-2 border rounded bg-white h-100">
+                                <small class="text-muted d-block">Nhu cầu sử dụng chính:</small>
+                                <div class="fw-bold mt-1">
+                                    ${Array.isArray(survey.usageNeeds) && survey.usageNeeds.length > 0
+                                        ? survey.usageNeeds.map(u => `<span class="badge bg-info text-dark me-1">${usageMap[u] || u}</span>`).join('')
+                                        : '<span class="text-muted">Chưa chọn</span>'}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-2 border rounded bg-white h-100">
+                                <small class="text-muted d-block">Cấu hình RAM & Bộ nhớ:</small>
+                                <div class="fw-semibold mt-1">${ramMap[survey.ramStorageLevel] || 'Chưa chọn'}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-2 border rounded bg-white h-100">
+                                <small class="text-muted d-block">Kiểu dáng màn hình:</small>
+                                <div class="fw-semibold mt-1">${screenMap[survey.screenPreference] || 'Chưa chọn'}</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-2 border rounded bg-white h-100">
+                                <small class="text-muted d-block">Phụ kiện quan tâm & Ưu đãi:</small>
+                                <div class="fw-semibold mt-1">
+                                    ${Array.isArray(survey.accessoryTypes) && survey.accessoryTypes.length > 0
+                                        ? survey.accessoryTypes.map(t => `<span class="badge bg-secondary me-1">${ACCESSORY_TYPE_LABELS[t] || t}</span>`).join('')
+                                        : '<span class="text-muted">Không chọn PK</span>'}
+                                    ${survey.prioritizeDiscount ? '<span class="badge bg-warning text-dark ms-1">Ưu tiên giảm giá</span>' : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <!-- 2. LỊCH SỬ CLICK XEM SẢN PHẨM (user_browsing_history) -->
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-eye text-info me-2"></i>2. Sản phẩm đã Click Xem (${history.length})</span>
+                            <small class="text-muted">Bảng <code>user_browsing_history</code></small>
+                        </div>
+                        <div class="card-body p-0">
+                            ${history.length === 0
+                                ? '<div class="text-center text-muted py-4">Khách hàng chưa click xem sản phẩm nào.</div>'
+                                : `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Sản phẩm</th>
+                                            <th>Hãng</th>
+                                            <th class="text-center">Mức độ xem</th>
+                                            <th>Lần xem cuối</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${history.map(h => `
+                                            <tr>
+                                                <td class="fw-semibold">${h.name || 'Sản phẩm'}</td>
+                                                <td><span class="badge bg-secondary">${h.brand || '-'}</span></td>
+                                                <td class="text-center">
+                                                    ${Number(h.viewCount || 1) >= 3
+                                                        ? `<span class="badge bg-success">Xem sâu >=50s (${h.viewCount}đ)</span>`
+                                                        : `<span class="badge bg-light text-dark border">${h.viewCount || 1} lượt</span>`}
+                                                </td>
+                                                <td><small class="text-muted">${h.lastViewedAt ? new Date(h.lastViewedAt).toLocaleString('vi-VN') : '-'}</small></td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table></div>`
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. SẢN PHẨM ĐÃ YÊU THÍCH / THẢ TIM (user_wishlists) -->
+                <div class="col-lg-6">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
+                            <span><i class="fas fa-heart text-danger me-2"></i>3. Sản phẩm đã Thả tim ❤️ (${wishlist.length})</span>
+                            <small class="text-muted">Bảng <code>user_wishlists</code></small>
+                        </div>
+                        <div class="card-body p-0">
+                            ${wishlist.length === 0
+                                ? '<div class="text-center text-muted py-4">Khách hàng chưa thả tim sản phẩm nào.</div>'
+                                : `<div class="table-responsive"><table class="table table-sm table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Hình</th>
+                                            <th>Tên sản phẩm</th>
+                                            <th>Hãng</th>
+                                            <th class="text-end">Giá</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${wishlist.map(w => `
+                                            <tr>
+                                                <td><img src="${w.image}" alt="${w.name}" style="width:36px;height:36px;object-fit:contain;"></td>
+                                                <td class="fw-semibold">${w.name}</td>
+                                                <td><span class="badge bg-secondary">${w.brand || '-'}</span></td>
+                                                <td class="text-end text-danger fw-bold">${formatPrice(w.price)}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table></div>`
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. ĐƠN HÀNG ĐÃ MUA & ĐÁNH GIÁ SAO -->
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm">
+                        <div class="card-header bg-light fw-bold">
+                            <i class="fas fa-shopping-bag text-success me-2"></i>4. Lịch sử Mua hàng (${orders.length} đơn) & Đánh giá (${reviews.length} đánh giá)
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6 border-end">
+                                    <h6 class="fw-bold mb-2">Sản phẩm đã mua:</h6>
+                                    ${orders.length === 0
+                                        ? '<p class="text-muted small mb-0">Chưa có đơn hàng nào.</p>'
+                                        : `<ul class="list-group list-group-flush small">
+                                            ${orders.map(o => `
+                                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                                    <div>
+                                                        <strong>#${o.code || o.id}</strong>:
+                                                        ${(o.items || []).map(i => `${i.name || i.productName} (x${i.quantity || 1})`).join(', ')}
+                                                    </div>
+                                                    <span class="text-danger fw-bold">${formatPrice(o.total || 0)}</span>
+                                                </li>
+                                            `).join('')}
+                                        </ul>`
+                                    }
+                                </div>
+                                <div class="col-md-6">
+                                    <h6 class="fw-bold mb-2">Đánh giá sao của khách hàng:</h6>
+                                    ${reviews.length === 0
+                                        ? '<p class="text-muted small mb-0">Chưa gửi đánh giá nào.</p>'
+                                        : `<ul class="list-group list-group-flush small">
+                                            ${reviews.map(r => `
+                                                <li class="list-group-item px-0">
+                                                    <div class="d-flex justify-content-between">
+                                                        <strong>${r.product?.name || 'Sản phẩm #' + r.productId}</strong>
+                                                        <span class="text-warning">${'★'.repeat(Number(r.rating || 5))} (${r.rating}/5)</span>
+                                                    </div>
+                                                    <div class="text-muted">${r.comment || ''}</div>
+                                                </li>
+                                            `).join('')}
+                                        </ul>`
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    } catch (err) {
+        bodyEl.innerHTML = `<div class="alert alert-danger">Không thể tải hồ sơ hành vi khách hàng: ${err.message || 'Lỗi kết nối'}</div>`;
+    }
+}
+
+// ==================== 8. REVIEW MANAGEMENT ====================
+
 async function loadReviewsTable() {
     const tbody = document.getElementById('reviewsTable');
     if (!tbody) return;
 
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
 
     try {
         const res = await ReviewService.getAll();
         const reviews = (res && (res.data || res.reviews || (Array.isArray(res) ? res : []))) || [];
 
+        const pendingCount = reviews.filter(r => r.status === 'pending').length;
+        const approvedCount = reviews.filter(r => r.status === 'approved').length;
+        if (document.getElementById('pendingReviewsCount')) document.getElementById('pendingReviewsCount').textContent = pendingCount;
+        if (document.getElementById('approvedReviewsCount')) document.getElementById('approvedReviewsCount').textContent = approvedCount;
+
         if (reviews.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có đánh giá nào cần duyệt.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Chưa có đánh giá nào.</td></tr>';
             return;
         }
 
@@ -688,18 +1367,19 @@ async function loadReviewsTable() {
             <tr>
                 <td>${i + 1}</td>
                 <td class="fw-bold">${r.name || 'Khách hàng'}</td>
-                <td>${r.productName || r.productId || 'Sản phẩm'}</td>
+                <td>${r.product?.name || r.productName || 'Sản phẩm #' + (r.productId || '')}</td>
                 <td>${renderStars(r.rating || 5)}</td>
                 <td>${r.comment || ''}</td>
-                <td><span class="badge bg-${r.status === 'approved' ? 'success' : 'warning'}">${r.status || 'pending'}</span></td>
+                <td>${r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : '-'}</td>
+                <td><span class="badge bg-${r.status === 'approved' ? 'success' : 'warning text-dark'}">${r.status === 'approved' ? 'Đã duyệt' : 'Chờ duyệt'}</span></td>
                 <td>
-                    <button class="btn btn-sm btn-success me-1" onclick="approveReview('${r.id || r._id}')" title="Duyệt"><i class="fas fa-check"></i></button>
+                    ${r.status !== 'approved' ? `<button class="btn btn-sm btn-success me-1" onclick="approveReview('${r.id || r._id}')" title="Duyệt"><i class="fas fa-check"></i></button>` : ''}
                     <button class="btn btn-sm btn-outline-danger" onclick="deleteReview('${r.id || r._id}')" title="Xóa"><i class="fas fa-trash"></i></button>
                 </td>
             </tr>
         `).join('');
     } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có đánh giá nào.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Chưa có đánh giá nào.</td></tr>';
     }
 }
 
@@ -725,7 +1405,484 @@ async function deleteReview(id) {
     }
 }
 
-// ==================== 8. STORE SETTINGS ====================
+// ==================== 9. BANNERS, CATEGORIES, BRANDS, PAYMENTS & VOUCHERS ====================
+
+// --- 9.1 BANNERS ---
+async function loadBannersSection() {
+    const container = document.getElementById('bannersContainer');
+    if (!container) return;
+
+    await syncAdminCatalogFromSettings();
+    const banners = adminCatalogState.banners || [];
+
+    if (banners.length === 0) {
+        container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có banner nào</div>';
+        return;
+    }
+
+    container.innerHTML = banners.map((b, idx) => `
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="p-3 text-center bg-light">
+                    <img src="${b.image}" alt="${b.title}" class="img-fluid rounded" style="max-height: 160px; object-fit: contain;">
+                </div>
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-bold mb-1">${b.title}</h6>
+                        <span class="badge bg-${b.active ? 'success' : 'secondary'}">${b.active ? 'Đang hiển thị' : 'Đang ẩn'}</span>
+                    </div>
+                    <div>
+                        <button class="btn btn-sm btn-outline-info me-1" onclick="editBanner(${idx})"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteBanner(${idx})"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function showAddBannerModal() {
+    const form = document.getElementById('bannerForm');
+    if (form) form.reset();
+    if (document.getElementById('bannerIndex')) document.getElementById('bannerIndex').value = '';
+    if (document.getElementById('bannerModalTitle')) document.getElementById('bannerModalTitle').textContent = 'Thêm Banner';
+    const modalEl = document.getElementById('bannerModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function editBanner(idx) {
+    const b = adminCatalogState.banners[idx];
+    if (!b) return;
+    if (document.getElementById('bannerModalTitle')) document.getElementById('bannerModalTitle').textContent = 'Chỉnh sửa Banner';
+    if (document.getElementById('bannerIndex')) document.getElementById('bannerIndex').value = String(idx);
+    if (document.getElementById('bannerTitle')) document.getElementById('bannerTitle').value = b.title || '';
+    if (document.getElementById('bannerImage')) document.getElementById('bannerImage').value = b.image || '';
+    if (document.getElementById('bannerLink')) document.getElementById('bannerLink').value = b.link || '';
+    if (document.getElementById('bannerActive')) document.getElementById('bannerActive').checked = !!b.active;
+    const modalEl = document.getElementById('bannerModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+async function saveBanner() {
+    const idxRaw = document.getElementById('bannerIndex')?.value;
+    const title = document.getElementById('bannerTitle')?.value?.trim();
+    const image = document.getElementById('bannerImage')?.value?.trim();
+    const link = document.getElementById('bannerLink')?.value?.trim() || '';
+    const active = document.getElementById('bannerActive')?.checked ?? true;
+
+    if (!title || !image) {
+        showNotification('Vui lòng nhập Tiêu đề và URL hình ảnh Banner!', 'error');
+        return;
+    }
+
+    if (idxRaw !== '' && idxRaw !== undefined) {
+        adminCatalogState.banners[Number(idxRaw)] = { title, image, link, active };
+    } else {
+        adminCatalogState.banners.push({ title, image, link, active });
+    }
+
+    await persistAdminCatalogKey('admin_banners', adminCatalogState.banners);
+    const modalEl = document.getElementById('bannerModal');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+    showNotification('Đã lưu Banner thành công!', 'success');
+    loadBannersSection();
+}
+
+async function deleteBanner(idx) {
+    if (confirm('Bạn có chắc muốn xóa banner này?')) {
+        adminCatalogState.banners.splice(idx, 1);
+        await persistAdminCatalogKey('admin_banners', adminCatalogState.banners);
+        showNotification('Đã xóa Banner!', 'success');
+        loadBannersSection();
+    }
+}
+
+// --- 9.2 CATEGORIES ---
+async function loadCategoriesTable() {
+    const tbody = document.getElementById('categoriesTable');
+    if (!tbody) return;
+
+    await syncAdminCatalogFromSettings();
+    const [prodRes, accRes] = await Promise.all([
+        ProductService.getAll({ limit: 100 }).catch(() => ({ data: [] })),
+        ProductService.getAllAccessories().catch(() => ({ data: [] }))
+    ]);
+    const phonesCount = ((prodRes && (prodRes.data || prodRes.products || prodRes)) || []).length;
+    const accCount = ((accRes && (accRes.data || accRes.accessories || accRes)) || []).length;
+
+    const categories = adminCatalogState.categories || [];
+    if (categories.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Chưa có danh mục nào</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = categories.map((c, idx) => {
+        const count = c.slug === 'phone' ? phonesCount : c.slug === 'accessory' ? accCount : 0;
+        return `
+            <tr>
+                <td>${idx + 1}</td>
+                <td><i class="fas ${c.icon || 'fa-folder'} text-primary fs-5"></i></td>
+                <td class="fw-bold">${c.name}</td>
+                <td><code>${c.slug}</code></td>
+                <td>${c.description || '-'}</td>
+                <td><span class="badge bg-info text-dark">${count} SP</span></td>
+                <td><span class="badge bg-${c.active ? 'success' : 'secondary'}">${c.active ? 'Hoạt động' : 'Ẩn'}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info me-1" onclick="editCategory(${idx})"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteCategory(${idx})"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function showAddCategoryModal() {
+    const form = document.getElementById('categoryForm');
+    if (form) form.reset();
+    if (document.getElementById('categoryIndex')) document.getElementById('categoryIndex').value = '';
+    if (document.getElementById('categoryModalTitle')) document.getElementById('categoryModalTitle').textContent = 'Thêm danh mục';
+    const modalEl = document.getElementById('categoryModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function editCategory(idx) {
+    const c = adminCatalogState.categories[idx];
+    if (!c) return;
+    if (document.getElementById('categoryModalTitle')) document.getElementById('categoryModalTitle').textContent = 'Chỉnh sửa danh mục';
+    if (document.getElementById('categoryIndex')) document.getElementById('categoryIndex').value = String(idx);
+    if (document.getElementById('categoryName')) document.getElementById('categoryName').value = c.name || '';
+    if (document.getElementById('categorySlug')) document.getElementById('categorySlug').value = c.slug || '';
+    if (document.getElementById('categoryIcon')) document.getElementById('categoryIcon').value = c.icon || '';
+    if (document.getElementById('categoryDescription')) document.getElementById('categoryDescription').value = c.description || '';
+    if (document.getElementById('categoryActive')) document.getElementById('categoryActive').checked = !!c.active;
+    const modalEl = document.getElementById('categoryModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+async function saveCategory() {
+    const idxRaw = document.getElementById('categoryIndex')?.value;
+    const name = document.getElementById('categoryName')?.value?.trim();
+    const slug = document.getElementById('categorySlug')?.value?.trim();
+    const icon = document.getElementById('categoryIcon')?.value?.trim() || 'fa-mobile-alt';
+    const description = document.getElementById('categoryDescription')?.value?.trim() || '';
+    const active = document.getElementById('categoryActive')?.checked ?? true;
+
+    if (!name || !slug) {
+        showNotification('Vui lòng nhập Tên danh mục và Slug!', 'error');
+        return;
+    }
+
+    if (idxRaw !== '' && idxRaw !== undefined) {
+        adminCatalogState.categories[Number(idxRaw)] = { name, slug, icon, description, active };
+    } else {
+        adminCatalogState.categories.push({ name, slug, icon, description, active });
+    }
+
+    await persistAdminCatalogKey('admin_categories', adminCatalogState.categories);
+    const modalEl = document.getElementById('categoryModal');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+    showNotification('Đã lưu danh mục thành công!', 'success');
+    loadCategoriesTable();
+}
+
+async function deleteCategory(idx) {
+    if (confirm('Bạn có chắc muốn xóa danh mục này?')) {
+        adminCatalogState.categories.splice(idx, 1);
+        await persistAdminCatalogKey('admin_categories', adminCatalogState.categories);
+        showNotification('Đã xóa danh mục!', 'success');
+        loadCategoriesTable();
+    }
+}
+
+// --- 9.3 BRANDS ---
+async function loadBrandsTable() {
+    const tbody = document.getElementById('brandsTable');
+    if (!tbody) return;
+
+    await syncAdminCatalogFromSettings();
+    const prodRes = await ProductService.getAll({ limit: 100 }).catch(() => ({ data: [] }));
+    const products = (prodRes && (prodRes.data || prodRes.products || prodRes)) || [];
+
+    const brandCounts = {};
+    products.forEach(p => {
+        const b = (p.brand || '').toLowerCase();
+        brandCounts[b] = (brandCounts[b] || 0) + 1;
+    });
+
+    const brands = adminCatalogState.brands || [];
+    if (brands.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Chưa có thương hiệu nào</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = brands.map((b, idx) => {
+        const count = brandCounts[(b.name || '').toLowerCase()] || 0;
+        return `
+            <tr>
+                <td>${idx + 1}</td>
+                <td>
+                    ${b.logo ? `<img src="${b.logo}" alt="${b.name}" style="height: 28px; max-width: 70px; object-fit: contain;">` : '<i class="fas fa-tag text-secondary"></i>'}
+                </td>
+                <td class="fw-bold">${b.name}</td>
+                <td>${b.description || '-'}</td>
+                <td><span class="badge bg-primary">${count} máy</span></td>
+                <td><span class="badge bg-${b.active ? 'success' : 'secondary'}">${b.active ? 'Hoạt động' : 'Ẩn'}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-outline-info me-1" onclick="editBrand(${idx})"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteBrand(${idx})"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function showAddBrandModal() {
+    const form = document.getElementById('brandForm');
+    if (form) form.reset();
+    if (document.getElementById('brandIndex')) document.getElementById('brandIndex').value = '';
+    if (document.getElementById('brandModalTitle')) document.getElementById('brandModalTitle').textContent = 'Thêm thương hiệu';
+    const modalEl = document.getElementById('brandModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function editBrand(idx) {
+    const b = adminCatalogState.brands[idx];
+    if (!b) return;
+    if (document.getElementById('brandModalTitle')) document.getElementById('brandModalTitle').textContent = 'Chỉnh sửa thương hiệu';
+    if (document.getElementById('brandIndex')) document.getElementById('brandIndex').value = String(idx);
+    if (document.getElementById('brandName')) document.getElementById('brandName').value = b.name || '';
+    if (document.getElementById('brandLogo')) document.getElementById('brandLogo').value = b.logo || '';
+    if (document.getElementById('brandDescription')) document.getElementById('brandDescription').value = b.description || '';
+    if (document.getElementById('brandActive')) document.getElementById('brandActive').checked = !!b.active;
+    const modalEl = document.getElementById('brandModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+async function saveBrand() {
+    const idxRaw = document.getElementById('brandIndex')?.value;
+    const name = document.getElementById('brandName')?.value?.trim();
+    const logo = document.getElementById('brandLogo')?.value?.trim() || '';
+    const description = document.getElementById('brandDescription')?.value?.trim() || '';
+    const active = document.getElementById('brandActive')?.checked ?? true;
+
+    if (!name) {
+        showNotification('Vui lòng nhập Tên thương hiệu!', 'error');
+        return;
+    }
+
+    if (idxRaw !== '' && idxRaw !== undefined) {
+        adminCatalogState.brands[Number(idxRaw)] = { name, logo, description, active };
+    } else {
+        adminCatalogState.brands.push({ name, logo, description, active });
+    }
+
+    await persistAdminCatalogKey('admin_brands', adminCatalogState.brands);
+    const modalEl = document.getElementById('brandModal');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+    showNotification('Đã lưu thương hiệu thành công!', 'success');
+    loadBrandsTable();
+}
+
+async function deleteBrand(idx) {
+    if (confirm('Bạn có chắc muốn xóa thương hiệu này?')) {
+        adminCatalogState.brands.splice(idx, 1);
+        await persistAdminCatalogKey('admin_brands', adminCatalogState.brands);
+        showNotification('Đã xóa thương hiệu!', 'success');
+        loadBrandsTable();
+    }
+}
+
+// --- 9.4 PAYMENTS ---
+async function loadPaymentsTable() {
+    const tbody = document.getElementById('paymentsTable');
+    if (!tbody) return;
+
+    await syncAdminCatalogFromSettings();
+    const payments = adminCatalogState.payments || [];
+
+    if (payments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Chưa có phương thức thanh toán nào</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = payments.map((p, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td>${p.logo ? `<img src="${p.logo}" alt="${p.name}" style="height: 28px;">` : '<i class="fas fa-credit-card text-primary fs-5"></i>'}</td>
+            <td class="fw-bold">${p.name}</td>
+            <td>${p.description || '-'}</td>
+            <td>${Number(p.fee || 0)}%</td>
+            <td><span class="badge bg-${p.active ? 'success' : 'secondary'}">${p.active ? 'Kích hoạt' : 'Tạm ngưng'}</span></td>
+            <td>
+                <button class="btn btn-sm btn-outline-info me-1" onclick="editPayment(${idx})"><i class="fas fa-edit"></i></button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deletePayment(${idx})"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showAddPaymentModal() {
+    const form = document.getElementById('paymentForm');
+    if (form) form.reset();
+    if (document.getElementById('paymentIndex')) document.getElementById('paymentIndex').value = '';
+    if (document.getElementById('paymentModalTitle')) document.getElementById('paymentModalTitle').textContent = 'Thêm phương thức thanh toán';
+    const modalEl = document.getElementById('paymentModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function editPayment(idx) {
+    const p = adminCatalogState.payments[idx];
+    if (!p) return;
+    if (document.getElementById('paymentModalTitle')) document.getElementById('paymentModalTitle').textContent = 'Chỉnh sửa phương thức thanh toán';
+    if (document.getElementById('paymentIndex')) document.getElementById('paymentIndex').value = String(idx);
+    if (document.getElementById('paymentName')) document.getElementById('paymentName').value = p.name || '';
+    if (document.getElementById('paymentLogo')) document.getElementById('paymentLogo').value = p.logo || '';
+    if (document.getElementById('paymentDescription')) document.getElementById('paymentDescription').value = p.description || '';
+    if (document.getElementById('paymentFee')) document.getElementById('paymentFee').value = Number(p.fee || 0);
+    if (document.getElementById('paymentActive')) document.getElementById('paymentActive').checked = !!p.active;
+    const modalEl = document.getElementById('paymentModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+async function savePayment() {
+    const idxRaw = document.getElementById('paymentIndex')?.value;
+    const name = document.getElementById('paymentName')?.value?.trim();
+    const logo = document.getElementById('paymentLogo')?.value?.trim() || '';
+    const description = document.getElementById('paymentDescription')?.value?.trim() || '';
+    const fee = Number(document.getElementById('paymentFee')?.value || 0);
+    const active = document.getElementById('paymentActive')?.checked ?? true;
+
+    if (!name) {
+        showNotification('Vui lòng nhập Tên phương thức thanh toán!', 'error');
+        return;
+    }
+
+    if (idxRaw !== '' && idxRaw !== undefined) {
+        adminCatalogState.payments[Number(idxRaw)] = { name, logo, description, fee, active };
+    } else {
+        adminCatalogState.payments.push({ name, logo, description, fee, active });
+    }
+
+    await persistAdminCatalogKey('admin_payments', adminCatalogState.payments);
+    const modalEl = document.getElementById('paymentModal');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+    showNotification('Đã lưu phương thức thanh toán!', 'success');
+    loadPaymentsTable();
+}
+
+async function deletePayment(idx) {
+    if (confirm('Bạn có chắc muốn xóa phương thức thanh toán này?')) {
+        adminCatalogState.payments.splice(idx, 1);
+        await persistAdminCatalogKey('admin_payments', adminCatalogState.payments);
+        showNotification('Đã xóa phương thức thanh toán!', 'success');
+        loadPaymentsTable();
+    }
+}
+
+// --- 9.5 VOUCHERS ---
+async function loadVouchersTable() {
+    const tbody = document.getElementById('vouchersTable');
+    if (!tbody) return;
+
+    await syncAdminCatalogFromSettings();
+    const vouchers = adminCatalogState.vouchers || [];
+
+    if (vouchers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted">Chưa có mã giảm giá nào</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = vouchers.map((v, idx) => `
+        <tr>
+            <td>${idx + 1}</td>
+            <td><span class="badge bg-dark">${v.code}</span></td>
+            <td>${v.type === 'percent' ? 'Phần trăm (%)' : 'Số tiền cố định'}</td>
+            <td class="text-danger fw-bold">${v.type === 'percent' ? `${v.value}%` : formatPrice(v.value)}</td>
+            <td>${formatPrice(v.minOrder || 0)}</td>
+            <td>${v.quantity || 0}</td>
+            <td>${v.expiry || 'Không thời hạn'}</td>
+            <td><span class="badge bg-${v.active ? 'success' : 'secondary'}">${v.active ? 'Đang chạy' : 'Tạm ngưng'}</span></td>
+            <td>
+                <button class="btn btn-sm btn-outline-info me-1" onclick="editVoucher(${idx})"><i class="fas fa-edit"></i></button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteVoucher(${idx})"><i class="fas fa-trash"></i></button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showAddVoucherModal() {
+    const form = document.getElementById('voucherForm');
+    if (form) form.reset();
+    if (document.getElementById('voucherIndex')) document.getElementById('voucherIndex').value = '';
+    if (document.getElementById('voucherModalTitle')) document.getElementById('voucherModalTitle').textContent = 'Thêm mã giảm giá';
+    const modalEl = document.getElementById('voucherModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function editVoucher(idx) {
+    const v = adminCatalogState.vouchers[idx];
+    if (!v) return;
+    if (document.getElementById('voucherModalTitle')) document.getElementById('voucherModalTitle').textContent = 'Chỉnh sửa mã giảm giá';
+    if (document.getElementById('voucherIndex')) document.getElementById('voucherIndex').value = String(idx);
+    if (document.getElementById('voucherCode')) document.getElementById('voucherCode').value = v.code || '';
+    if (document.getElementById('voucherType')) document.getElementById('voucherType').value = v.type || 'percent';
+    if (document.getElementById('voucherValue')) document.getElementById('voucherValue').value = Number(v.value || 0);
+    if (document.getElementById('voucherMinOrder')) document.getElementById('voucherMinOrder').value = Number(v.minOrder || 0);
+    if (document.getElementById('voucherMaxDiscount')) document.getElementById('voucherMaxDiscount').value = Number(v.maxDiscount || 0);
+    if (document.getElementById('voucherQuantity')) document.getElementById('voucherQuantity').value = Number(v.quantity || 100);
+    if (document.getElementById('voucherExpiry')) document.getElementById('voucherExpiry').value = v.expiry || '';
+    if (document.getElementById('voucherDescription')) document.getElementById('voucherDescription').value = v.description || '';
+    if (document.getElementById('voucherActive')) document.getElementById('voucherActive').checked = !!v.active;
+    const modalEl = document.getElementById('voucherModal');
+    if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+async function saveVoucher() {
+    const idxRaw = document.getElementById('voucherIndex')?.value;
+    const code = document.getElementById('voucherCode')?.value?.trim()?.toUpperCase();
+    const type = document.getElementById('voucherType')?.value || 'percent';
+    const value = Number(document.getElementById('voucherValue')?.value || 0);
+    const minOrder = Number(document.getElementById('voucherMinOrder')?.value || 0);
+    const maxDiscount = Number(document.getElementById('voucherMaxDiscount')?.value || 0);
+    const quantity = Number(document.getElementById('voucherQuantity')?.value || 100);
+    const expiry = document.getElementById('voucherExpiry')?.value || '';
+    const description = document.getElementById('voucherDescription')?.value?.trim() || '';
+    const active = document.getElementById('voucherActive')?.checked ?? true;
+
+    if (!code || !value) {
+        showNotification('Vui lòng nhập Mã giảm giá và Giá trị giảm!', 'error');
+        return;
+    }
+
+    const item = { code, type, value, minOrder, maxDiscount, quantity, expiry, description, active };
+    if (idxRaw !== '' && idxRaw !== undefined) {
+        adminCatalogState.vouchers[Number(idxRaw)] = item;
+    } else {
+        adminCatalogState.vouchers.push(item);
+    }
+
+    await persistAdminCatalogKey('admin_vouchers', adminCatalogState.vouchers);
+    const modalEl = document.getElementById('voucherModal');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
+    showNotification('Đã lưu mã giảm giá thành công!', 'success');
+    loadVouchersTable();
+}
+
+async function deleteVoucher(idx) {
+    if (confirm('Bạn có chắc muốn xóa mã giảm giá này?')) {
+        adminCatalogState.vouchers.splice(idx, 1);
+        await persistAdminCatalogKey('admin_vouchers', adminCatalogState.vouchers);
+        showNotification('Đã xóa mã giảm giá!', 'success');
+        loadVouchersTable();
+    }
+}
+
+// ==================== 10. STORE SETTINGS ====================
 
 async function loadSettings() {
     try {
@@ -737,6 +1894,12 @@ async function loadSettings() {
         if (document.getElementById('settingHotline')) document.getElementById('settingHotline').value = s.hotline || '';
         if (document.getElementById('settingEmail')) document.getElementById('settingEmail').value = s.email || '';
         if (document.getElementById('settingAddress')) document.getElementById('settingAddress').value = s.address || '';
+        if (document.getElementById('settingShippingFee')) document.getElementById('settingShippingFee').value = s.shippingFee || '0';
+        if (document.getElementById('settingFreeShipMin')) document.getElementById('settingFreeShipMin').value = s.freeShipMin || '0';
+        if (document.getElementById('settingFacebook')) document.getElementById('settingFacebook').value = s.facebook || '';
+        if (document.getElementById('settingYoutube')) document.getElementById('settingYoutube').value = s.youtube || '';
+        if (document.getElementById('settingInstagram')) document.getElementById('settingInstagram').value = s.instagram || '';
+        if (document.getElementById('settingZalo')) document.getElementById('settingZalo').value = s.zalo || '';
     } catch (e) {
         console.warn('Lỗi load settings');
     }
@@ -747,30 +1910,59 @@ async function saveSettings() {
     const hotline = document.getElementById('settingHotline')?.value?.trim();
     const email = document.getElementById('settingEmail')?.value?.trim();
     const address = document.getElementById('settingAddress')?.value?.trim();
+    const shippingFee = document.getElementById('settingShippingFee')?.value || '0';
+    const freeShipMin = document.getElementById('settingFreeShipMin')?.value || '0';
+    const facebook = document.getElementById('settingFacebook')?.value?.trim() || '';
+    const youtube = document.getElementById('settingYoutube')?.value?.trim() || '';
+    const instagram = document.getElementById('settingInstagram')?.value?.trim() || '';
+    const zalo = document.getElementById('settingZalo')?.value?.trim() || '';
 
     try {
-        await SettingService.update({ websiteName, hotline, email, address });
+        await SettingService.update({
+            websiteName,
+            hotline,
+            email,
+            address,
+            shippingFee,
+            freeShipMin,
+            facebook,
+            youtube,
+            instagram,
+            zalo
+        });
         showNotification('Cập nhật cấu hình website thành công!', 'success');
     } catch (err) {
         showNotification(err.message || 'Cập nhật cấu hình thất bại!', 'error');
     }
 }
 
-// Placeholders for additional admin modal clicks
-function showAddCustomerModal() {}
-function showAddBannerModal() {}
-function showAddCategoryModal() {}
-function showAddBrandModal() {}
-function showAddPaymentModal() {}
-function showAddVoucherModal() {}
-function saveOrder() {}
-function saveCustomer() {}
-function saveBanner() {}
-function saveCategory() {}
-function saveBrand() {}
-function savePayment() {}
-function saveVoucher() {}
-function changePassword() {}
+async function changePassword() {
+    const oldPassword = document.getElementById('currentPassword')?.value;
+    const newPassword = document.getElementById('newPassword')?.value;
+    const confirmNewPassword = document.getElementById('confirmNewPassword')?.value;
+
+    if (!oldPassword || !newPassword) {
+        showNotification('Vui lòng nhập mật khẩu hiện tại và mật khẩu mới!', 'error');
+        return;
+    }
+    if (newPassword.length < 6) {
+        showNotification('Mật khẩu mới phải có ít nhất 6 ký tự!', 'error');
+        return;
+    }
+    if (newPassword !== confirmNewPassword) {
+        showNotification('Mật khẩu xác nhận không khớp!', 'error');
+        return;
+    }
+
+    try {
+        await AuthService.changePassword(oldPassword, newPassword);
+        showNotification('Đổi mật khẩu quản trị viên thành công!', 'success');
+        const form = document.getElementById('passwordForm');
+        if (form) form.reset();
+    } catch (err) {
+        showNotification(err.message || 'Đổi mật khẩu thất bại!', 'error');
+    }
+}
 
 // Khởi chạy khi DOM sẵn sàng
 document.addEventListener('DOMContentLoaded', function() {

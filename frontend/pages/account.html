@@ -46,6 +46,12 @@
                                 </a>
                             </li>
                             <li class="nav-item">
+                                <a class="nav-link d-flex justify-content-between align-items-center" href="#wishlist" data-bs-toggle="tab" id="wishlistTabLink">
+                                    <span><i class="fas fa-heart text-danger"></i> Sản phẩm yêu thích</span>
+                                    <span class="badge bg-danger rounded-pill" id="wishlistBadgeCount">0</span>
+                                </a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link" href="#profile" data-bs-toggle="tab">
                                     <i class="fas fa-user-edit"></i> Thông tin cá nhân
                                 </a>
@@ -88,6 +94,21 @@
                                 </div>
                                 
                                 <div id="ordersList">
+                                    <!-- Sẽ được load bằng JavaScript -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sản phẩm yêu thích -->
+                    <div class="tab-pane fade" id="wishlist">
+                        <div class="card shadow-sm border-0 rounded-3">
+                            <div class="card-body p-4">
+                                <h5 class="card-title mb-4 border-bottom pb-3">
+                                    <i class="fas fa-heart text-danger"></i> Sản phẩm yêu thích của tôi (<span id="wishlistTotalText">0</span>)
+                                </h5>
+
+                                <div class="row g-3" id="wishlistProductsList">
                                     <!-- Sẽ được load bằng JavaScript -->
                                 </div>
                             </div>

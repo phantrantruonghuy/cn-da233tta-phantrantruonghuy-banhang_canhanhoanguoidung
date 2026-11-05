@@ -88,7 +88,8 @@ class PersonalizationController {
     async recordView(req, res, next) {
         try {
             const productId = req.params.productId || req.body.productId;
-            const result = await personalizationService.recordProductView(req.user.id, productId);
+            const dwellSeconds = Number(req.body?.dwellSeconds || req.query?.dwellSeconds || 0);
+            const result = await personalizationService.recordProductView(req.user.id, productId, { dwellSeconds });
             return successResponse(res, result, 'Đã ghi nhận lịch sử xem');
         } catch (error) {
             next(error);
@@ -130,6 +131,17 @@ class PersonalizationController {
             const limit = parseInt(req.query.limit, 10) || 8;
             const items = await personalizationService.recommendByPopularity(limit);
             return successResponse(res, items, 'Lấy danh sách sản phẩm phổ biến thành công');
+        } catch (error) {
+            next(error);
+        }
+    }
+
+    async recordCartSignal(req, res, next) {
+        try {
+            const productId = req.params.productId || req.body?.productId;
+            const quantity = Number(req.body?.quantity || 1);
+            await personalizationService.recordCartAddition(productId, quantity);
+            return successResponse(res, { recorded: true }, 'Đã ghi nhận điểm phổ biến giỏ hàng (+3.0đ)');
         } catch (error) {
             next(error);
         }

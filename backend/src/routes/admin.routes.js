@@ -10,9 +10,13 @@ router.use(authenticateAdmin);
 
 router.get('/stats', adminController.getStats);
 router.get('/customers', adminController.getCustomers);
+router.get('/customers/:id', adminController.getCustomerDetail);
+router.post('/customers', adminController.createCustomer);
+router.put('/customers/:id', adminController.updateCustomer);
 router.delete('/customers/:id', adminController.deleteCustomer);
 
 router.get('/orders', orderController.getAll);
+router.put('/orders/:id', adminController.updateOrder);
 router.patch('/orders/:id/status', orderController.updateStatus);
 
 router.put('/settings', settingController.update);

@@ -387,6 +387,9 @@ const CartService = {
         }
         if (!product || !product.id) return { success: false, message: 'Sản phẩm không hợp lệ' };
 
+        // Ghi nhận điểm Độ phổ biến khi thêm vào giỏ hàng (Cart: +3.0 điểm)
+        httpClient.post(`/personalization/cart-signal/${product.id}`, { quantity }).catch(() => {});
+
         if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
             try {
                 const res = await httpClient.post(API_CONFIG.ENDPOINTS.CART_ADD, {
@@ -552,6 +555,10 @@ const OrderService = {
 
     async updateStatus(id, status) {
         return await httpClient.patch(API_CONFIG.ENDPOINTS.ADMIN_ORDER_STATUS(id), { status });
+    },
+
+    async update(id, orderData) {
+        return await httpClient.put(`/admin/orders/${id}`, orderData);
     }
 };
 
@@ -563,6 +570,10 @@ const CustomerService = {
 
     async getById(id) {
         return await httpClient.get(`/admin/customers/${id}`);
+    },
+
+    async create(customerData) {
+        return await httpClient.post('/admin/customers', customerData);
     },
 
     async update(id, customerData) {
@@ -649,8 +660,8 @@ const PersonalizationService = {
     async checkWishlist(productId) {
         return await httpClient.get(`/personalization/wishlist/${productId}/status`);
     },
-    async recordView(productId) {
-        return await httpClient.post(`/personalization/history/${productId}`);
+    async recordView(productId, options = {}) {
+        return await httpClient.post(`/personalization/history/${productId}`, options);
     },
     async getRecentlyViewed(limit = 8) {
         return await httpClient.get('/personalization/history', { limit });

@@ -38,6 +38,60 @@ async function loadAccountData() {
     if (profileBirthday && user.birthday) profileBirthday.value = user.birthday.split('T')[0];
 
     loadUserOrders();
+    loadUserWishlist();
+
+    if (window.location.hash === '#wishlist' || new URLSearchParams(window.location.search).get('tab') === 'wishlist') {
+        const wishlistTabLink = document.getElementById('wishlistTabLink');
+        if (wishlistTabLink && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+            new bootstrap.Tab(wishlistTabLink).show();
+        }
+    }
+}
+
+/**
+ * Tải danh sách sản phẩm yêu thích của người dùng
+ */
+async function loadUserWishlist() {
+    const wishlistContainer = document.getElementById('wishlistProductsList');
+    const badgeCountEl = document.getElementById('wishlistBadgeCount');
+    const totalTextEl = document.getElementById('wishlistTotalText');
+    if (!wishlistContainer) return;
+
+    try {
+        wishlistContainer.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-danger" role="status"></div></div>';
+        const res = await PersonalizationService.getWishlist();
+        const items = (res && (res.data || res.wishlist || (Array.isArray(res) ? res : []))) || [];
+        const products = items.map(item => item?.product || item).filter(p => p && (p.id || p._id));
+
+        if (window.userWishlistIds instanceof Set) {
+            window.userWishlistIds.clear();
+            products.forEach(p => window.userWishlistIds.add(Number(p.id || p._id)));
+        }
+
+        if (badgeCountEl) badgeCountEl.textContent = products.length;
+        if (totalTextEl) totalTextEl.textContent = products.length;
+
+        if (products.length === 0) {
+            wishlistContainer.innerHTML = `
+                <div class="col-12 text-center py-5">
+                    <i class="far fa-heart fa-3x text-muted mb-3"></i>
+                    <h6 class="fw-semibold text-dark">Bạn chưa có sản phẩm yêu thích nào</h6>
+                    <p class="text-muted small mb-3">Hãy bấm vào biểu tượng trái tim trên các sản phẩm để lưu lại xem sau.</p>
+                    <a href="sanpham.html" class="btn btn-outline-danger btn-sm">Khám phá sản phẩm ngay</a>
+                </div>
+            `;
+            return;
+        }
+
+        wishlistContainer.innerHTML = products.map(p => {
+            if (typeof renderProductCard === 'function') {
+                return renderProductCard(p).replace('col-md-3 col-sm-6 col-6', 'col-md-4 col-sm-6 col-6');
+            }
+            return '';
+        }).join('');
+    } catch (err) {
+        wishlistContainer.innerHTML = '<div class="col-12 text-center text-muted py-4">Không thể tải danh sách sản phẩm yêu thích.</div>';
+    }
 }
 
 /**

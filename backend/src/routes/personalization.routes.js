@@ -8,6 +8,7 @@ const { addressValidator, preferenceValidator } = require('../validators/persona
 // Endpoint công khai không cần đăng nhập: Lọc độ phổ biến & Gợi ý theo Khảo sát 6 câu hỏi (Cold-Start)
 router.get('/recommendations/popular', personalizationController.getPopular);
 router.post('/recommendations/survey', personalizationController.submitSurvey);
+router.post('/cart-signal/:productId', personalizationController.recordCartSignal);
 
 // Các endpoint cá nhân hóa bên dưới yêu cầu người dùng đăng nhập
 router.use(authenticateUser);

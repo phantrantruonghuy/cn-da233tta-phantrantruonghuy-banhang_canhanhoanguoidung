@@ -93,10 +93,10 @@ class PersonalizationService {
     // ==========================================
     // 3. LỊCH SỬ XEM HÀNG
     // ==========================================
-    async recordProductView(userId, productId) {
+    async recordProductView(userId, productId, options = {}) {
         const product = await productRepo.findById(productId);
         if (!product) return null;
-        return await personalizationRepo.recordView(userId, productId);
+        return await personalizationRepo.recordView(userId, productId, options);
     }
 
     async getRecentlyViewed(userId, limit = 8) {
@@ -123,6 +123,10 @@ class PersonalizationService {
      */
     async recommendByPopularity(limit = 8) {
         return await personalizationRepo.getPopularProducts(limit);
+    }
+
+    async recordCartAddition(productId, count = 1) {
+        return await personalizationRepo.recordCartAdd(productId, count);
     }
 
     /**
@@ -238,26 +242,108 @@ class PersonalizationService {
     }
 
     /**
+     * Phân bổ danh sách gợi ý theo quy tắc:
+     * - Bước 2: 80% sản phẩm thuộc Hãng yêu thích (VD: Apple/iPhone)
+     * - Bước 3: 20% sản phẩm Sai số / Khám phá hãng khác (Ưu tiên Samsung hoặc hãng ngoài danh sách yêu thích)
+     * Hiển thị chuẩn 8 sản phẩm tại Trang chủ.
+     */
+    applyBrandExplorationSplit(scoredProducts = [], targetBrands = [], limit = 8) {
+        if (!Array.isArray(scoredProducts) || scoredProducts.length === 0) return [];
+
+        const normalizedTargets = (Array.isArray(targetBrands) ? targetBrands : [])
+            .map(b => String(b || '').trim().toLowerCase())
+            .filter(Boolean);
+
+        // Nếu người dùng chưa có hãng yêu thích cụ thể -> trả về top limit theo điểm
+        if (normalizedTargets.length === 0 || limit <= 1) {
+            return scoredProducts.slice(0, limit);
+        }
+
+        // Tỷ lệ 80% Hãng yêu thích - 20% Sai số (với 8 SP: 6 SP hãng chính + 2 SP sai số khám phá)
+        const primaryQuota = Math.max(1, Math.round(limit * 0.8));
+        const explorationQuota = Math.max(1, limit - primaryQuota);
+
+        const preferredBucket = [];
+        const otherBrandsBucket = [];
+
+        scoredProducts.forEach(item => {
+            const brandLower = String(item.brand || '').trim().toLowerCase();
+            if (normalizedTargets.includes(brandLower)) {
+                preferredBucket.push(item);
+            } else {
+                otherBrandsBucket.push(item);
+            }
+        });
+
+        // Bước 3: Sai số ưu tiên hãng Samsung (nếu Samsung chưa nằm trong hãng yêu thích), sau đó tới các hãng khác
+        let explorationCandidates = otherBrandsBucket;
+        if (!normalizedTargets.includes('samsung')) {
+            const samsungItems = otherBrandsBucket.filter(p => String(p.brand || '').trim().toLowerCase() === 'samsung');
+            const nonSamsungOtherItems = otherBrandsBucket.filter(p => String(p.brand || '').trim().toLowerCase() !== 'samsung');
+            explorationCandidates = [...samsungItems, ...nonSamsungOtherItems];
+        }
+
+        const selectedPreferred = preferredBucket.slice(0, primaryQuota);
+        const selectedExploration = explorationCandidates.slice(0, explorationQuota).map(item => ({
+            ...item,
+            matchReasons: Array.isArray(item.matchReasons) && item.matchReasons.length > 0
+                ? item.matchReasons
+                : [`Gợi ý khám phá ${item.brand || ''}`.trim()]
+        }));
+
+        const result = [...selectedPreferred, ...selectedExploration];
+
+        // Nếu một trong hai nhóm không đủ số lượng thì bù từ phần còn lại để luôn đủ 8 sản phẩm
+        if (result.length < limit) {
+            const pickedIds = new Set(result.map(p => Number(p.id)));
+            for (const candidate of scoredProducts) {
+                if (!pickedIds.has(Number(candidate.id))) {
+                    result.push(candidate);
+                    pickedIds.add(Number(candidate.id));
+                    if (result.length >= limit) break;
+                }
+            }
+        }
+
+        return result.slice(0, limit);
+    }
+
+    /**
      * BỘ LỌC 2: LỌC NỘI DUNG (Content-based Filtering)
      * Gợi ý sản phẩm có đặc trưng tương đồng (cùng hãng, cùng tầm giá, thông số 6 câu hỏi khảo sát)
-     * với hồ sơ sở thích (Onboarding Survey) và các sản phẩm người dùng ĐÃ XEM / ĐÃ THẢ TIM / ĐÃ MUA.
+     * với hồ sơ sở thích (Onboarding Survey) và các sản phẩm người dùng ĐÃ MUA / ĐÁNH GIÁ 5 SAO / XEM LÂU (50s) / THẢ TIM.
+     * Áp dụng tỷ lệ 80% Hãng yêu thích + 20% Sai số (Samsung / hãng khác) & Quy tắc 30 ngày không tác động thì xóa bỏ.
      */
     async recommendByContent(userId, limit = 8) {
         const [interactedProducts, pref, excludeIds, allActive] = await Promise.all([
-            personalizationRepo.getUserInteractedProducts(userId, 5),
+            personalizationRepo.getUserInteractedProducts(userId, 8),
             personalizationRepo.getPreference(userId),
             personalizationRepo.getUserInteractedProductIds(userId),
             personalizationRepo.getAllActiveProducts()
         ]);
 
-        const prefBrands = parseJsonSafe(pref?.favoriteBrands, []) || [];
+        let prefBrands = parseJsonSafe(pref?.favoriteBrands, []) || [];
         const surveyData = parseJsonSafe(pref?.surveyData, {}) || {};
+
+        // Quy tắc 30 ngày: Nếu 30 ngày chưa có bất kỳ tác động nào và hồ sơ sở thích cũ hơn 30 ngày -> xóa bỏ hãng cũ
+        const cutoff30Days = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+        if (
+            userId &&
+            interactedProducts.length === 0 &&
+            prefBrands.length > 0 &&
+            pref?.updatedAt &&
+            new Date(pref.updatedAt) < cutoff30Days
+        ) {
+            await personalizationRepo.updatePreference(userId, { favoriteBrands: [] });
+            prefBrands = [];
+        }
 
         let targetBrands = [...prefBrands];
         let minBudget = Number(pref?.minBudget || 0);
         let maxBudget = Number(pref?.maxBudget || 0);
 
         if (interactedProducts.length > 0) {
+            // Trích xuất hãng từ hành vi tích cực (Đã mua, Đánh giá tốt 5 sao, Xem nhiều >= 50s, Thả tim/Lưu)
             const historyBrands = interactedProducts.map(p => p.brand).filter(Boolean);
             targetBrands = [...new Set([...targetBrands, ...historyBrands])];
 
@@ -293,13 +379,14 @@ class PersonalizationService {
         });
 
         scoredProducts.sort((a, b) => b._rankScore - a._rankScore);
-        return scoredProducts.slice(0, limit);
+        return this.applyBrandExplorationSplit(scoredProducts, targetBrands, limit);
     }
 
     /**
-     * BỘ LỌC 3: LỌC CỘNG TÁC (Collaborative Filtering)
-     * "Những khách hàng có sở thích/hành vi tương tự bạn cũng quan tâm đến sản phẩm này"
-     * Tìm tập người dùng tương đồng (User-based Similarity) rồi lấy sản phẩm họ thích.
+     * BỘ LỌC 3: LỌC CỘNG TÁC (User-Based Collaborative Filtering + Cosine Similarity)
+     * Tìm những người dùng có vector hành vi mua sắm tương tự bằng công thức Cosine Similarity:
+     * sim(u, v) = (u . v) / (||u|| * ||v||)
+     * sau đó dự đoán điểm quan tâm cho các sản phẩm mà người dùng hiện tại chưa mua/xem.
      */
     async recommendByCollaborative(userId, limit = 8) {
         const interactedIds = await personalizationRepo.getUserInteractedProductIds(userId);
@@ -309,22 +396,23 @@ class PersonalizationService {
             return await this.recommendByContent(userId, limit);
         }
 
-        // Bước 1: Tìm người dùng tương đồng
-        const similarUserIds = await personalizationRepo.findSimilarUserIds(userId, interactedIds);
-        
-        // Bước 2: Lấy sản phẩm từ những người dùng tương đồng mà user hiện tại chưa xem/mua
-        let candidates = await personalizationRepo.getProductsFromSimilarUsers(similarUserIds, interactedIds, limit);
+        // Bước 1 & 2: Tìm người dùng tương đồng bằng Cosine Similarity và tính điểm dự đoán cho sản phẩm ứng viên
+        let candidates = await personalizationRepo.getCollaborativeRecommendationsByCosine(userId, interactedIds, limit);
 
-        // Nếu ma trận thưa (chưa đủ dữ liệu cộng tác), bổ sung thêm bằng Lọc nội dung
+        // Nếu ma trận thưa (chưa đủ dữ liệu cộng tác), bổ sung thêm bằng Lọc nội dung để đủ 8 sản phẩm
         if (candidates.length < limit) {
-            const contentCandidates = await this.recommendByContent(userId, limit - candidates.length);
-            const currentIds = new Set(candidates.map(c => c.id));
-            contentCandidates.forEach(p => {
-                if (!currentIds.has(p.id)) candidates.push(p);
-            });
+            const contentCandidates = await this.recommendByContent(userId, limit);
+            const currentIds = new Set(candidates.map(c => Number(c.id)));
+            for (const p of contentCandidates) {
+                if (!currentIds.has(Number(p.id))) {
+                    candidates.push(p);
+                    currentIds.add(Number(p.id));
+                    if (candidates.length >= limit) break;
+                }
+            }
         }
 
-        return candidates;
+        return candidates.slice(0, limit);
     }
 
     /**
@@ -499,10 +587,11 @@ class PersonalizationService {
             personalizationRepo.getRecommendedAccessories(accessoryTypes, 4)
         ]);
 
-        const scoredProducts = allProducts
+        const scoredAll = allProducts
             .map(p => this.scoreProductByCriteria(p, criteria))
-            .sort((a, b) => b.matchScore - a.matchScore)
-            .slice(0, limit);
+            .sort((a, b) => b.matchScore - a.matchScore);
+
+        const scoredProducts = this.applyBrandExplorationSplit(scoredAll, favoriteBrands, limit);
 
         return {
             products: scoredProducts,

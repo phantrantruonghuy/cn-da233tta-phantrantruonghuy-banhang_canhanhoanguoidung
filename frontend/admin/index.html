@@ -122,7 +122,7 @@
                     
                     <div class="row g-4 mb-4">
                         <div class="col-md-3">
-                            <div class="stat-card">
+                            <div class="stat-card" onclick="showSection('products')" style="cursor: pointer;" title="Chuyển tới Quản lý sản phẩm">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
                                         <p class="text-muted mb-1 small">Tổng sản phẩm</p>
@@ -136,7 +136,7 @@
                         </div>
                         
                         <div class="col-md-3">
-                            <div class="stat-card">
+                            <div class="stat-card" onclick="showSection('orders')" style="cursor: pointer;" title="Chuyển tới Quản lý đơn hàng">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
                                         <p class="text-muted mb-1 small">Đơn hàng</p>
@@ -150,7 +150,7 @@
                         </div>
                         
                         <div class="col-md-3">
-                            <div class="stat-card">
+                            <div class="stat-card" onclick="showSection('customers')" style="cursor: pointer;" title="Chuyển tới Danh sách khách hàng">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
                                         <p class="text-muted mb-1 small">Khách hàng</p>
@@ -164,7 +164,7 @@
                         </div>
                         
                         <div class="col-md-3">
-                            <div class="stat-card">
+                            <div class="stat-card" onclick="showSection('orders')" style="cursor: pointer;" title="Xem đơn hàng & doanh thu">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
                                         <p class="text-muted mb-1 small">Doanh thu</p>
@@ -818,11 +818,11 @@
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Trạng thái <span class="text-danger">*</span></label>
                                 <select class="form-control" id="orderStatus" required>
-                                    <option value="Chờ xử lý">Chờ xử lý</option>
-                                    <option value="Đang xử lý">Đang xử lý</option>
-                                    <option value="Đang giao">Đang giao</option>
-                                    <option value="Hoàn thành">Hoàn thành</option>
-                                    <option value="Đã hủy">Đã hủy</option>
+                                    <option value="pending">Chờ xác nhận</option>
+                                    <option value="processing">Đang xử lý</option>
+                                    <option value="shipping">Đang giao</option>
+                                    <option value="completed">Hoàn thành</option>
+                                    <option value="cancelled">Đã hủy</option>
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
@@ -835,6 +835,7 @@
                             <label class="form-label">Ghi chú</label>
                             <textarea class="form-control" id="orderNote" rows="2"></textarea>
                         </div>
+                        <div id="orderItemsDetailBox" class="mt-3"></div>
                     </form>
                 </div>
                 <div class="modal-footer">
@@ -883,6 +884,26 @@
                     <button type="button" class="btn btn-primary" onclick="saveCustomer()">
                         <i class="fas fa-save"></i> Lưu lại
                     </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xem Hồ Sơ Khảo Sát & Hành Vi Tương Tác Của Khách Hàng -->
+    <div class="modal fade" id="customerActivityModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="customerActivityModalTitle">
+                        <i class="fas fa-user-chart me-2"></i>Hồ sơ Khảo sát & Hành vi Khách hàng
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="customerActivityModalBody">
+                    <!-- Sẽ được render bằng JavaScript -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
                 </div>
             </div>
         </div>

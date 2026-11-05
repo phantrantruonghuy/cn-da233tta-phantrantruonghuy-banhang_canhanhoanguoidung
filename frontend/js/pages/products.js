@@ -89,7 +89,10 @@ async function fetchAndRenderProducts() {
 
     try {
         const filters = getActiveFilters();
-        const res = await ProductService.getAll(filters);
+        const [res] = await Promise.all([
+            ProductService.getAll(filters),
+            typeof syncUserWishlistIds === 'function' ? syncUserWishlistIds() : Promise.resolve()
+        ]);
 
         const list = (res && (res.data || res.products || (Array.isArray(res) ? res : []))) || [];
         totalProducts = (res && (res.total !== undefined ? res.total : list.length)) || 0;

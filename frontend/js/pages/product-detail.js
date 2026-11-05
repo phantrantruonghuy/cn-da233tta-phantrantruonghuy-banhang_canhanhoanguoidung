@@ -5,6 +5,7 @@
  */
 
 let currentProduct = null;
+let productDwellTimer50s = null;
 
 function getProductIdFromURL() {
     const params = new URLSearchParams(window.location.search);
@@ -37,6 +38,18 @@ async function loadProductDetail() {
 
         if (typeof PersonalizationService !== 'undefined' && typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
             PersonalizationService.recordView(productId).catch(() => {});
+
+            // Bước 2 (Lọc nội dung): Bộ đếm 50 giây ("xem nhiều (50s)") trên trang chi tiết sản phẩm
+            if (productDwellTimer50s) clearTimeout(productDwellTimer50s);
+            productDwellTimer50s = setTimeout(() => {
+                if (AuthService.isAuthenticated()) {
+                    PersonalizationService.recordView(productId, { dwellSeconds: 50 }).catch(() => {});
+                }
+            }, 50000);
+
+            window.addEventListener('beforeunload', () => {
+                if (productDwellTimer50s) clearTimeout(productDwellTimer50s);
+            }, { once: true });
         }
     } catch (err) {
         console.error('[loadProductDetail] Lỗi:', err);
@@ -94,7 +107,19 @@ function renderProductInfo(product) {
     // Bảng thông số kỹ thuật (Specs)
     const specsTable = document.getElementById('specsTable');
     if (specsTable) {
-        const specs = product.specs || {};
+        let specs = product.specs || {};
+        while (typeof specs === 'string') {
+            try {
+                specs = JSON.parse(specs);
+            } catch (e) {
+                specs = {};
+                break;
+            }
+        }
+        if (!specs || typeof specs !== 'object' || Array.isArray(specs)) {
+            specs = {};
+        }
+
         if (Object.keys(specs).length > 0) {
             specsTable.innerHTML = `
                 <tbody>

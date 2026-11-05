@@ -1,5 +1,6 @@
 const { Product } = require('../models');
 const { Op } = require('sequelize');
+const personalizationRepo = require('./personalization.repository');
 
 class ProductRepository {
     async findById(id) {
@@ -57,6 +58,11 @@ class ProductRepository {
             limit: Number(limit),
             offset: Number(offset)
         });
+
+        // Bộ lọc Độ phổ biến: Ghi nhận lượt tìm kiếm sản phẩm (Search: 1.5 điểm)
+        if (search && String(search).trim() && rows.length > 0) {
+            personalizationRepo.recordSearchHits(rows.map(r => r.id)).catch(() => {});
+        }
 
         return {
             total: count,

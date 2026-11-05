@@ -65,7 +65,19 @@ const Product = sequelize.define('Product', {
     },
     specs: {
         type: DataTypes.JSON,
-        allowNull: true
+        allowNull: true,
+        get() {
+            const rawValue = this.getDataValue('specs');
+            if (!rawValue) return null;
+            if (typeof rawValue === 'string') {
+                try {
+                    return JSON.parse(rawValue);
+                } catch (e) {
+                    return {};
+                }
+            }
+            return rawValue;
+        }
     },
     description: {
         type: DataTypes.TEXT,

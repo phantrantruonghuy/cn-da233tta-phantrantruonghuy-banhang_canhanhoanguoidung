@@ -79,14 +79,114 @@ function getCardPagePath(page) {
     return isInPages ? page : `pages/${page}`;
 }
 
+window.userWishlistIds = window.userWishlistIds || new Set();
+
+function updateWishlistButtonUI(btn, isLiked) {
+    if (!btn) return;
+    btn.setAttribute('data-wishlisted', isLiked ? 'true' : 'false');
+    btn.setAttribute('title', isLiked ? 'Bỏ yêu thích' : 'Thêm vào yêu thích');
+    btn.style.backgroundColor = isLiked ? '#fff5f5' : '#ffffff';
+    btn.style.border = isLiked ? '1px solid #feb2b2' : '1px solid #e2e8f0';
+
+    const icon = btn.querySelector('i');
+    if (icon) {
+        icon.className = isLiked ? 'fas fa-heart text-danger' : 'far fa-heart text-secondary';
+    }
+}
+
+async function syncUserWishlistIds() {
+    if (typeof AuthService === 'undefined' || !AuthService.isAuthenticated() || typeof PersonalizationService === 'undefined') {
+        window.userWishlistIds = new Set();
+        return window.userWishlistIds;
+    }
+
+    try {
+        const res = await PersonalizationService.getWishlist();
+        const items = (res && (res.data || res.wishlist || (Array.isArray(res) ? res : []))) || [];
+        window.userWishlistIds = new Set(
+            items.map(item => Number(item.id || item.productId || item._id)).filter(Boolean)
+        );
+
+        document.querySelectorAll('.wishlist-toggle-btn[data-product-id]').forEach(btn => {
+            const pid = Number(btn.getAttribute('data-product-id'));
+            updateWishlistButtonUI(btn, window.userWishlistIds.has(pid));
+        });
+    } catch (err) {
+        console.warn('[syncUserWishlistIds] Không thể đồng bộ danh sách yêu thích:', err.message);
+    }
+
+    return window.userWishlistIds;
+}
+
+async function toggleProductWishlist(productId, btnEl, event) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    if (typeof AuthService === 'undefined' || !AuthService.isAuthenticated()) {
+        showNotification('Vui lòng đăng nhập để thêm sản phẩm vào danh sách yêu thích!', 'warning');
+        return false;
+    }
+
+    if (typeof PersonalizationService === 'undefined') {
+        showNotification('Dịch vụ yêu thích chưa sẵn sàng!', 'error');
+        return false;
+    }
+
+    try {
+        const res = await PersonalizationService.toggleWishlist(productId);
+        const data = (res && res.data) || res || {};
+        const isWishlisted = Boolean(data.wishlisted);
+        const numericId = Number(productId);
+
+        if (isWishlisted) {
+            window.userWishlistIds.add(numericId);
+        } else {
+            window.userWishlistIds.delete(numericId);
+        }
+
+        document.querySelectorAll(`.wishlist-toggle-btn[data-product-id="${productId}"]`).forEach(btn => {
+            updateWishlistButtonUI(btn, isWishlisted);
+            btn.style.transform = 'scale(1.22)';
+            setTimeout(() => {
+                btn.style.transform = 'scale(1)';
+            }, 180);
+        });
+
+        const msg = res?.message || data?.message || (isWishlisted ? 'Đã thêm vào danh sách yêu thích!' : 'Đã xóa khỏi danh sách yêu thích!');
+        showNotification(msg, isWishlisted ? 'success' : 'info');
+
+        if (typeof loadUserWishlist === 'function' && document.getElementById('wishlistProductsList')) {
+            loadUserWishlist();
+        }
+        return isWishlisted;
+    } catch (err) {
+        showNotification(err.message || 'Không thể cập nhật danh sách yêu thích', 'error');
+        return false;
+    }
+}
+
 function renderProductCard(product) {
     if (!product) return '';
-    const detailUrl = `${getCardPagePath('chitiet.html')}?id=${product.id || product._id}`;
+    const pid = product.id || product._id;
+    const detailUrl = `${getCardPagePath('chitiet.html')}?id=${pid}`;
+    const isLiked = window.userWishlistIds instanceof Set && window.userWishlistIds.has(Number(pid));
+
     return `
         <div class="col-md-3 col-sm-6 col-6">
-            <div class="card product-card h-100 shadow-sm border-0">
-                ${product.discount > 0 ? `<span class="badge bg-danger product-badge position-absolute top-0 start-0 m-2">-${product.discount}%</span>` : ''}
-                <a href="${detailUrl}" class="text-center p-3">
+            <div class="card product-card h-100 shadow-sm border-0 position-relative">
+                ${product.discount > 0 ? `<span class="badge bg-danger product-badge position-absolute top-0 start-0 m-2" style="z-index: 2;">-${product.discount}%</span>` : ''}
+                <button type="button"
+                        class="btn btn-sm wishlist-toggle-btn position-absolute top-0 end-0 m-2 rounded-circle shadow-sm d-flex align-items-center justify-content-center p-0"
+                        data-product-id="${pid}"
+                        data-wishlisted="${isLiked ? 'true' : 'false'}"
+                        title="${isLiked ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}"
+                        onclick="toggleProductWishlist('${pid}', this, event)"
+                        style="width: 32px; height: 32px; z-index: 3; background-color: ${isLiked ? '#fff5f5' : '#ffffff'}; border: 1px solid ${isLiked ? '#feb2b2' : '#e2e8f0'}; transition: transform 0.18s ease, background-color 0.18s ease;">
+                    <i class="${isLiked ? 'fas fa-heart text-danger' : 'far fa-heart text-secondary'}" style="font-size: 0.9rem;"></i>
+                </button>
+                <a href="${detailUrl}" class="text-center p-3 mt-2">
                     <img src="${product.image}" class="card-img-top img-fluid" alt="${product.name}" style="max-height: 200px; object-fit: contain;">
                 </a>
                 <div class="card-body d-flex flex-column justify-content-between">
@@ -103,7 +203,7 @@ function renderProductCard(product) {
                             <span class="price-current text-danger fw-bold fs-5">${formatPrice(product.price)}</span>
                             ${product.oldPrice ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(product.oldPrice)}</small>` : ''}
                         </div>
-                        <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${product.id || product._id}')">
+                        <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${pid}')">
                             <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ
                         </button>
                     </div>
@@ -115,11 +215,23 @@ function renderProductCard(product) {
 
 function renderProductCardWithoutBadges(product) {
     if (!product) return '';
-    const detailUrl = `${getCardPagePath('chitiet.html')}?id=${product.id || product._id}`;
+    const pid = product.id || product._id;
+    const detailUrl = `${getCardPagePath('chitiet.html')}?id=${pid}`;
+    const isLiked = window.userWishlistIds instanceof Set && window.userWishlistIds.has(Number(pid));
+
     return `
         <div class="col-md-3 col-sm-6 col-6">
-            <div class="card product-card h-100 shadow-sm border-0">
-                <a href="${detailUrl}" class="text-center p-3">
+            <div class="card product-card h-100 shadow-sm border-0 position-relative">
+                <button type="button"
+                        class="btn btn-sm wishlist-toggle-btn position-absolute top-0 end-0 m-2 rounded-circle shadow-sm d-flex align-items-center justify-content-center p-0"
+                        data-product-id="${pid}"
+                        data-wishlisted="${isLiked ? 'true' : 'false'}"
+                        title="${isLiked ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}"
+                        onclick="toggleProductWishlist('${pid}', this, event)"
+                        style="width: 32px; height: 32px; z-index: 3; background-color: ${isLiked ? '#fff5f5' : '#ffffff'}; border: 1px solid ${isLiked ? '#feb2b2' : '#e2e8f0'}; transition: transform 0.18s ease, background-color 0.18s ease;">
+                    <i class="${isLiked ? 'fas fa-heart text-danger' : 'far fa-heart text-secondary'}" style="font-size: 0.9rem;"></i>
+                </button>
+                <a href="${detailUrl}" class="text-center p-3 mt-2">
                     <img src="${product.image}" class="card-img-top img-fluid" alt="${product.name}" style="max-height: 200px; object-fit: contain;">
                 </a>
                 <div class="card-body d-flex flex-column justify-content-between">
@@ -136,7 +248,7 @@ function renderProductCardWithoutBadges(product) {
                             <span class="price-current text-danger fw-bold fs-5">${formatPrice(product.price)}</span>
                             ${product.oldPrice ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(product.oldPrice)}</small>` : ''}
                         </div>
-                        <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${product.id || product._id}')">
+                        <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${pid}')">
                             <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ
                         </button>
                     </div>
@@ -343,11 +455,12 @@ function initSearch() {
 }
 
 // Auto init on DOM ready
-document.addEventListener('DOMContentLoaded', function() {
+document.addEventListener('DOMContentLoaded', async function() {
     updateCartCount();
+    initSearch();
+    initFlashSale();
+    await syncUserWishlistIds();
     loadHotProducts();
     loadDiscountProducts();
     loadBestSellingProducts();
-    initSearch();
-    initFlashSale();
 });
