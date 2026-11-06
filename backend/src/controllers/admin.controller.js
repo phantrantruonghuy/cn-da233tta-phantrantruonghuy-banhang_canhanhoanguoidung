@@ -19,19 +19,71 @@ class AdminController {
 
     async getCustomers(req, res, next) {
         try {
-            const [customers, orders, wishlists, views, prefs] = await Promise.all([
+            const [customers, orders, wishlists, views, prefs, reviews, products] = await Promise.all([
                 userRepository.findAll({ role: ROLES.USER }),
-                Order.findAll({ attributes: ['id', 'userId', 'total', 'status'] }),
+                Order.findAll({
+                    attributes: ['id', 'userId', 'total', 'status'],
+                    include: [{ model: OrderItem, as: 'items', attributes: ['productId', 'productName', 'quantity'] }]
+                }),
                 UserWishlist.findAll({ attributes: ['userId', 'productId'] }),
                 UserBrowsingHistory.findAll({ attributes: ['userId', 'productId', 'viewCount'] }),
-                UserPreference.findAll({ attributes: ['userId', 'favoriteBrands', 'onboardingCompleted'] })
+                UserPreference.findAll({ attributes: ['userId', 'favoriteBrands', 'surveyData', 'onboardingCompleted'] }),
+                Review.findAll({ attributes: ['userId', 'productId', 'rating', 'status'] }),
+                Product.findAll({ attributes: ['id', 'name', 'brand'] })
             ]);
 
+            const productMap = new Map();
+            products.forEach(p => {
+                productMap.set(Number(p.id), {
+                    id: Number(p.id),
+                    name: p.name,
+                    brand: p.brand || 'Khác'
+                });
+            });
+
             const orderCountMap = new Map();
+            const implicitBrandUserMap = new Map(); // uid -> Map<brand, count>
+            const productInteractUserMap = new Map(); // uid -> Map<productId, { id, name, brand, count }>
+            const aiScoreUserMap = new Map(); // uid -> Map<brand, score>
+
+            const addBrandImplicit = (uid, brand, count = 1) => {
+                if (!uid || !brand || count <= 0) return;
+                if (!implicitBrandUserMap.has(uid)) implicitBrandUserMap.set(uid, new Map());
+                const bMap = implicitBrandUserMap.get(uid);
+                bMap.set(brand, (bMap.get(brand) || 0) + count);
+            };
+
+            const addProductInteract = (uid, prod, count = 1) => {
+                if (!uid || !prod || !prod.id || count <= 0) return;
+                if (!productInteractUserMap.has(uid)) productInteractUserMap.set(uid, new Map());
+                const pMap = productInteractUserMap.get(uid);
+                const prev = pMap.get(prod.id) || { id: prod.id, name: prod.name, brand: prod.brand, count: 0 };
+                prev.count += count;
+                pMap.set(prod.id, prev);
+            };
+
+            const addAiBrandScore = (uid, brand, delta) => {
+                if (!uid || !brand || !delta) return;
+                if (!aiScoreUserMap.has(uid)) aiScoreUserMap.set(uid, new Map());
+                const sMap = aiScoreUserMap.get(uid);
+                sMap.set(brand, Number(((sMap.get(brand) || 0) + delta).toFixed(1)));
+            };
+
             orders.forEach(o => {
                 if (o.userId) {
                     const uid = Number(o.userId);
                     orderCountMap.set(uid, (orderCountMap.get(uid) || 0) + 1);
+                    if (o.status !== 'cancelled' && Array.isArray(o.items)) {
+                        o.items.forEach(item => {
+                            const prod = productMap.get(Number(item.productId));
+                            const qty = Math.max(1, Number(item.quantity || 1));
+                            if (prod) {
+                                addBrandImplicit(uid, prod.brand, qty);
+                                addProductInteract(uid, prod, qty);
+                                addAiBrandScore(uid, prod.brand, 5.0 * Math.min(3, qty));
+                            }
+                        });
+                    }
                 }
             });
 
@@ -39,12 +91,41 @@ class AdminController {
             wishlists.forEach(w => {
                 const uid = Number(w.userId);
                 wishlistCountMap.set(uid, (wishlistCountMap.get(uid) || 0) + 1);
+                const prod = productMap.get(Number(w.productId));
+                if (prod) {
+                    addBrandImplicit(uid, prod.brand, 1);
+                    addProductInteract(uid, prod, 1);
+                    addAiBrandScore(uid, prod.brand, 2.0);
+                }
             });
 
             const viewCountMap = new Map();
             views.forEach(v => {
                 const uid = Number(v.userId);
+                const vCount = Math.max(1, Number(v.viewCount || 1));
                 viewCountMap.set(uid, (viewCountMap.get(uid) || 0) + 1);
+                const prod = productMap.get(Number(v.productId));
+                if (prod) {
+                    addBrandImplicit(uid, prod.brand, vCount);
+                    addProductInteract(uid, prod, vCount);
+                    const viewScore = vCount >= 3 ? 2.0 : Number((0.5 * vCount).toFixed(1));
+                    addAiBrandScore(uid, prod.brand, viewScore);
+                }
+            });
+
+            reviews.forEach(r => {
+                if (!r.userId || (r.status && r.status !== 'approved')) return;
+                const uid = Number(r.userId);
+                const prod = productMap.get(Number(r.productId));
+                if (prod) {
+                    addProductInteract(uid, prod, 1);
+                    const rating = Number(r.rating || 5);
+                    let scoreDelta = 0;
+                    if (rating >= 4) scoreDelta = rating;
+                    else if (rating === 3) scoreDelta = 1.5;
+                    else scoreDelta = -2.0;
+                    addAiBrandScore(uid, prod.brand, scoreDelta);
+                }
             });
 
             const prefMap = new Map();
@@ -56,17 +137,55 @@ class AdminController {
                 const json = typeof c.toJSON === 'function' ? c.toJSON() : { ...c };
                 const uid = Number(json.id);
                 const pref = prefMap.get(uid);
+
                 let favBrands = pref?.favoriteBrands || [];
                 if (typeof favBrands === 'string') {
                     try { favBrands = JSON.parse(favBrands); } catch (e) { favBrands = []; }
                 }
+                let surveyData = pref?.surveyData || {};
+                if (typeof surveyData === 'string') {
+                    try { surveyData = JSON.parse(surveyData); } catch (e) { surveyData = {}; }
+                }
+
+                // Danh sách hãng từ click ngầm định (Implicit) sắp xếp giảm dần
+                const bMap = implicitBrandUserMap.get(uid) || new Map();
+                const implicitBrands = Array.from(bMap.entries())
+                    .map(([brand, count]) => ({ brand, count }))
+                    .sort((a, b) => b.count - a.count);
+
+                // Sản phẩm được khách quan tâm nhất
+                const pMap = productInteractUserMap.get(uid) || new Map();
+                const sortedProducts = Array.from(pMap.values()).sort((a, b) => b.count - a.count);
+                const topProduct = sortedProducts.length > 0 ? sortedProducts[0] : null;
+
+                // Điểm AI học được từ đánh giá & hành vi
+                const sMap = aiScoreUserMap.get(uid) || new Map();
+                const aiLearnedBrands = Array.from(sMap.entries())
+                    .map(([brand, score]) => ({ brand, score: Number(score.toFixed(1)) }))
+                    .filter(item => item.score !== 0)
+                    .sort((a, b) => b.score - a.score);
+
+                // Phân loại Tài khoản mới (đăng nhập lần 1: <= 1) vs Tài khoản cũ (từ lần 2: >= 2)
+                const loginCount = Number(json.loginCount || 0);
+                const accountType = loginCount >= 2 ? 'old' : 'new';
+
+                // Tiến độ 5 câu khảo sát (X/5 câu) & câu tiếp theo cần làm (resumeStep)
+                const surveyProgress = personalizationService.calculateSurveyProgress(pref);
+
                 return {
                     ...json,
+                    loginCount,
+                    accountType,
                     ordersCount: orderCountMap.get(uid) || 0,
                     wishlistCount: wishlistCountMap.get(uid) || 0,
                     viewedProductsCount: viewCountMap.get(uid) || 0,
                     favoriteBrands: Array.isArray(favBrands) ? favBrands : [],
-                    hasSurvey: Boolean(json.isSurveyCompleted || pref?.onboardingCompleted || (Array.isArray(favBrands) && favBrands.length > 0))
+                    surveyData: surveyData || {},
+                    surveyProgress,
+                    implicitBrands,
+                    topProduct,
+                    aiLearnedBrands,
+                    hasSurvey: Boolean(surveyProgress.isFullCompleted)
                 };
             });
 
@@ -98,10 +217,12 @@ class AdminController {
 
             const userJson = typeof user.toJSON === 'function' ? user.toJSON() : { ...user };
             delete userJson.password;
+            const surveyProgress = personalizationService.calculateSurveyProgress(preference);
 
             return sendSuccess(res, {
                 ...userJson,
                 preference,
+                surveyProgress,
                 wishlist,
                 browsingHistory,
                 orders,

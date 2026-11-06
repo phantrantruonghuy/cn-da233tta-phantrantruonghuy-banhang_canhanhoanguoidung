@@ -118,15 +118,16 @@
             <div class="content-area">
                 <!-- Dashboard Section -->
                 <div id="section-dashboard" class="content-section">
-                    <h4 class="mb-4" style="color: #001f3f; font-weight: 600;">Tổng quan hệ thống</h4>
+                    <h4 class="mb-4" style="color: #0f172a; font-weight: 800;">Tổng quan hệ thống</h4>
                     
                     <div class="row g-4 mb-4">
                         <div class="col-md-3">
-                            <div class="stat-card" onclick="showSection('products')" style="cursor: pointer;" title="Chuyển tới Quản lý sản phẩm">
+                            <div class="stat-card stat-blue" onclick="showSection('products')" style="cursor: pointer;" title="Chuyển tới Quản lý sản phẩm">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
-                                        <p class="text-muted mb-1 small">Tổng sản phẩm</p>
+                                        <p class="text-muted mb-1 small fw-semibold">Tổng sản phẩm</p>
                                         <h3 class="mb-0" id="totalProducts">0</h3>
+                                        <span class="stat-trend text-primary"><i class="fas fa-arrow-trend-up me-1"></i>Đang kinh doanh</span>
                                     </div>
                                     <div class="stat-icon blue">
                                         <i class="fas fa-mobile-alt"></i>
@@ -136,11 +137,12 @@
                         </div>
                         
                         <div class="col-md-3">
-                            <div class="stat-card" onclick="showSection('orders')" style="cursor: pointer;" title="Chuyển tới Quản lý đơn hàng">
+                            <div class="stat-card stat-green" onclick="showSection('orders')" style="cursor: pointer;" title="Chuyển tới Quản lý đơn hàng">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
-                                        <p class="text-muted mb-1 small">Đơn hàng</p>
+                                        <p class="text-muted mb-1 small fw-semibold">Đơn hàng</p>
                                         <h3 class="mb-0" id="totalOrders">0</h3>
+                                        <span class="stat-trend text-success"><i class="fas fa-check-circle me-1"></i>Quản lý vận đơn</span>
                                     </div>
                                     <div class="stat-icon green">
                                         <i class="fas fa-shopping-cart"></i>
@@ -150,11 +152,12 @@
                         </div>
                         
                         <div class="col-md-3">
-                            <div class="stat-card" onclick="showSection('customers')" style="cursor: pointer;" title="Chuyển tới Danh sách khách hàng">
+                            <div class="stat-card stat-orange" onclick="showSection('customers')" style="cursor: pointer;" title="Chuyển tới Danh sách khách hàng">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
-                                        <p class="text-muted mb-1 small">Khách hàng</p>
+                                        <p class="text-muted mb-1 small fw-semibold">Khách hàng</p>
                                         <h3 class="mb-0" id="totalCustomers">0</h3>
+                                        <span class="stat-trend" style="color:#d97706;"><i class="fas fa-robot me-1"></i>Phân loại Mới/Cũ & AI</span>
                                     </div>
                                     <div class="stat-icon orange">
                                         <i class="fas fa-users"></i>
@@ -164,11 +167,12 @@
                         </div>
                         
                         <div class="col-md-3">
-                            <div class="stat-card" onclick="showSection('orders')" style="cursor: pointer;" title="Xem đơn hàng & doanh thu">
+                            <div class="stat-card stat-red" onclick="showSection('orders')" style="cursor: pointer;" title="Xem đơn hàng & doanh thu">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <div>
-                                        <p class="text-muted mb-1 small">Doanh thu</p>
+                                        <p class="text-muted mb-1 small fw-semibold">Doanh thu</p>
                                         <h3 class="mb-0" id="totalRevenue" style="font-size: 1.3rem;">0đ</h3>
+                                        <span class="stat-trend text-danger"><i class="fas fa-chart-line me-1"></i>Doanh thu thực tế</span>
                                     </div>
                                     <div class="stat-icon red">
                                         <i class="fas fa-dollar-sign"></i>
@@ -252,8 +256,12 @@
                 
                 <!-- Products Section -->
                 <div id="section-products" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Quản lý sản phẩm</h3>
+                    <div class="section-hero-banner banner-products">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-mobile-alt me-1"></i>Danh mục kinh doanh</span>
+                            <h3>Quản lý sản phẩm</h3>
+                            <p>Quản lý danh sách điện thoại chính hãng, giá bán, khuyến mãi và tồn kho</p>
+                        </div>
                         <button class="btn btn-primary" onclick="showAddProductModal()">
                             <i class="fas fa-plus"></i> Thêm sản phẩm
                         </button>
@@ -283,8 +291,12 @@
                 
                 <!-- Accessories Section -->
                 <div id="section-accessories" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Quản lý phụ kiện</h3>
+                    <div class="section-hero-banner banner-accessories">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-headphones me-1"></i>Phụ kiện công nghệ</span>
+                            <h3>Quản lý phụ kiện</h3>
+                            <p>Quản lý tai nghe, sạc dự phòng, củ sạc, cáp sạc, ốp lưng và thiết bị đi kèm</p>
+                        </div>
                         <button class="btn btn-primary" onclick="showAddAccessoryModal()">
                             <i class="fas fa-plus"></i> Thêm phụ kiện
                         </button>
@@ -315,7 +327,13 @@
                 
                 <!-- Orders Section -->
                 <div id="section-orders" class="content-section" style="display: none;">
-                    <h3 class="mb-4">Quản lý đơn hàng</h3>
+                    <div class="section-hero-banner banner-orders">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-shipping-fast me-1"></i>Theo dõi vận đơn</span>
+                            <h3>Quản lý đơn hàng</h3>
+                            <p>Cập nhật trạng thái xử lý, giao hàng và xác nhận Hoàn thành để mở quyền đánh giá sản phẩm</p>
+                        </div>
+                    </div>
                     
                     <div class="table-section">
                         <div class="table-responsive">
@@ -343,25 +361,42 @@
                 
                 <!-- Customers Section -->
                 <div id="section-customers" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Danh sách khách hàng</h3>
-                        <button class="btn btn-primary" onclick="showAddCustomerModal()">
-                            <i class="fas fa-plus"></i> Thêm khách hàng
-                        </button>
+                    <div class="section-hero-banner banner-customers">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-brain me-1"></i>Personalization & AI Analytics</span>
+                            <h3>Danh sách khách hàng</h3>
+                            <p>Phân loại Tài khoản mới (Lần 1) / Tài khoản cũ (Lần 2+), sở thích khai báo, click ngầm định & AI học từ đánh giá</p>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <div class="btn-group btn-group-sm bg-white p-1 rounded-3 shadow-sm" role="group" aria-label="Bộ lọc loại tài khoản">
+                                <button type="button" class="btn btn-warning fw-semibold" id="filterCustomerAllBtn" onclick="filterCustomerAccountType('all')">
+                                    Tất cả
+                                </button>
+                                <button type="button" class="btn btn-outline-success fw-semibold" id="filterCustomerNewBtn" onclick="filterCustomerAccountType('new')">
+                                    🆕 Tài khoản mới (Lần 1)
+                                </button>
+                                <button type="button" class="btn btn-outline-primary fw-semibold" id="filterCustomerOldBtn" onclick="filterCustomerAccountType('old')">
+                                    👤 Tài khoản cũ (Lần 2+)
+                                </button>
+                            </div>
+                            <button class="btn btn-primary" onclick="showAddCustomerModal()">
+                                <i class="fas fa-plus"></i> Thêm khách hàng
+                            </button>
+                        </div>
                     </div>
                     
                     <div class="table-section">
                         <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
                                     <tr>
-                                        <th>ID</th>
-                                        <th>Tên</th>
-                                        <th>Email</th>
-                                        <th>Số điện thoại</th>
-                                        <th>Địa chỉ</th>
-                                        <th>Đơn hàng</th>
-                                        <th>Thao tác</th>
+                                        <th>Khách hàng</th>
+                                        <th>Liên hệ</th>
+                                        <th>Sở thích khai báo</th>
+                                        <th>Sở thích từ click (Implicit)</th>
+                                        <th>Sản phẩm quan tâm nhất</th>
+                                        <th>AI học từ đánh giá</th>
+                                        <th class="text-end">Thao tác</th>
                                     </tr>
                                 </thead>
                                 <tbody id="customersTable">
@@ -376,11 +411,15 @@
                 
                 <!-- Reviews Section -->
                 <div id="section-reviews" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Quản lý đánh giá</h3>
+                    <div class="section-hero-banner banner-reviews">
                         <div>
-                            <span class="badge bg-warning me-2">Chờ duyệt: <span id="pendingReviewsCount">0</span></span>
-                            <span class="badge bg-success">Đã duyệt: <span id="approvedReviewsCount">0</span></span>
+                            <span class="hero-eyebrow"><i class="fas fa-star me-1"></i>Phản hồi thực tế</span>
+                            <h3>Quản lý đánh giá</h3>
+                            <p>Kiểm duyệt đánh giá từ các khách hàng đã mua và hoàn thành đơn hàng</p>
+                        </div>
+                        <div>
+                            <span class="badge bg-warning text-dark me-2">⏳ Chờ duyệt: <span id="pendingReviewsCount">0</span></span>
+                            <span class="badge bg-success">✓ Đã duyệt: <span id="approvedReviewsCount">0</span></span>
                         </div>
                     </div>
                     
@@ -411,8 +450,12 @@
                 
                 <!-- Banners Section -->
                 <div id="section-banners" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Quản lý Banner quảng cáo</h3>
+                    <div class="section-hero-banner banner-banners">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-images me-1"></i>Truyền thông & Sự kiện</span>
+                            <h3>Quản lý Banner quảng cáo</h3>
+                            <p>Quản lý hình ảnh chiến dịch quảng cáo và trình chiếu trên trang chủ</p>
+                        </div>
                         <button class="btn btn-primary" onclick="showAddBannerModal()">
                             <i class="fas fa-plus"></i> Thêm Banner
                         </button>
@@ -427,8 +470,12 @@
                 
                 <!-- Categories Section -->
                 <div id="section-categories" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Quản lý danh mục sản phẩm</h3>
+                    <div class="section-hero-banner banner-categories">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-folder-open me-1"></i>Cấu trúc sản phẩm</span>
+                            <h3>Quản lý danh mục sản phẩm</h3>
+                            <p>Phân nhóm danh mục điện thoại, phụ kiện và đường dẫn (Slug) trên hệ thống</p>
+                        </div>
                         <button class="btn btn-primary" onclick="showAddCategoryModal()">
                             <i class="fas fa-plus"></i> Thêm danh mục
                         </button>
@@ -461,8 +508,12 @@
                 
                 <!-- Brands Section -->
                 <div id="section-brands" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Quản lý thương hiệu</h3>
+                    <div class="section-hero-banner banner-brands">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-tags me-1"></i>Đối tác chính hãng</span>
+                            <h3>Quản lý thương hiệu</h3>
+                            <p>Quản lý các hãng điện thoại và phụ kiện phân phối chính thức tại cửa hàng</p>
+                        </div>
                         <button class="btn btn-primary" onclick="showAddBrandModal()">
                             <i class="fas fa-plus"></i> Thêm thương hiệu
                         </button>
@@ -494,8 +545,12 @@
                 
                 <!-- Payment Methods Section -->
                 <div id="section-payments" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Quản lý phương thức thanh toán</h3>
+                    <div class="section-hero-banner banner-payments">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-credit-card me-1"></i>Cổng giao dịch</span>
+                            <h3>Quản lý phương thức thanh toán</h3>
+                            <p>Thiết lập các hình thức thanh toán COD, Chuyển khoản ngân hàng và Ví điện tử</p>
+                        </div>
                         <button class="btn btn-primary" onclick="showAddPaymentModal()">
                             <i class="fas fa-plus"></i> Thêm phương thức
                         </button>
@@ -527,8 +582,12 @@
                 
                 <!-- Vouchers Section -->
                 <div id="section-vouchers" class="content-section" style="display: none;">
-                    <div class="d-flex justify-content-between align-items-center mb-4">
-                        <h3>Quản lý mã giảm giá</h3>
+                    <div class="section-hero-banner banner-vouchers">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-ticket-alt me-1"></i>Chương trình ưu đãi</span>
+                            <h3>Quản lý mã giảm giá</h3>
+                            <p>Tạo và quản lý mã giảm giá khuyến mãi, giá trị đơn tối thiểu và thời hạn áp dụng</p>
+                        </div>
                         <button class="btn btn-primary" onclick="showAddVoucherModal()">
                             <i class="fas fa-plus"></i> Thêm mã giảm giá
                         </button>
@@ -562,7 +621,13 @@
                 
                 <!-- Settings Section -->
                 <div id="section-settings" class="content-section" style="display: none;">
-                    <h3 class="mb-4">Cài đặt hệ thống</h3>
+                    <div class="section-hero-banner banner-settings">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-cogs me-1"></i>Quản trị hệ thống</span>
+                            <h3>Cài đặt hệ thống</h3>
+                            <p>Cấu hình thông tin cửa hàng, phí vận chuyển, mạng xã hội và bảo mật tài khoản Admin</p>
+                        </div>
+                    </div>
                     
                     <div class="table-section">
                         <h5 class="mb-3">Thông tin website</h5>

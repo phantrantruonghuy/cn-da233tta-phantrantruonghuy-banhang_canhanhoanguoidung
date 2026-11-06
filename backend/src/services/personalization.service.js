@@ -486,7 +486,7 @@ class PersonalizationService {
 
     async updatePreference(userId, data) {
         const payload = { ...data };
-        if (payload.surveyData !== undefined) {
+        if (payload.surveyData !== undefined && payload.onboardingCompleted === undefined) {
             payload.onboardingCompleted = true;
         }
         const pref = await personalizationRepo.updatePreference(userId, payload);
@@ -497,7 +497,88 @@ class PersonalizationService {
     }
 
     /**
-     * Kiểm tra trạng thái Cold-Start của người dùng để quyết định hiển thị Popup Khảo sát
+     * Tính tiến độ hoàn thành 5 câu hỏi khảo sát (X/5) và xác định câu hỏi mở lại (resumeStep):
+     * - Câu 1: Thương hiệu yêu thích (favoriteBrands)
+     * - Câu 2: Khoảng ngân sách dự kiến (minBudget / maxBudget / budgetSelected)
+     * - Câu 3: Nhu cầu sử dụng thực tế (usageNeeds)
+     * - Câu 4: Dung lượng RAM & Bộ nhớ (ramStorageLevel)
+     * - Câu 5: Kiểu dáng màn hình & Ưu đãi (screenPreference)
+     */
+    calculateSurveyProgress(pref) {
+        if (!pref) {
+            return {
+                completedCount: 0,
+                totalSteps: 5,
+                resumeStep: 1,
+                isFullCompleted: false,
+                stepStatus: { 1: false, 2: false, 3: false, 4: false, 5: false }
+            };
+        }
+
+        let favBrands = pref.favoriteBrands || [];
+        if (typeof favBrands === 'string') {
+            try { favBrands = JSON.parse(favBrands); } catch (e) { favBrands = []; }
+        }
+        let surveyData = pref.surveyData || {};
+        if (typeof surveyData === 'string') {
+            try { surveyData = JSON.parse(surveyData); } catch (e) { surveyData = {}; }
+        }
+        surveyData = surveyData || {};
+
+        const step1Done = Array.isArray(favBrands) && favBrands.length > 0;
+        const step3Done = Array.isArray(surveyData.usageNeeds) && surveyData.usageNeeds.length > 0;
+        const step4Done = Boolean(surveyData.ramStorageLevel && String(surveyData.ramStorageLevel).trim());
+        const step5Done = Boolean(surveyData.screenPreference && String(surveyData.screenPreference).trim());
+        const step2Done = Boolean(
+            surveyData.budgetSelected === true ||
+            Number(pref.maxBudget || 0) > 0 ||
+            Number(pref.minBudget || 0) > 0 ||
+            (step1Done && step3Done && step4Done && step5Done && surveyData.completedAt)
+        );
+
+        const stepStatus = {
+            1: step1Done,
+            2: step2Done,
+            3: step3Done,
+            4: step4Done,
+            5: step5Done
+        };
+
+        const completedCount = [step1Done, step2Done, step3Done, step4Done, step5Done].filter(Boolean).length;
+        const isFullCompleted = completedCount === 5;
+
+        let firstIncompleteStep = 5;
+        for (let s = 1; s <= 5; s++) {
+            if (!stepStatus[s]) {
+                firstIncompleteStep = s;
+                break;
+            }
+        }
+
+        let resumeStep = firstIncompleteStep;
+        const savedLastStep = Number(surveyData.lastStep || 0);
+        if (!isFullCompleted) {
+            if (savedLastStep >= 1 && savedLastStep <= 5) {
+                resumeStep = savedLastStep;
+            } else if (completedCount >= 1 && completedCount < 5) {
+                resumeStep = completedCount;
+            } else {
+                resumeStep = firstIncompleteStep;
+            }
+        }
+
+        return {
+            completedCount,
+            totalSteps: 5,
+            resumeStep,
+            firstIncompleteStep,
+            isFullCompleted,
+            stepStatus
+        };
+    }
+
+    /**
+     * Kiểm tra trạng thái Cold-Start & tiến độ 5 câu khảo sát (X/5) của người dùng
      */
     async getOnboardingStatus(userId) {
         const [user, pref, interactedIds] = await Promise.all([
@@ -506,56 +587,106 @@ class PersonalizationService {
             personalizationRepo.getUserInteractedProductIds(userId)
         ]);
 
-        const isSurveyCompleted = Boolean(user && user.isSurveyCompleted);
-        const hasSurvey = isSurveyCompleted || !!pref.onboardingCompleted || (pref.surveyData && Object.keys(pref.surveyData).length > 0);
-        const hasHistory = interactedIds.length > 0;
+        const progress = this.calculateSurveyProgress(pref);
+        const isSurveyCompleted = progress.isFullCompleted;
+
+        // Đồng bộ lại cờ isSurveyCompleted trong bảng users nếu chưa đủ 5/5 câu
+        if (user && Boolean(user.isSurveyCompleted) !== isSurveyCompleted) {
+            try {
+                await userRepo.update(userId, { isSurveyCompleted });
+            } catch (e) {
+                // ignore
+            }
+        }
 
         return {
             isSurveyCompleted,
             isColdStart: !isSurveyCompleted,
-            onboardingCompleted: hasSurvey,
+            onboardingCompleted: isSurveyCompleted,
+            completedCount: progress.completedCount,
+            totalSteps: progress.totalSteps,
+            resumeStep: progress.resumeStep,
+            firstIncompleteStep: progress.firstIncompleteStep,
+            stepStatus: progress.stepStatus,
             interactionCount: interactedIds.length,
             preference: pref
         };
     }
 
     /**
-     * Xử lý kết quả 6 câu hỏi khảo sát (hỗ trợ cả User đã đăng nhập và Khách vãng lai)
-     * Lưu vào user_preferences và tự động cập nhật isSurveyCompleted = true trong bảng users
+     * Xử lý kết quả 5 câu hỏi khảo sát (hỗ trợ lưu tạm từng bước X/5 hoặc hoàn tất 5/5)
+     * Chỉ khi trả lời đủ 5/5 câu thì mới gán isSurveyCompleted = true
      */
     async submitSurveyAndRecommend(userId, surveyPayload = {}, limit = 8) {
-        // [ADDED] Nếu người dùng bấm Bỏ qua (Skip), cập nhật isSurveyCompleted = true để khóa form lần sau
-        if (surveyPayload.skip === true) {
-            if (userId) {
-                await Promise.all([
-                    this.updatePreference(userId, { onboardingCompleted: true }),
-                    userRepo.update(userId, { isSurveyCompleted: true })
-                ]);
-            }
-            const popularProducts = await this.recommendByPopularity(limit);
-            return {
-                products: popularProducts,
-                accessories: [],
-                isSurveyCompleted: true
-            };
-        }
+        const currentPref = userId ? await this.getPreference(userId) : null;
+        const prevSurveyData = (currentPref && currentPref.surveyData) || {};
 
-        const favoriteBrands = Array.isArray(surveyPayload.favoriteBrands) ? surveyPayload.favoriteBrands : [];
-        const minBudget = Number(surveyPayload.minBudget || 0);
-        const maxBudget = Number(surveyPayload.maxBudget || 0);
-        const usageNeeds = Array.isArray(surveyPayload.usageNeeds) ? surveyPayload.usageNeeds : [];
-        const ramStorageLevel = surveyPayload.ramStorageLevel || '';
-        const screenPreference = surveyPayload.screenPreference || '';
-        const accessoryTypes = Array.isArray(surveyPayload.accessoryTypes) ? surveyPayload.accessoryTypes : [];
-        const prioritizeDiscount = !!surveyPayload.prioritizeDiscount;
+        const favoriteBrands = Array.isArray(surveyPayload.favoriteBrands)
+            ? surveyPayload.favoriteBrands
+            : (Array.isArray(currentPref?.favoriteBrands) ? currentPref.favoriteBrands : []);
+
+        const budgetSelected = surveyPayload.budgetSelected !== undefined
+            ? Boolean(surveyPayload.budgetSelected)
+            : Boolean(prevSurveyData.budgetSelected || Number(surveyPayload.maxBudget) > 0 || Number(surveyPayload.minBudget) > 0 || Number(currentPref?.maxBudget) > 0);
+
+        const minBudget = surveyPayload.minBudget !== undefined
+            ? Number(surveyPayload.minBudget || 0)
+            : Number(currentPref?.minBudget || 0);
+        const maxBudget = surveyPayload.maxBudget !== undefined
+            ? Number(surveyPayload.maxBudget || 0)
+            : Number(currentPref?.maxBudget || 0);
+
+        const usageNeeds = Array.isArray(surveyPayload.usageNeeds)
+            ? surveyPayload.usageNeeds
+            : (Array.isArray(prevSurveyData.usageNeeds) ? prevSurveyData.usageNeeds : []);
+
+        const ramStorageLevel = surveyPayload.ramStorageLevel !== undefined
+            ? (surveyPayload.ramStorageLevel || '')
+            : (prevSurveyData.ramStorageLevel || '');
+
+        const screenPreference = surveyPayload.screenPreference !== undefined
+            ? (surveyPayload.screenPreference || '')
+            : (prevSurveyData.screenPreference || '');
+
+        const accessoryTypes = Array.isArray(surveyPayload.accessoryTypes)
+            ? surveyPayload.accessoryTypes
+            : (Array.isArray(prevSurveyData.accessoryTypes) ? prevSurveyData.accessoryTypes : []);
+
+        const prioritizeDiscount = surveyPayload.prioritizeDiscount !== undefined
+            ? Boolean(surveyPayload.prioritizeDiscount)
+            : Boolean(prevSurveyData.prioritizeDiscount);
+
+        const lastStep = Number(surveyPayload.lastStep || prevSurveyData.lastStep || 1);
+
+        const tempPrefForCalc = {
+            favoriteBrands,
+            minBudget,
+            maxBudget,
+            surveyData: {
+                budgetSelected,
+                usageNeeds,
+                ramStorageLevel,
+                screenPreference,
+                accessoryTypes,
+                prioritizeDiscount,
+                lastStep
+            }
+        };
+
+        const progress = this.calculateSurveyProgress(tempPrefForCalc);
+        const isFullCompleted = progress.isFullCompleted;
 
         const surveyData = {
+            budgetSelected,
             usageNeeds,
             ramStorageLevel,
             screenPreference,
             accessoryTypes,
             prioritizeDiscount,
-            completedAt: new Date().toISOString()
+            lastStep: isFullCompleted ? 5 : lastStep,
+            completedCount: progress.completedCount,
+            totalSteps: 5,
+            completedAt: isFullCompleted ? new Date().toISOString() : (prevSurveyData.completedAt || null)
         };
 
         let savedPreference = null;
@@ -565,10 +696,22 @@ class PersonalizationService {
                 minBudget,
                 maxBudget,
                 surveyData,
-                onboardingCompleted: true
+                onboardingCompleted: isFullCompleted
             });
-            // [ADDED] Tự động cập nhật isSurveyCompleted = true cho userId tương ứng trong bảng users
-            await userRepo.update(userId, { isSurveyCompleted: true });
+            await userRepo.update(userId, { isSurveyCompleted: isFullCompleted });
+        }
+
+        // Nếu người dùng bấm Bỏ qua và chưa chọn tiêu chí nào -> trả về gợi ý phổ biến nhưng giữ isSurveyCompleted = false
+        if (surveyPayload.skip === true && progress.completedCount === 0) {
+            const popularProducts = await this.recommendByPopularity(limit);
+            return {
+                products: popularProducts,
+                accessories: [],
+                isSurveyCompleted: false,
+                completedCount: 0,
+                totalSteps: 5,
+                resumeStep: progress.resumeStep
+            };
         }
 
         const criteria = {
@@ -596,13 +739,16 @@ class PersonalizationService {
         return {
             products: scoredProducts,
             accessories: recommendedAccessories,
-            isSurveyCompleted: true,
+            isSurveyCompleted: isFullCompleted,
+            completedCount: progress.completedCount,
+            totalSteps: 5,
+            resumeStep: progress.resumeStep,
             preference: savedPreference || {
                 favoriteBrands,
                 minBudget,
                 maxBudget,
                 surveyData,
-                onboardingCompleted: true
+                onboardingCompleted: isFullCompleted
             }
         };
     }

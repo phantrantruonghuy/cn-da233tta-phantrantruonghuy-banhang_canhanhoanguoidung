@@ -53,11 +53,29 @@ const User = sequelize.define('User', {
         allowNull: false,
         defaultValue: false,
         field: 'is_survey_completed'
+    },
+    // [ADDED] Đếm số lần đăng nhập: lần 1 (<= 1) là Tài khoản mới, từ lần 2 trở đi (>= 2) là Tài khoản cũ
+    loginCount: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: false,
+        defaultValue: 0,
+        field: 'login_count'
     }
 }, {
     tableName: 'users',
     timestamps: true,
     underscored: true
+});
+
+User.afterSync(async () => {
+    try {
+        const tableInfo = await sequelize.getQueryInterface().describeTable('users');
+        if (!tableInfo.login_count) {
+            await sequelize.query('ALTER TABLE `users` ADD COLUMN `login_count` INT UNSIGNED NOT NULL DEFAULT 0');
+        }
+    } catch (e) {
+        // Bỏ qua nếu cột đã tồn tại hoặc bảng đang khởi tạo
+    }
 });
 
 module.exports = User;

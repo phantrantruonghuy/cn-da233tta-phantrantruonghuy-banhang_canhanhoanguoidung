@@ -976,6 +976,39 @@ async function saveOrder() {
 
 // ==================== 7. CUSTOMER & PERSONALIZATION ACTIVITY MANAGEMENT ====================
 
+let currentCustomerFilterType = 'all';
+
+function toggleCustomerExtraList(elementId, btnEl, extraCount) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const isHidden = el.style.display === 'none';
+    el.style.display = isHidden ? 'block' : 'none';
+    if (btnEl) {
+        btnEl.innerHTML = isHidden ? 'Thu gọn &#9652;' : `Xem thêm (${extraCount}) &#9662;`;
+    }
+}
+
+function filterCustomerAccountType(type) {
+    currentCustomerFilterType = type || 'all';
+    const allBtn = document.getElementById('filterCustomerAllBtn');
+    const newBtn = document.getElementById('filterCustomerNewBtn');
+    const oldBtn = document.getElementById('filterCustomerOldBtn');
+
+    if (allBtn) allBtn.className = type === 'all' ? 'btn btn-warning fw-semibold' : 'btn btn-outline-secondary fw-semibold';
+    if (newBtn) newBtn.className = type === 'new' ? 'btn btn-success fw-semibold' : 'btn btn-outline-success fw-semibold';
+    if (oldBtn) oldBtn.className = type === 'old' ? 'btn btn-primary fw-semibold' : 'btn btn-outline-primary fw-semibold';
+
+    const rows = document.querySelectorAll('#customersTable tr.customer-behavior-row');
+    rows.forEach(row => {
+        const rowType = row.getAttribute('data-account-type');
+        if (type === 'all' || rowType === type) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
 async function loadCustomersTable() {
     const tbody = document.getElementById('customersTable');
     if (!tbody) return;
@@ -991,39 +1024,168 @@ async function loadCustomersTable() {
             return;
         }
 
-        tbody.innerHTML = customers.map((c, i) => {
-            const favBrandsBadge = Array.isArray(c.favoriteBrands) && c.favoriteBrands.length > 0
-                ? `<div class="mt-1"><span class="badge bg-info text-dark">Thích: ${c.favoriteBrands.join(', ')}</span></div>`
-                : '';
+        const usageShortMap = {
+            gaming: '🎮 Chiến Game',
+            camera: '📸 Chụp ảnh / Vlog',
+            battery: '🔋 Pin trâu',
+            daily: '💼 Công việc & Học tập'
+        };
+
+        let newAccountCount = 0;
+        let oldAccountCount = 0;
+
+        tbody.innerHTML = customers.map((c) => {
+            const cid = c.id || c._id;
+            const loginCount = Number(c.loginCount || 0);
+            const isOldAccount = c.accountType === 'old' || loginCount >= 2;
+            const accountType = isOldAccount ? 'old' : 'new';
+
+            if (isOldAccount) oldAccountCount++;
+            else newAccountCount++;
+
+            // 1. Nhãn Tài khoản mới (Lần 1) vs Tài khoản cũ (Lần 2+)
+            const accountBadgeHtml = isOldAccount
+                ? `<div class="mt-1"><span class="badge rounded-pill" style="background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;font-weight:600;">👤 Tài khoản cũ (Lần ${loginCount})</span></div>`
+                : `<div class="mt-1"><span class="badge rounded-pill" style="background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-weight:600;">🆕 Tài khoản mới (${loginCount === 1 ? 'Lần 1' : 'Lần đầu'})</span></div>`;
+
+            // 2. Cột Sở thích khai báo (Explicit) & Tiến độ 5 câu khảo sát (X/5)
+            const favBrands = Array.isArray(c.favoriteBrands) ? c.favoriteBrands : [];
+            const usageNeeds = Array.isArray(c.surveyData?.usageNeeds) ? c.surveyData.usageNeeds : [];
+            const prog = c.surveyProgress || {};
+            const completedSteps = Number(prog.completedCount || 0);
+            const resumeStep = Number(prog.resumeStep || 1);
+
+            let surveyBadgeHtml = '';
+            if (completedSteps >= 5) {
+                surveyBadgeHtml = `<div class="mb-1"><span class="badge rounded-pill" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;font-weight:700;">✓ Khảo sát: 5/5 (Đủ)</span></div>`;
+            } else if (completedSteps > 0) {
+                surveyBadgeHtml = `<div class="mb-1"><span class="badge rounded-pill" style="background:#fef3c7;color:#b45309;border:1px solid #fde68a;font-weight:700;">⏳ Khảo sát: ${completedSteps}/5 (Chưa đủ • Tiếp Câu ${resumeStep})</span></div>`;
+            } else {
+                surveyBadgeHtml = `<div class="mb-1"><span class="badge rounded-pill" style="background:#f1f5f9;color:#64748b;border:1px solid #e2e8f0;font-weight:600;">⚪ Khảo sát: 0/5 (Chưa làm • Mở Câu 1)</span></div>`;
+            }
+
+            let declaredHtml = `${surveyBadgeHtml}<span class="text-muted fst-italic">Chưa khai báo</span>`;
+            if (favBrands.length > 0 || usageNeeds.length > 0) {
+                const brandLine = favBrands.length > 0
+                    ? `<div><span class="text-success fw-bold">&bull; 📱</span> <span class="fw-semibold text-dark">${favBrands.join(', ')}</span></div>`
+                    : '';
+                const needLine = usageNeeds.length > 0
+                    ? `<div class="text-muted small mt-1">${usageNeeds.map(u => usageShortMap[u] || u).join(', ')}</div>`
+                    : '';
+                declaredHtml = `${surveyBadgeHtml}${brandLine}${needLine}`;
+            }
+
+            // 3. Cột Sở thích từ click (Implicit)
+            const implicitBrands = Array.isArray(c.implicitBrands) ? c.implicitBrands : [];
+            let implicitHtml = '<span class="text-muted fst-italic">Chưa tương tác SP nào</span>';
+            if (implicitBrands.length > 0) {
+                const topBrand = implicitBrands[0];
+                const extraBrands = implicitBrands.slice(1);
+                const extraHtml = extraBrands.length > 0
+                    ? `
+                        <div class="mt-1">
+                            <a href="javascript:void(0)" onclick="toggleCustomerExtraList('implicit-extra-${cid}', this, ${extraBrands.length})" class="small text-primary text-decoration-none fw-semibold">
+                                Xem thêm (${extraBrands.length}) &#9662;
+                            </a>
+                            <div id="implicit-extra-${cid}" style="display:none;border-left:2px solid #fcd34d;padding-left:8px;" class="mt-1 small text-secondary">
+                                ${extraBrands.map(b => `<div class="mt-1">&bull; 📱 ${b.brand} <span class="fw-semibold" style="color:#d97706;">(${b.count} tương tác)</span></div>`).join('')}
+                            </div>
+                        </div>
+                    `
+                    : '';
+                implicitHtml = `
+                    <div>
+                        <span style="color:#d97706;">&#9656;</span>
+                        <span class="fw-semibold text-dark">📱 ${topBrand.brand}</span>
+                        <span class="fw-bold" style="color:#d97706;">(${topBrand.count} tương tác)</span>
+                    </div>
+                    ${extraHtml}
+                `;
+            }
+
+            // 4. Cột Sản phẩm quan tâm nhất
+            let topProductHtml = '<span class="text-muted fst-italic">Chưa xem sản phẩm nào</span>';
+            if (c.topProduct && c.topProduct.name) {
+                topProductHtml = `
+                    <div class="fw-bold text-dark">📱 ${c.topProduct.name}</div>
+                    <div class="small fw-semibold mt-1" style="color:#d97706;">&#9656; ${c.topProduct.count} tương tác</div>
+                    <a href="javascript:void(0)" onclick="viewCustomerActivity('${cid}')" class="small fw-semibold text-primary text-decoration-none d-inline-block mt-1">
+                        <i class="fas fa-list-ul me-1"></i>Xem lịch sử
+                    </a>
+                `;
+            }
+
+            // 5. Cột AI học từ đánh giá & hành vi
+            const aiBrands = Array.isArray(c.aiLearnedBrands) ? c.aiLearnedBrands : [];
+            let aiLearnedHtml = '<span class="text-muted fst-italic">Chưa đủ dữ liệu</span>';
+            if (aiBrands.length > 0) {
+                const topAi = aiBrands[0];
+                const extraAi = aiBrands.slice(1);
+                const sign = topAi.score > 0 ? `+${topAi.score}` : `${topAi.score}`;
+                const color = topAi.score >= 0 ? '#15803d' : '#dc2626';
+                const icon = topAi.score >= 0 ? '👍' : '👎';
+                const extraAiHtml = extraAi.length > 0
+                    ? `
+                        <div class="mt-1">
+                            <a href="javascript:void(0)" onclick="toggleCustomerExtraList('ai-extra-${cid}', this, ${extraAi.length})" class="small text-primary text-decoration-none fw-semibold">
+                                Xem thêm (${extraAi.length}) &#9662;
+                            </a>
+                            <div id="ai-extra-${cid}" style="display:none;border-left:2px solid #86efac;padding-left:8px;" class="mt-1 small">
+                                ${extraAi.map(item => `<div class="mt-1 fw-semibold" style="color:${item.score >= 0 ? '#15803d' : '#dc2626'};">${item.score >= 0 ? '👍' : '👎'} ${item.brand} (${item.score > 0 ? '+' + item.score : item.score})</div>`).join('')}
+                            </div>
+                        </div>
+                    `
+                    : '';
+                aiLearnedHtml = `
+                    <div class="fw-bold" style="color:${color};">
+                        ${icon} ${topAi.brand} <span>(${sign})</span>
+                    </div>
+                    ${extraAiHtml}
+                `;
+            }
+
             return `
-                <tr>
-                    <td>${i + 1}</td>
+                <tr class="customer-behavior-row" data-account-type="${accountType}">
                     <td>
-                        <div class="fw-bold">${c.name || 'Khách hàng'}</div>
-                        ${favBrandsBadge}
-                    </td>
-                    <td>${c.email || '-'}</td>
-                    <td>${c.phone || '-'}</td>
-                    <td>${c.address || '-'}</td>
-                    <td>
-                        <span class="badge bg-primary me-1" title="Số đơn hàng">${c.ordersCount || 0} đơn</span>
-                        <span class="badge bg-danger me-1" title="Sản phẩm yêu thích">❤️ ${c.wishlistCount || 0}</span>
-                        <span class="badge bg-secondary" title="Sản phẩm đã xem">👁️ ${c.viewedProductsCount || 0}</span>
+                        <div class="fw-bold text-dark" style="font-size:0.95rem;">${c.name || 'Khách hàng'}</div>
+                        <div class="text-muted small">ID: ${cid}</div>
+                        ${accountBadgeHtml}
                     </td>
                     <td>
-                        <button class="btn btn-sm btn-primary me-1" onclick="viewCustomerActivity('${c.id || c._id}')" title="Xem khảo sát, lịch sử xem & yêu thích">
-                            <i class="fas fa-chart-pie"></i> Hành vi
+                        <div class="fw-semibold text-dark">${c.phone || '-'}</div>
+                        <div class="text-muted small">${c.email || ''}</div>
+                        ${c.address ? `<div class="text-muted small text-truncate" style="max-width:160px;" title="${c.address}">${c.address}</div>` : ''}
+                    </td>
+                    <td>${declaredHtml}</td>
+                    <td>${implicitHtml}</td>
+                    <td>${topProductHtml}</td>
+                    <td>${aiLearnedHtml}</td>
+                    <td class="text-end text-nowrap">
+                        <button class="btn btn-sm btn-outline-primary me-1" onclick="viewCustomerActivity('${cid}')" title="Xem chi tiết khảo sát & lịch sử hành vi">
+                            <i class="fas fa-chart-pie"></i>
                         </button>
-                        <button class="btn btn-sm btn-outline-info me-1" onclick="editCustomer('${c.id || c._id}')" title="Sửa thông tin">
+                        <button class="btn btn-sm btn-outline-info me-1" onclick="editCustomer('${cid}')" title="Sửa thông tin">
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCustomer('${c.id || c._id}')" title="Xóa">
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteCustomer('${cid}')" title="Xóa">
                             <i class="fas fa-trash"></i>
                         </button>
                     </td>
                 </tr>
             `;
         }).join('');
+
+        // Cập nhật số lượng trên 3 nút lọc
+        const allBtn = document.getElementById('filterCustomerAllBtn');
+        const newBtn = document.getElementById('filterCustomerNewBtn');
+        const oldBtn = document.getElementById('filterCustomerOldBtn');
+        if (allBtn) allBtn.textContent = `Tất cả (${customers.length})`;
+        if (newBtn) newBtn.textContent = `🆕 Tài khoản mới (${newAccountCount})`;
+        if (oldBtn) oldBtn.textContent = `👤 Tài khoản cũ (${oldAccountCount})`;
+
+        if (currentCustomerFilterType !== 'all') {
+            filterCustomerAccountType(currentCustomerFilterType);
+        }
     } catch (e) {
         tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có danh sách khách hàng.</td></tr>';
     }
@@ -1152,13 +1314,21 @@ async function viewCustomerActivity(customerId) {
 
         const budgetText = (Number(pref.minBudget) > 0 || Number(pref.maxBudget) > 0)
             ? `${formatPrice(pref.minBudget || 0)} - ${Number(pref.maxBudget) >= 90000000 ? 'Trên 25.000.000 ₫' : formatPrice(pref.maxBudget)}`
-            : 'Chưa giới hạn ngân sách';
+            : (survey.budgetSelected ? 'Linh hoạt mọi mức giá' : 'Chưa chọn ngân sách');
+
+        const prog = data.surveyProgress || {};
+        const doneCount = Number(prog.completedCount || 0);
+        const nextStep = Number(prog.resumeStep || 1);
+        const modalSurveyBadge = doneCount >= 5
+            ? `<span class="badge bg-success ms-2">✓ Đã hoàn thành: 5/5 câu (Đủ)</span>`
+            : `<span class="badge bg-warning text-dark ms-2">⏳ Tiến độ: ${doneCount}/5 câu (Chưa đủ • Lần đăng nhập tới mở Câu ${nextStep})</span>`;
 
         bodyEl.innerHTML = `
             <!-- 1. KẾT QUẢ KHẢO SÁT SỞ THÍCH (user_preferences) -->
             <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-light fw-bold">
-                    <i class="fas fa-poll-h text-primary me-2"></i>1. Kết quả Form Khảo sát Sở thích (Bảng <code>user_preferences</code>)
+                <div class="card-header bg-light fw-bold d-flex align-items-center justify-content-between flex-wrap">
+                    <span><i class="fas fa-poll-h text-primary me-2"></i>1. Kết quả Form Khảo sát Sở thích (Bảng <code>user_preferences</code>)</span>
+                    ${modalSurveyBadge}
                 </div>
                 <div class="card-body">
                     <div class="row g-3">

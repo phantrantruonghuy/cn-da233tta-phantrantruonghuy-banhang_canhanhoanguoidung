@@ -198,23 +198,29 @@ function saveLocalSurveyData(data) {
 }
 
 /**
- * [MỚI THÊM] Đồng bộ trạng thái isSurveyCompleted = true vào localStorage / sessionStorage
- * để khóa Form Khảo Sát không tự bật lại khi F5 trang hoặc chuyển trang
+ * Đồng bộ trạng thái khảo sát (isSurveyCompleted, surveyCompletedCount, surveyResumeStep)
+ * vào localStorage / sessionStorage
  */
-function markUserSurveyCompletedInStorage() {
+function setUserSurveyStatusInStorage(isCompleted, completedCount = 0, resumeStep = 1) {
     try {
         const userKey = (typeof API_CONFIG !== 'undefined' && API_CONFIG.USER_KEY) ? API_CONFIG.USER_KEY : 'auth_user';
         [localStorage, sessionStorage].forEach(storage => {
             const raw = storage.getItem(userKey);
             if (raw) {
                 const userObj = JSON.parse(raw);
-                userObj.isSurveyCompleted = true;
+                userObj.isSurveyCompleted = Boolean(isCompleted);
+                userObj.surveyCompletedCount = Number(completedCount || 0);
+                userObj.surveyResumeStep = Number(resumeStep || 1);
                 storage.setItem(userKey, JSON.stringify(userObj));
             }
         });
     } catch (e) {
         // ignore
     }
+}
+
+function markUserSurveyCompletedInStorage() {
+    setUserSurveyStatusInStorage(true, 5, 5);
 }
 
 /**
@@ -407,11 +413,12 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
     }
 }
 
-// ==================== ĐIỀU KHIỂN MODAL KHẢO SÁT 6 CÂU HỎI (3 BƯỚC) ====================
+// ==================== ĐIỀU KHIỂN MODAL KHẢO SÁT 5 CÂU HỎI (THEO DÕI TIẾN ĐỘ X/5 & TỰ ĐỘNG TIẾP TỤC) ====================
 
 function toggleSurveyMultiChip(el) {
     if (!el) return;
     el.classList.toggle('active');
+    updateSurveyModalStepUI();
 }
 
 function selectSurveySingleOption(groupSelector, el) {
@@ -419,112 +426,14 @@ function selectSurveySingleOption(groupSelector, el) {
     if (!group || !el) return;
     group.querySelectorAll('.survey-option-box').forEach(item => item.classList.remove('active'));
     el.classList.add('active');
-}
-
-function updateSurveyModalStepUI() {
-    const stepSubtitles = {
-        1: 'Bước 1/5 • Chọn thương hiệu yêu thích',
-        2: 'Bước 2/5 • Khoảng ngân sách dự kiến',
-        3: 'Bước 3/5 • Nhu cầu sử dụng thực tế',
-        4: 'Bước 4/5 • Dung lượng RAM & Bộ nhớ',
-        5: 'Bước 5/5 • Kiểu dáng màn hình & Ưu đãi'
-    };
-
-    for (let i = 1; i <= 5; i++) {
-        const pane = document.getElementById(`surveyStep${i}`);
-        if (pane) {
-            pane.classList.toggle('d-none', i !== currentSurveyStep);
-        }
-    }
-
-    const badgeEl = document.getElementById('surveyStepBadge');
-    if (badgeEl) {
-        badgeEl.textContent = `Câu ${currentSurveyStep} / 5`;
-    }
-
-    const subtitleEl = document.getElementById('surveyStepSubtitle');
-    if (subtitleEl && stepSubtitles[currentSurveyStep]) {
-        subtitleEl.textContent = stepSubtitles[currentSurveyStep];
-    }
-
-    const progressEl = document.getElementById('surveyProgressBar');
-    if (progressEl) {
-        progressEl.style.width = `${currentSurveyStep * 20}%`;
-    }
-
-    const prevBtn = document.getElementById('btnSurveyPrev');
-    const nextBtn = document.getElementById('btnSurveyNext');
-    const submitBtn = document.getElementById('btnSurveySubmit');
-
-    if (prevBtn) prevBtn.classList.toggle('d-none', currentSurveyStep === 1);
-    if (nextBtn) nextBtn.classList.toggle('d-none', currentSurveyStep === 5);
-    if (submitBtn) submitBtn.classList.toggle('d-none', currentSurveyStep !== 5);
-}
-
-function changeSurveyStep(delta) {
-    const nextStep = currentSurveyStep + delta;
-    if (nextStep < 1 || nextStep > 5) return;
-    currentSurveyStep = nextStep;
     updateSurveyModalStepUI();
 }
 
-function openOnboardingSurveyModal(isManualOpen = false) {
-    // [MỚI SỬA] Chốt chặn bắt buộc: Tuyệt đối không mở Form Khảo Sát khi chưa đăng nhập
-    const isLoggedIn = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
-    if (!isLoggedIn) {
-        return;
-    }
-
-    const modalEl = document.getElementById('onboardingSurveyModal');
-    if (!modalEl || typeof bootstrap === 'undefined') return;
-
-    // Reset toàn bộ lựa chọn về trạng thái trống để người dùng tự click chọn
-    modalEl.querySelectorAll('.survey-chip-card.active, .survey-option-box.active').forEach(el => {
-        el.classList.remove('active');
-    });
-    const discountToggle = document.getElementById('surveyPrioritizeDiscount');
-    if (discountToggle) {
-        discountToggle.checked = false;
-    }
-
-    currentSurveyStep = 1;
-    updateSurveyModalStepUI();
-
-    if (!onboardingModalInstance) {
-        onboardingModalInstance = new bootstrap.Modal(modalEl, {
-            backdrop: isManualOpen ? true : 'static',
-            keyboard: true
-        });
-    }
-    onboardingModalInstance.show();
-}
-
 /**
- * Xử lý khi người dùng bấm "Bỏ qua lúc này" (Skip)
- * - Đóng form, cập nhật isSurveyCompleted = true trong localStorage/sessionStorage và Database
- * - Tự động Fallback về Bộ lọc 1: Độ phổ biến (Popularity-based)
+ * Thu thập trạng thái hiện tại của 5 câu hỏi khảo sát trên Modal
+ * và tính toán số câu đã trả lời (X/5) cùng câu hỏi đầu tiên còn thiếu
  */
-function skipOnboardingSurvey() {
-    sessionStorage.setItem(ONBOARDING_SKIPPED_KEY, 'true');
-    // [MỚI SỬA] Khóa trạng thái khảo sát trong Storage và đồng bộ lên Backend nếu đã đăng nhập
-    markUserSurveyCompletedInStorage();
-    if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
-        PersonalizationService.submitOnboardingSurvey({ skip: true }, 8).catch(() => {});
-    }
-    if (onboardingModalInstance) {
-        onboardingModalInstance.hide();
-    }
-    const popBtn = document.querySelector('#recommenderFilterTabs .recommender-tab[data-filter="popularity"]');
-    switchRecommenderFilter('popularity', popBtn);
-    if (typeof showNotification === 'function') {
-        showNotification('Đã chuyển sang gợi ý theo Xu hướng phổ biến. Bạn có thể mở lại Khảo sát bất cứ lúc nào!', 'info');
-    }
-}
-
-/**
- * Thu thập dữ liệu 6 câu hỏi từ Modal và gửi lên Backend lưu vào user_preferences + nhận gợi ý
- */
-async function submitOnboardingSurveyForm() {
+function collectCurrentSurveyFormState() {
     // Câu 1: Thương hiệu yêu thích
     const favoriteBrands = Array.from(document.querySelectorAll('#surveyBrandsGroup .survey-chip-card.active'))
         .map(el => el.getAttribute('data-value'))
@@ -532,6 +441,7 @@ async function submitOnboardingSurveyForm() {
 
     // Câu 2: Khoảng ngân sách
     const activeBudget = document.querySelector('#surveyBudgetGroup .survey-option-box.active');
+    const budgetSelected = Boolean(activeBudget);
     const minBudget = activeBudget ? Number(activeBudget.getAttribute('data-min') || 0) : 0;
     const maxBudget = activeBudget ? Number(activeBudget.getAttribute('data-max') || 0) : 0;
 
@@ -554,16 +464,260 @@ async function submitOnboardingSurveyForm() {
         .filter(Boolean);
     const prioritizeDiscount = Boolean(document.getElementById('surveyPrioritizeDiscount')?.checked);
 
-    const surveyPayload = {
-        favoriteBrands,
-        minBudget,
-        maxBudget,
-        usageNeeds,
-        ramStorageLevel,
-        screenPreference,
-        accessoryTypes,
-        prioritizeDiscount
+    const stepStatus = {
+        1: favoriteBrands.length > 0,
+        2: budgetSelected,
+        3: usageNeeds.length > 0,
+        4: Boolean(ramStorageLevel),
+        5: Boolean(screenPreference)
     };
+    const completedCount = Object.values(stepStatus).filter(Boolean).length;
+
+    let firstIncompleteStep = 1;
+    for (let s = 1; s <= 5; s++) {
+        if (!stepStatus[s]) {
+            firstIncompleteStep = s;
+            break;
+        }
+    }
+
+    return {
+        payload: {
+            favoriteBrands,
+            minBudget,
+            maxBudget,
+            budgetSelected,
+            usageNeeds,
+            ramStorageLevel,
+            screenPreference,
+            accessoryTypes,
+            prioritizeDiscount,
+            lastStep: currentSurveyStep
+        },
+        stepStatus,
+        completedCount,
+        firstIncompleteStep
+    };
+}
+
+/**
+ * Khôi phục các câu trả lời đã lưu trước đó lên giao diện Modal Khảo sát
+ */
+function restoreSurveySelectionsToModal(survey) {
+    const modalEl = document.getElementById('onboardingSurveyModal');
+    if (!modalEl) return;
+
+    modalEl.querySelectorAll('.survey-chip-card.active, .survey-option-box.active').forEach(el => {
+        el.classList.remove('active');
+    });
+    const discountToggle = document.getElementById('surveyPrioritizeDiscount');
+    if (discountToggle) {
+        discountToggle.checked = false;
+    }
+
+    if (!survey || typeof survey !== 'object') return;
+
+    // Câu 1: Thương hiệu
+    if (Array.isArray(survey.favoriteBrands)) {
+        survey.favoriteBrands.forEach(brand => {
+            const chip = modalEl.querySelector(`#surveyBrandsGroup .survey-chip-card[data-value="${brand}"]`);
+            if (chip) chip.classList.add('active');
+        });
+    }
+
+    // Câu 2: Ngân sách
+    const hasBudget = Boolean(survey.budgetSelected) || Number(survey.minBudget || 0) > 0 || Number(survey.maxBudget || 0) > 0;
+    if (hasBudget) {
+        const minB = Number(survey.minBudget || 0);
+        const maxB = Number(survey.maxBudget || 0);
+        const budgetBox = modalEl.querySelector(`#surveyBudgetGroup .survey-option-box[data-min="${minB}"][data-max="${maxB}"]`);
+        if (budgetBox) budgetBox.classList.add('active');
+    }
+
+    // Câu 3: Nhu cầu sử dụng
+    if (Array.isArray(survey.usageNeeds)) {
+        survey.usageNeeds.forEach(need => {
+            const box = modalEl.querySelector(`#surveyUsageGroup .survey-option-box[data-value="${need}"]`);
+            if (box) box.classList.add('active');
+        });
+    }
+
+    // Câu 4: RAM & Bộ nhớ
+    if (survey.ramStorageLevel) {
+        const ramBox = modalEl.querySelector(`#surveyRamStorageGroup .survey-option-box[data-value="${survey.ramStorageLevel}"]`);
+        if (ramBox) ramBox.classList.add('active');
+    }
+
+    // Câu 5: Màn hình & Ưu đãi
+    if (survey.screenPreference) {
+        const screenBox = modalEl.querySelector(`#surveyScreenGroup .survey-option-box[data-value="${survey.screenPreference}"]`);
+        if (screenBox) screenBox.classList.add('active');
+    }
+    if (discountToggle && survey.prioritizeDiscount) {
+        discountToggle.checked = true;
+    }
+}
+
+function updateSurveyModalStepUI() {
+    const stepSubtitles = {
+        1: 'Bước 1/5 • Chọn thương hiệu yêu thích',
+        2: 'Bước 2/5 • Khoảng ngân sách dự kiến',
+        3: 'Bước 3/5 • Nhu cầu sử dụng thực tế',
+        4: 'Bước 4/5 • Dung lượng RAM & Bộ nhớ',
+        5: 'Bước 5/5 • Kiểu dáng màn hình & Ưu đãi'
+    };
+
+    for (let i = 1; i <= 5; i++) {
+        const pane = document.getElementById(`surveyStep${i}`);
+        if (pane) {
+            pane.classList.toggle('d-none', i !== currentSurveyStep);
+        }
+    }
+
+    const state = collectCurrentSurveyFormState();
+
+    const badgeEl = document.getElementById('surveyStepBadge');
+    if (badgeEl) {
+        badgeEl.textContent = `Câu ${currentSurveyStep} / 5 • Đã điền ${state.completedCount}/5`;
+    }
+
+    const subtitleEl = document.getElementById('surveyStepSubtitle');
+    if (subtitleEl && stepSubtitles[currentSurveyStep]) {
+        subtitleEl.textContent = `${stepSubtitles[currentSurveyStep]} (Hoàn thành: ${state.completedCount}/5 câu)`;
+    }
+
+    const progressEl = document.getElementById('surveyProgressBar');
+    if (progressEl) {
+        progressEl.style.width = `${currentSurveyStep * 20}%`;
+    }
+
+    const prevBtn = document.getElementById('btnSurveyPrev');
+    const nextBtn = document.getElementById('btnSurveyNext');
+    const submitBtn = document.getElementById('btnSurveySubmit');
+
+    if (prevBtn) prevBtn.classList.toggle('d-none', currentSurveyStep === 1);
+    if (nextBtn) nextBtn.classList.toggle('d-none', currentSurveyStep === 5);
+    if (submitBtn) submitBtn.classList.toggle('d-none', currentSurveyStep !== 5);
+}
+
+function changeSurveyStep(delta) {
+    const nextStep = currentSurveyStep + delta;
+    if (nextStep < 1 || nextStep > 5) return;
+    currentSurveyStep = nextStep;
+    updateSurveyModalStepUI();
+
+    // Tự động lưu tiến độ tạm thời (lastStep & các câu đã chọn) để nếu thoát đột ngột lần đăng nhập sau sẽ mở đúng câu đang làm
+    const state = collectCurrentSurveyFormState();
+    saveLocalSurveyData(state.payload);
+    setUserSurveyStatusInStorage(state.completedCount >= 5, state.completedCount, currentSurveyStep);
+    if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+        PersonalizationService.submitOnboardingSurvey(state.payload, 8).catch(() => {});
+    }
+}
+
+function openOnboardingSurveyModal(isManualOpen = false, resumeStepOverride = null, savedSurveyData = null) {
+    // Chốt chặn bắt buộc: Tuyệt đối không mở Form Khảo Sát khi chưa đăng nhập
+    const isLoggedIn = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
+    if (!isLoggedIn) {
+        return;
+    }
+
+    const modalEl = document.getElementById('onboardingSurveyModal');
+    if (!modalEl || typeof bootstrap === 'undefined') return;
+
+    // Khôi phục dữ liệu các câu đã chọn trước đó (nếu có)
+    const surveyToRestore = savedSurveyData || getLocalSurveyData();
+    restoreSurveySelectionsToModal(surveyToRestore);
+
+    const state = collectCurrentSurveyFormState();
+    let targetStep = 1;
+    if (resumeStepOverride && resumeStepOverride >= 1 && resumeStepOverride <= 5) {
+        targetStep = Number(resumeStepOverride);
+    } else if (!isManualOpen && state.completedCount > 0 && state.completedCount < 5) {
+        targetStep = state.firstIncompleteStep;
+    } else if (!isManualOpen && surveyToRestore?.lastStep && state.completedCount < 5) {
+        targetStep = Math.min(5, Math.max(1, Number(surveyToRestore.lastStep)));
+    }
+
+    currentSurveyStep = targetStep;
+    updateSurveyModalStepUI();
+
+    if (!onboardingModalInstance) {
+        onboardingModalInstance = new bootstrap.Modal(modalEl, {
+            backdrop: isManualOpen ? true : 'static',
+            keyboard: true
+        });
+    }
+    onboardingModalInstance.show();
+
+    if (!isManualOpen && state.completedCount > 0 && state.completedCount < 5 && typeof showNotification === 'function') {
+        showNotification(`Bạn đã hoàn thành ${state.completedCount}/5 câu khảo sát. Mời bạn tiếp tục từ Câu ${currentSurveyStep} để đủ 5/5 câu!`, 'info');
+    }
+}
+
+/**
+ * Xử lý khi người dùng bấm "Để sau" (Skip tạm thời)
+ * - Lưu tiến độ các câu đã chọn + vị trí câu hiện tại (lastStep) lên Backend
+ * - Nếu chưa đủ 5/5 câu: Giữ isSurveyCompleted = false để lần đăng nhập tiếp theo tự động mở lại ngay tại câu đang dở
+ */
+function skipOnboardingSurvey() {
+    sessionStorage.setItem(ONBOARDING_SKIPPED_KEY, 'true');
+
+    const state = collectCurrentSurveyFormState();
+    saveLocalSurveyData(state.payload);
+
+    const isFullDone = state.completedCount >= 5;
+    const resumeAt = isFullDone ? 5 : (state.stepStatus[currentSurveyStep] ? state.firstIncompleteStep : currentSurveyStep);
+    setUserSurveyStatusInStorage(isFullDone, state.completedCount, resumeAt);
+
+    if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+        PersonalizationService.submitOnboardingSurvey({
+            ...state.payload,
+            lastStep: resumeAt,
+            skip: false
+        }, 8).catch(() => {});
+    }
+
+    if (onboardingModalInstance) {
+        onboardingModalInstance.hide();
+    }
+    const popBtn = document.querySelector('#recommenderFilterTabs .recommender-tab[data-filter="popularity"]');
+    switchRecommenderFilter('popularity', popBtn);
+
+    if (typeof showNotification === 'function') {
+        if (isFullDone) {
+            showNotification('Đã lưu đủ 5/5 câu khảo sát sở thích của bạn!', 'success');
+        } else {
+            showNotification(`Đã lưu tiến độ khảo sát (${state.completedCount}/5 câu). Lần đăng nhập tiếp theo hệ thống sẽ mở lại từ Câu ${resumeAt}!`, 'info');
+        }
+    }
+}
+
+/**
+ * Thu thập dữ liệu 5 câu hỏi từ Modal và gửi lên Backend lưu vào user_preferences + nhận gợi ý
+ * Nếu khách hàng chưa chọn đủ 5/5 câu: Lưu tiến độ hiện tại và chuyển tới câu còn thiếu để điền cho đủ 5/5
+ */
+async function submitOnboardingSurveyForm() {
+    const state = collectCurrentSurveyFormState();
+    const surveyPayload = state.payload;
+
+    // Kiểm tra nếu chưa điền đủ 5/5 câu thì lưu tiến độ tạm thời và nhảy tới câu còn thiếu
+    if (state.completedCount < 5) {
+        saveLocalSurveyData(surveyPayload);
+        setUserSurveyStatusInStorage(false, state.completedCount, state.firstIncompleteStep);
+        if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+            PersonalizationService.submitOnboardingSurvey({
+                ...surveyPayload,
+                lastStep: state.firstIncompleteStep
+            }, 8).catch(() => {});
+        }
+        currentSurveyStep = state.firstIncompleteStep;
+        updateSurveyModalStepUI();
+        if (typeof showNotification === 'function') {
+            showNotification(`Bạn mới hoàn thành ${state.completedCount}/5 câu. Vui lòng chọn thêm Câu ${state.firstIncompleteStep} để hoàn tất đủ 5/5 câu khảo sát!`, 'warning');
+        }
+        return;
+    }
 
     const submitBtn = document.getElementById('btnSurveySubmit');
     if (submitBtn) {
@@ -580,7 +734,7 @@ async function submitOnboardingSurveyForm() {
         const products = data.products || [];
         const accessories = data.accessories || [];
 
-        // [MỚI SỬA] Cập nhật isSurveyCompleted = true vào localStorage / sessionStorage ngay sau khi lưu thành công
+        // Đã trả lời đủ 5/5 câu -> Khóa isSurveyCompleted = true
         markUserSurveyCompletedInStorage();
 
         const container = document.getElementById('personalizedProducts');
@@ -611,7 +765,7 @@ async function submitOnboardingSurveyForm() {
         }
 
         if (typeof showNotification === 'function') {
-            showNotification('Đã cá nhân hóa danh sách sản phẩm theo 6 tiêu chí sở thích của bạn!', 'success');
+            showNotification('Đã hoàn tất đủ 5/5 câu khảo sát và cá nhân hóa danh sách sản phẩm cho bạn!', 'success');
         }
 
         const sectionEl = document.getElementById('personalizedSection');
@@ -622,7 +776,7 @@ async function submitOnboardingSurveyForm() {
         console.error('[submitOnboardingSurveyForm] Lỗi:', err);
         markUserSurveyCompletedInStorage();
         if (typeof showNotification === 'function') {
-            showNotification('Đã lưu sở thích cục bộ của bạn!', 'info');
+            showNotification('Đã lưu đủ 5/5 câu khảo sát sở thích của bạn!', 'info');
         }
         if (onboardingModalInstance) onboardingModalInstance.hide();
     } finally {
@@ -634,7 +788,9 @@ async function submitOnboardingSurveyForm() {
 }
 
 /**
- * Khởi tạo luồng Cá nhân hóa & Tự động kiểm tra isSurveyCompleted ngay khi vào Trang chủ
+ * Khởi tạo luồng Cá nhân hóa & Tự động kiểm tra tiến độ 5 câu khảo sát ngay khi vào Trang chủ
+ * - Nếu tài khoản đã đủ 5/5 câu (ví dụ Huy: 5/5): Không tự bật lại form.
+ * - Nếu tài khoản chưa đủ 5/5 câu (ví dụ i: 3/5): Tự động bật form khảo sát và nhảy thẳng tới câu đang dở (Câu 3).
  */
 async function initPersonalizationAndSurvey() {
     const isLoggedIn = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
@@ -654,7 +810,7 @@ async function initPersonalizationAndSurvey() {
         return;
     }
 
-    // 2. Khi ĐÃ đăng nhập: Hiển thị nút khảo sát và kiểm tra ngay cờ isSurveyCompleted
+    // 2. Khi ĐÃ đăng nhập: Hiển thị nút khảo sát và đồng bộ tiến độ X/5 câu từ Database
     if (surveyTriggerBtn) {
         surveyTriggerBtn.classList.remove('d-none');
     }
@@ -664,34 +820,39 @@ async function initPersonalizationAndSurvey() {
         renderActiveSurveySummary(localSurvey);
     }
 
-    let modalScheduled = false;
-    if (currentUser.isSurveyCompleted === false || !currentUser.isSurveyCompleted) {
-        modalScheduled = true;
-        setTimeout(() => openOnboardingSurveyModal(false), 400);
-    }
-
-    // Đồng bộ trạng thái khảo sát trực tiếp từ Database qua API
     try {
         const statusRes = await PersonalizationService.getOnboardingStatus();
         const status = (statusRes && statusRes.data) || statusRes || {};
 
-        if (status.isSurveyCompleted === false && !modalScheduled) {
-            setTimeout(() => openOnboardingSurveyModal(false), 400);
-        } else if (status.isSurveyCompleted === true) {
+        let mergedSurvey = localSurvey || null;
+        if (status.preference) {
+            const rawSurveyData = status.preference.surveyData || {};
+            mergedSurvey = {
+                favoriteBrands: status.preference.favoriteBrands || [],
+                minBudget: status.preference.minBudget || 0,
+                maxBudget: status.preference.maxBudget || 0,
+                ...rawSurveyData
+            };
+            saveLocalSurveyData(mergedSurvey);
+            renderActiveSurveySummary(mergedSurvey);
+        }
+
+        const completedCount = Number(status.completedCount ?? currentUser.surveyCompletedCount ?? 0);
+        const resumeStep = Number(status.resumeStep ?? currentUser.surveyResumeStep ?? 1);
+
+        if (status.isSurveyCompleted === true && completedCount >= 5) {
             markUserSurveyCompletedInStorage();
-            if (status.preference && status.preference.surveyData) {
-                const mergedSurvey = {
-                    favoriteBrands: status.preference.favoriteBrands || [],
-                    minBudget: status.preference.minBudget || 0,
-                    maxBudget: status.preference.maxBudget || 0,
-                    ...status.preference.surveyData
-                };
-                saveLocalSurveyData(mergedSurvey);
-                renderActiveSurveySummary(mergedSurvey);
-            }
+        } else {
+            // Chưa đủ 5/5 câu -> Cập nhật trạng thái chưa hoàn tất và tự động mở lại ngay tại câu hỏi đang dở
+            setUserSurveyStatusInStorage(false, completedCount, resumeStep);
+            setTimeout(() => openOnboardingSurveyModal(false, resumeStep, mergedSurvey), 350);
         }
     } catch (e) {
-        // ignore
+        // Fallback nếu không gọi được API trạng thái
+        if (!currentUser.isSurveyCompleted) {
+            const fallbackStep = Number(currentUser.surveyResumeStep || 1);
+            setTimeout(() => openOnboardingSurveyModal(false, fallbackStep, localSurvey), 350);
+        }
     }
 
     await loadPersonalizedRecommendations('hybrid');

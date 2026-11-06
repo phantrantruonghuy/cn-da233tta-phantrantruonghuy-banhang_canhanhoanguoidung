@@ -3,6 +3,17 @@ const { sendSuccess, sendError } = require('../utils/response.util');
 const { HTTP_STATUS, MESSAGES } = require('../constants');
 
 class ReviewController {
+    async getPurchasedProducts(req, res, next) {
+        try {
+            const userId = req.user ? req.user.id : null;
+            const email = req.query.email || (req.user ? req.user.email : '');
+            const products = await reviewService.getPurchasedProductsForReview({ userId, email });
+            return sendSuccess(res, products);
+        } catch (error) {
+            return sendError(res, error.message);
+        }
+    }
+
     async getByProduct(req, res, next) {
         try {
             const reviews = await reviewService.getProductReviews(req.params.productId);

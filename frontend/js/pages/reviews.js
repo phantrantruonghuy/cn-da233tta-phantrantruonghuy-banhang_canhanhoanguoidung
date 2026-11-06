@@ -4,22 +4,57 @@
  */
 
 let selectedRating = 0;
+let emailLookupTimer = null;
 
 /**
- * Tải danh mục sản phẩm vào dropdown để người dùng chọn đánh giá
+ * Tải danh sách sản phẩm ĐÃ MUA HOÀN THÀNH (status = 'completed') vào dropdown để người dùng chọn đánh giá
  */
-async function loadProductSelectOptions() {
+async function loadProductSelectOptions(customEmail = '') {
     const select = document.getElementById('reviewProduct');
     if (!select) return;
 
-    try {
-        const res = await ProductService.getAll({ limit: 50 });
-        const products = (res && (res.data || res.products || res)) || [];
+    const currentUser = typeof AuthService !== 'undefined' ? AuthService.getCurrentUser() : null;
+    const emailInput = document.getElementById('reviewEmail')?.value?.trim() || '';
+    const email = (customEmail || emailInput || currentUser?.email || '').trim();
+    const isAuth = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
+    const helperEl = select.parentElement ? select.parentElement.querySelector('small') : null;
 
-        select.innerHTML = '<option value="">-- Chọn sản phẩm --</option>' + 
-            products.map(p => `<option value="${p.id || p._id}">${p.name}</option>`).join('');
+    if (!isAuth && !email) {
+        select.innerHTML = '<option value="">-- Nhập email để xem sản phẩm đã mua hoàn thành --</option>';
+        if (helperEl) {
+            helperEl.className = 'text-muted';
+            helperEl.textContent = 'Nhập email đã đặt hàng hoàn thành để hiển thị sản phẩm';
+        }
+        return;
+    }
+
+    try {
+        select.innerHTML = '<option value="">-- Đang kiểm tra đơn hàng đã hoàn thành... --</option>';
+        const res = await ReviewService.getPurchasedProducts(email ? { email } : {});
+        const products = (res && (res.data || res.products || (Array.isArray(res) ? res : []))) || [];
+
+        if (!Array.isArray(products) || products.length === 0) {
+            select.innerHTML = '<option value="">-- Chưa có sản phẩm nào đã mua hoàn thành --</option>';
+            if (helperEl) {
+                helperEl.className = 'text-danger small d-block mt-1';
+                helperEl.textContent = 'Chỉ hiển thị sản phẩm khi đơn hàng của bạn đã ở trạng thái Hoàn thành.';
+            }
+            return;
+        }
+
+        select.innerHTML = '<option value="">-- Chọn sản phẩm đã mua --</option>' +
+            products.map(p => {
+                const orderTag = p.orderCode ? ` (Đơn #${p.orderCode} - Đã hoàn thành)` : ' (Đã mua hoàn thành)';
+                return `<option value="${p.id || p._id}">${p.name}${orderTag}</option>`;
+            }).join('');
+
+        if (helperEl) {
+            helperEl.className = 'text-success small d-block mt-1 fw-semibold';
+            helperEl.textContent = `✓ Bạn có ${products.length} sản phẩm đã mua hoàn thành có thể đánh giá.`;
+        }
     } catch (e) {
-        console.warn('Lỗi tải danh sách sản phẩm:', e.message);
+        console.warn('Lỗi tải danh sách sản phẩm đã mua:', e.message);
+        select.innerHTML = '<option value="">-- Chưa có sản phẩm nào đã mua hoàn thành --</option>';
     }
 }
 
@@ -56,7 +91,7 @@ async function loadReviews(ratingFilter = 'all') {
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <div>
                             <h6 class="fw-bold mb-0">${r.name || 'Khách hàng'}</h6>
-                            <small class="text-primary">${r.productName || 'Sản phẩm chính hãng'}</small>
+                            <small class="text-primary">${r.product?.name || r.productName || 'Sản phẩm chính hãng'}</small>
                         </div>
                         <small class="text-muted">${r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</small>
                     </div>
@@ -78,7 +113,7 @@ function setRating(rating) {
     const ratingInput = document.getElementById('ratingValue');
     if (ratingInput) ratingInput.value = rating;
 
-    const stars = document.querySelectorAll('.star-rating-select i');
+    const stars = document.querySelectorAll('.star-rating-select i, .rating-input i, .rating-star');
     stars.forEach((star, idx) => {
         if (idx < rating) {
             star.classList.remove('far');
@@ -100,10 +135,20 @@ async function submitReview(e) {
     const email = document.getElementById('reviewEmail')?.value?.trim();
     const productId = document.getElementById('reviewProduct')?.value;
     const content = document.getElementById('reviewContent')?.value?.trim();
-    const rating = selectedRating || parseInt(document.getElementById('ratingValue')?.value) || 5;
+    const rating = selectedRating || parseInt(document.getElementById('ratingValue')?.value) || 0;
 
-    if (!name || !email || !productId || !content) {
+    if (!productId) {
+        alert('Bạn chỉ có thể đánh giá khi đã chọn sản phẩm từ đơn hàng Đã hoàn thành!');
+        return false;
+    }
+
+    if (!name || !email || !content) {
         alert('Vui lòng điền đầy đủ các thông tin bắt buộc!');
+        return false;
+    }
+
+    if (!rating || rating < 1) {
+        alert('Vui lòng chọn số sao đánh giá (từ 1 đến 5 sao)!');
         return false;
     }
 
@@ -118,7 +163,17 @@ async function submitReview(e) {
 
         alert('Cảm ơn bạn đã gửi đánh giá! Đánh giá sẽ được hiển thị sau khi qua kiểm duyệt.');
         document.getElementById('reviewForm').reset();
+
+        const user = AuthService.getCurrentUser();
+        if (user) {
+            const nameEl = document.getElementById('reviewName');
+            const emailEl = document.getElementById('reviewEmail');
+            if (nameEl) nameEl.value = user.name || '';
+            if (emailEl) emailEl.value = user.email || '';
+        }
+
         setRating(0);
+        loadProductSelectOptions();
         loadReviews();
     } catch (err) {
         alert(err.message || 'Gửi đánh giá thất bại. Vui lòng thử lại!');
@@ -128,8 +183,32 @@ async function submitReview(e) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    loadProductSelectOptions();
+    // 1. Tự động điền thông tin nếu đã đăng nhập trước khi tải danh sách SP đã mua
+    const user = AuthService.getCurrentUser();
+    const nameEl = document.getElementById('reviewName');
+    const emailEl = document.getElementById('reviewEmail');
+    if (user) {
+        if (nameEl && !nameEl.value) nameEl.value = user.name || '';
+        if (emailEl && !emailEl.value) emailEl.value = user.email || '';
+    }
+
+    // 2. Tải danh sách sản phẩm đã mua hoàn thành của khách hàng
+    loadProductSelectOptions(emailEl?.value || '');
     loadReviews();
+
+    // 3. Tự động cập nhật danh sách sản phẩm đã mua khi khách nhập/đổi Email
+    if (emailEl) {
+        emailEl.addEventListener('change', function() {
+            loadProductSelectOptions(this.value);
+        });
+        emailEl.addEventListener('input', function() {
+            clearTimeout(emailLookupTimer);
+            const val = this.value.trim();
+            if (val.includes('@') && val.includes('.')) {
+                emailLookupTimer = setTimeout(() => loadProductSelectOptions(val), 450);
+            }
+        });
+    }
 
     const filterSelect = document.getElementById('filterReviews');
     if (filterSelect) {
@@ -138,18 +217,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Tự động điền thông tin nếu đã đăng nhập
-    const user = AuthService.getCurrentUser();
-    if (user) {
-        const nameEl = document.getElementById('reviewName');
-        const emailEl = document.getElementById('reviewEmail');
-        if (nameEl && !nameEl.value) nameEl.value = user.name || '';
-        if (emailEl && !emailEl.value) emailEl.value = user.email || '';
-    }
-
-    // Gắn sự kiện chọn sao
-    document.querySelectorAll('.star-rating-select i').forEach((star, idx) => {
+    // 4. Gắn sự kiện chọn sao (hỗ trợ cả .rating-input .rating-star và .star-rating-select i)
+    document.querySelectorAll('.star-rating-select i, .rating-input i, .rating-star').forEach((star, idx) => {
         star.style.cursor = 'pointer';
-        star.addEventListener('click', () => setRating(idx + 1));
+        star.addEventListener('click', () => {
+            const r = Number(star.getAttribute('data-rating')) || (idx + 1);
+            setRating(r);
+        });
     });
 });

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const userRepository = require('../repositories/user.repository');
+const personalizationService = require('./personalization.service');
 const { hashPassword, comparePassword } = require('../utils/password.util');
 const { generateToken } = require('../utils/token.util');
 const { MESSAGES, ROLES } = require('../constants');
@@ -24,12 +25,15 @@ class AuthService {
             phone,
             password: hashedPassword,
             role: ROLES.USER,
-            isSurveyCompleted: false // [ADDED] Người dùng mới đăng ký mặc định chưa làm khảo sát
+            isSurveyCompleted: false, // [ADDED] Người dùng mới đăng ký mặc định chưa làm khảo sát
+            loginCount: 0
         });
 
         const userJson = user.toJSON();
         delete userJson.password;
         userJson.isSurveyCompleted = Boolean(userJson.isSurveyCompleted);
+        userJson.loginCount = Number(userJson.loginCount || 0);
+        userJson.accountType = 'new';
         return userJson;
     }
 
@@ -44,6 +48,14 @@ class AuthService {
             throw new Error(MESSAGES.AUTH.INVALID_CREDENTIALS);
         }
 
+        // [ADDED] Đếm số lần đăng nhập: lần 1 (<= 1) là Tài khoản mới, lần 2 trở đi (>= 2) là Tài khoản cũ
+        const nextLoginCount = Number(user.loginCount || 0) + 1;
+        try {
+            await user.update({ loginCount: nextLoginCount });
+        } catch (e) {
+            // Bỏ qua nếu cột đang được đồng bộ
+        }
+
         const token = generateToken({
             id: user.id,
             email: user.email,
@@ -52,8 +64,24 @@ class AuthService {
 
         const userJson = user.toJSON();
         delete userJson.password;
-        // [ADDED] Đảm bảo API Login trả về trường boolean isSurveyCompleted
-        userJson.isSurveyCompleted = Boolean(userJson.isSurveyCompleted);
+        // [ADDED] Kiểm tra chính xác tiến độ 5 câu khảo sát (X/5): chưa đủ 5/5 thì isSurveyCompleted = false và trả về bước resumeStep
+        let isFullSurveyDone = Boolean(userJson.isSurveyCompleted);
+        let surveyCompletedCount = isFullSurveyDone ? 5 : 0;
+        let surveyResumeStep = 1;
+        try {
+            const surveyStatus = await personalizationService.getOnboardingStatus(user.id);
+            isFullSurveyDone = Boolean(surveyStatus.isSurveyCompleted);
+            surveyCompletedCount = Number(surveyStatus.completedCount || 0);
+            surveyResumeStep = Number(surveyStatus.resumeStep || 1);
+        } catch (e) {
+            // fallback
+        }
+
+        userJson.isSurveyCompleted = isFullSurveyDone;
+        userJson.surveyCompletedCount = surveyCompletedCount;
+        userJson.surveyResumeStep = surveyResumeStep;
+        userJson.loginCount = nextLoginCount;
+        userJson.accountType = nextLoginCount <= 1 ? 'new' : 'old';
 
         return { token, user: userJson };
     }

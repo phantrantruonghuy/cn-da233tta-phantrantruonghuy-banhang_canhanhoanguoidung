@@ -587,6 +587,10 @@ const CustomerService = {
 
 // ==================== 8. REVIEW SERVICE ====================
 const ReviewService = {
+    async getPurchasedProducts(params = {}) {
+        return await httpClient.get('/reviews/purchased-products', params);
+    },
+
     async getByProduct(productId) {
         return await httpClient.get(API_CONFIG.ENDPOINTS.PRODUCT_REVIEWS(productId));
     },
