@@ -1,4 +1,4 @@
-const { Order, OrderItem, sequelize } = require('../models');
+const { Order, OrderItem, Product, sequelize } = require('../models');
 const { Op } = require('sequelize');
 
 class OrderRepository {
@@ -59,9 +59,9 @@ class OrderRepository {
                 const quantity = Number(item.quantity || 1);
                 return {
                     orderId: order.id,
-                    productId: item.productId || null,
-                    productName: item.name,
-                    productImage: item.image,
+                    productId: item.productId || item.id || null,
+                    productName: item.name || item.productName,
+                    productImage: item.image || item.productImage,
                     price,
                     quantity,
                     subtotal: price * quantity
@@ -78,10 +78,76 @@ class OrderRepository {
         }
     }
 
-    async updateStatus(id, status) {
-        const order = await Order.findByPk(id);
-        if (!order) return null;
-        return await order.update({ status });
+    async updateStatus(id, status, extraFields = {}) {
+        const transaction = await sequelize.transaction();
+        try {
+            const order = await Order.findByPk(id, {
+                include: [{ model: OrderItem, as: 'items' }],
+                transaction
+            });
+            if (!order) {
+                await transaction.rollback();
+                return null;
+            }
+
+            const previousStatus = order.status;
+            const nextStatus = status !== undefined ? status : previousStatus;
+
+            // Khi đơn hàng chuyển sang 'completed' (Hoàn thành) -> Trừ tồn kho theo số sản phẩm khách đặt
+            if (previousStatus !== 'completed' && nextStatus === 'completed') {
+                for (const item of (order.items || [])) {
+                    const qty = Math.max(1, Number(item.quantity || 1));
+                    let product = null;
+                    if (item.productId) {
+                        product = await Product.findByPk(item.productId, { transaction });
+                    }
+                    if (!product && item.productName) {
+                        product = await Product.findOne({
+                            where: { name: item.productName },
+                            transaction
+                        });
+                    }
+                    if (product) {
+                        const currentStock = Number(product.stock ?? 20);
+                        const newStock = Math.max(0, currentStock - qty);
+                        await product.update({ stock: newStock }, { transaction });
+                    }
+                }
+            }
+            // Nếu đơn hàng đã 'completed' nhưng bị chuyển sang 'cancelled' -> Hoàn lại tồn kho
+            else if (previousStatus === 'completed' && nextStatus === 'cancelled') {
+                for (const item of (order.items || [])) {
+                    const qty = Math.max(1, Number(item.quantity || 1));
+                    let product = null;
+                    if (item.productId) {
+                        product = await Product.findByPk(item.productId, { transaction });
+                    }
+                    if (!product && item.productName) {
+                        product = await Product.findOne({
+                            where: { name: item.productName },
+                            transaction
+                        });
+                    }
+                    if (product) {
+                        const currentStock = Number(product.stock ?? 20);
+                        const totalStock = Number(product.totalStock || 30);
+                        const newStock = Math.min(totalStock, currentStock + qty);
+                        await product.update({ stock: newStock }, { transaction });
+                    }
+                }
+            }
+
+            await order.update({
+                ...extraFields,
+                status: nextStatus
+            }, { transaction });
+
+            await transaction.commit();
+            return await this.findById(order.id);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
     }
 
     async count() {

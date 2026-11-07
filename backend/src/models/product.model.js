@@ -87,11 +87,38 @@ const Product = sequelize.define('Product', {
         type: DataTypes.BOOLEAN,
         defaultValue: true,
         field: 'is_active'
+    },
+    stock: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: false,
+        defaultValue: 20
+    },
+    totalStock: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        allowNull: false,
+        defaultValue: 30,
+        field: 'total_stock'
     }
 }, {
     tableName: 'products',
     timestamps: true,
     underscored: true
+});
+
+Product.afterSync(async () => {
+    try {
+        const tableInfo = await sequelize.getQueryInterface().describeTable('products');
+        if (!tableInfo.stock) {
+            await sequelize.query('ALTER TABLE `products` ADD COLUMN `stock` INT UNSIGNED NOT NULL DEFAULT 20');
+        }
+        if (!tableInfo.total_stock) {
+            await sequelize.query('ALTER TABLE `products` ADD COLUMN `total_stock` INT UNSIGNED NOT NULL DEFAULT 30');
+            // Khởi tạo mặc định tồn kho 20/30 cho toàn bộ sản phẩm hiện có khi nâng cấp bảng lần đầu
+            await sequelize.query('UPDATE `products` SET `stock` = 20, `total_stock` = 30');
+        }
+    } catch (e) {
+        // Bỏ qua nếu cột đã tồn tại hoặc bảng đang khởi tạo
+    }
 });
 
 module.exports = Product;

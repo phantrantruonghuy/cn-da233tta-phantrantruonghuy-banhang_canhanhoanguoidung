@@ -466,18 +466,30 @@ async function loadProductsTable() {
     const tbody = document.getElementById('productsTable');
     if (!tbody) return;
 
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
 
     try {
         const res = await ProductService.getAll({ limit: 100 });
         const products = (res && (res.data || res.products || (Array.isArray(res) ? res : []))) || [];
 
         if (products.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Chưa có sản phẩm nào trong cơ sở dữ liệu.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Chưa có sản phẩm nào trong cơ sở dữ liệu.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = products.map((p, index) => `
+        tbody.innerHTML = products.map((p, index) => {
+            const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 20;
+            const totalStock = p.totalStock !== undefined && p.totalStock !== null ? Number(p.totalStock) : 30;
+            let stockBadgeHtml = '';
+            if (stock <= 0) {
+                stockBadgeHtml = `<span class="badge rounded-pill" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;font-weight:700;font-size:0.82rem;">🚫 ${stock}/${totalStock} (Hết hàng)</span>`;
+            } else if (stock <= 5) {
+                stockBadgeHtml = `<span class="badge rounded-pill" style="background:#fef3c7;color:#d97706;border:1px solid #fde68a;font-weight:700;font-size:0.82rem;">⚠️ ${stock}/${totalStock}</span>`;
+            } else {
+                stockBadgeHtml = `<span class="badge rounded-pill" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;font-weight:700;font-size:0.82rem;">📦 ${stock}/${totalStock}</span>`;
+            }
+
+            return `
             <tr>
                 <td>${index + 1}</td>
                 <td>
@@ -487,6 +499,7 @@ async function loadProductsTable() {
                 <td><span class="badge bg-secondary">${p.brand || 'Khác'}</span></td>
                 <td class="text-danger fw-bold">${formatPrice(p.price)}</td>
                 <td>${p.storage ? p.storage + 'GB' : '-'} / ${p.ram ? p.ram + 'GB' : '-'}</td>
+                <td>${stockBadgeHtml}</td>
                 <td>
                     ${p.hot ? '<span class="badge bg-danger me-1">Hot</span>' : ''}
                     ${p.bestSelling ? '<span class="badge bg-success me-1">Bán chạy</span>' : ''}
@@ -501,9 +514,10 @@ async function loadProductsTable() {
                     </button>
                 </td>
             </tr>
-        `).join('');
+            `;
+        }).join('');
     } catch (err) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Lỗi kết nối máy chủ backend.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Lỗi kết nối máy chủ backend.</td></tr>';
     }
 }
 
@@ -539,6 +553,8 @@ function showAddProductModal() {
     if (form) form.reset();
     const idInput = document.getElementById('productId');
     if (idInput) idInput.value = '';
+    if (document.getElementById('productStock')) document.getElementById('productStock').value = 20;
+    if (document.getElementById('productTotalStock')) document.getElementById('productTotalStock').value = 30;
     const titleEl = document.getElementById('productModalTitle');
     if (titleEl) titleEl.textContent = 'Thêm sản phẩm mới';
     previewProductImage();
@@ -568,6 +584,8 @@ async function editProduct(id) {
         if (document.getElementById('productBrand')) document.getElementById('productBrand').value = p.brand || 'Apple';
         if (document.getElementById('productPrice')) document.getElementById('productPrice').value = p.price !== undefined && p.price !== null ? Number(p.price) : '';
         if (document.getElementById('productOldPrice')) document.getElementById('productOldPrice').value = p.oldPrice ? Number(p.oldPrice) : '';
+        if (document.getElementById('productStock')) document.getElementById('productStock').value = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 20;
+        if (document.getElementById('productTotalStock')) document.getElementById('productTotalStock').value = p.totalStock !== undefined && p.totalStock !== null ? Number(p.totalStock) : 30;
         if (document.getElementById('productDiscount')) document.getElementById('productDiscount').value = p.discount || 0;
         if (document.getElementById('productRating')) document.getElementById('productRating').value = p.rating || 5;
         if (document.getElementById('productImage')) document.getElementById('productImage').value = p.image || '';
@@ -664,7 +682,12 @@ async function saveProduct() {
         return;
     }
 
-    const payload = { name, brand, price, oldPrice, discount, rating, image, category, ram, storage, hot, bestSelling, description, specs };
+    const stockInput = document.getElementById('productStock');
+    const stock = stockInput && stockInput.value !== '' ? Math.max(0, Number(stockInput.value)) : 20;
+    const totalStockInput = document.getElementById('productTotalStock');
+    const totalStock = totalStockInput && totalStockInput.value !== '' ? Math.max(1, Number(totalStockInput.value)) : 30;
+
+    const payload = { name, brand, price, oldPrice, discount, rating, image, category, ram, storage, stock, totalStock, hot, bestSelling, description, specs };
 
     try {
         if (id) {
@@ -887,6 +910,7 @@ async function updateOrderStatus(orderId, newStatus) {
     try {
         await OrderService.updateStatus(orderId, newStatus);
         showNotification('Cập nhật trạng thái đơn hàng thành công!', 'success');
+        loadProductsTable();
     } catch (err) {
         showNotification(err.message || 'Cập nhật trạng thái thất bại!', 'error');
         loadOrdersTable();
@@ -969,6 +993,7 @@ async function saveOrder() {
         const modal = bootstrap.Modal.getInstance(modalEl);
         if (modal) modal.hide();
         loadOrdersTable();
+        loadProductsTable();
     } catch (e) {
         showNotification(e.message || 'Không thể cập nhật đơn hàng!', 'error');
     }

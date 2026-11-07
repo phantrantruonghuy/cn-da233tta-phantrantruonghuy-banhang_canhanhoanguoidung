@@ -297,20 +297,18 @@ class AdminController {
 
     async updateOrder(req, res, next) {
         try {
-            const order = await Order.findByPk(req.params.id);
-            if (!order) {
-                return sendError(res, 'Không tìm thấy đơn hàng', 404);
-            }
             const { customerName, customerPhone, customerAddress, status, total, note } = req.body || {};
-            await order.update({
+            const extraFields = {
                 ...(customerName !== undefined ? { customerName } : {}),
                 ...(customerPhone !== undefined ? { customerPhone } : {}),
                 ...(customerAddress !== undefined ? { customerAddress } : {}),
-                ...(status !== undefined ? { status } : {}),
                 ...(total !== undefined ? { total: Number(total) } : {}),
                 ...(note !== undefined ? { note } : {})
-            });
-            const updated = await orderRepository.findById(order.id);
+            };
+            const updated = await orderRepository.updateStatus(req.params.id, status, extraFields);
+            if (!updated) {
+                return sendError(res, 'Không tìm thấy đơn hàng', 404);
+            }
             return sendSuccess(res, updated, 'Cập nhật đơn hàng thành công');
         } catch (error) {
             return sendError(res, error.message);

@@ -277,7 +277,8 @@
                                         <th>Tên sản phẩm</th>
                                         <th>Thương hiệu</th>
                                         <th>Giá</th>
-                                        <th>Số lượng</th>
+                                        <th>Cấu hình</th>
+                                        <th>Tồn kho</th>
                                         <th>Trạng thái</th>
                                         <th>Thao tác</th>
                                     </tr>
@@ -748,9 +749,15 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Tồn kho <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="productStock" required min="0" value="0">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Tồn kho hiện tại <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="productStock" required min="0" value="20">
+                                <small class="text-muted">Số lượng máy còn lại trong kho (VD: 20)</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Tổng định mức kho</label>
+                                <input type="number" class="form-control" id="productTotalStock" min="1" value="30">
+                                <small class="text-muted">Tổng kho ban đầu để hiển thị dạng 20/30</small>
                             </div>
                         </div>
                         <div class="row">
