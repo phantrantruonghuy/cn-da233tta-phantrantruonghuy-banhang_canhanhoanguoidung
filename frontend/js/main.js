@@ -260,18 +260,40 @@ function renderProductCardWithoutBadges(product) {
 
 function renderAccessoryCard(accessory) {
     if (!accessory) return '';
-    const detailUrl = `${getCardPagePath('chitiet-phukien.html')}?id=${accessory.id || accessory._id}`;
+    const aid = accessory.id || accessory._id;
+    const detailUrl = `${getCardPagePath('chitiet-phukien.html')}?id=${aid}`;
+    const typeMap = {
+        case: 'Ốp lưng',
+        charger: 'Củ sạc',
+        cable: 'Cáp sạc',
+        earphone: 'Tai nghe',
+        'screen-protector': 'Miếng dán màn hình',
+        powerbank: 'Pin dự phòng',
+        holder: 'Giá đỡ',
+        other: 'Phụ kiện'
+    };
+    const typeLabel = typeMap[accessory.type] || accessory.type || 'Phụ kiện';
+    const compatibleText = accessory.compatible || (/iphone|airpods|magsafe/i.test(accessory.name) ? 'iPhone' : /samsung|galaxy/i.test(accessory.name) ? 'Samsung' : 'Đa năng (iPhone, Samsung, Xiaomi, OPPO)');
+    const discountPct = (Number(accessory.oldPrice) > Number(accessory.price) && Number(accessory.price) > 0)
+        ? Math.round(((Number(accessory.oldPrice) - Number(accessory.price)) / Number(accessory.oldPrice)) * 100)
+        : 0;
+
     return `
         <div class="col-md-3 col-sm-6 col-6">
-            <div class="card product-card h-100 shadow-sm border-0">
-                <a href="${detailUrl}" class="text-center p-3">
-                    <img src="${accessory.image}" class="card-img-top img-fluid" alt="${accessory.name}" style="max-height: 200px; object-fit: contain;">
+            <div class="card product-card h-100 shadow-sm border-0 position-relative">
+                ${discountPct > 0 ? `<span class="badge bg-danger product-badge position-absolute top-0 start-0 m-2" style="z-index: 2;">-${discountPct}%</span>` : ''}
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle position-absolute top-0 end-0 m-2" style="z-index: 2; font-size: 0.72rem;">${typeLabel}</span>
+                <a href="${detailUrl}" class="text-center p-3 mt-2">
+                    <img src="${accessory.image}" class="card-img-top img-fluid" alt="${accessory.name}" style="max-height: 190px; object-fit: contain;">
                 </a>
-                <div class="card-body d-flex flex-column justify-content-between">
+                <div class="card-body d-flex flex-column justify-content-between pt-2">
                     <div>
-                        <h6 class="card-title">
-                            <a href="${detailUrl}" class="text-decoration-none text-dark fw-bold">${accessory.name}</a>
+                        <h6 class="card-title mb-1">
+                            <a href="${detailUrl}" class="text-decoration-none text-dark fw-bold line-clamp-2">${accessory.name}</a>
                         </h6>
+                        <div class="small text-muted mb-2 text-truncate" title="Tương thích: ${compatibleText}">
+                            <i class="fas fa-check-circle text-success me-1"></i>Tương thích: ${compatibleText}
+                        </div>
                         <div class="product-rating mb-2">
                             ${renderStars(accessory.rating || 5)}
                         </div>
@@ -279,8 +301,9 @@ function renderAccessoryCard(accessory) {
                     <div>
                         <div class="product-price mb-3">
                             <span class="price-current text-danger fw-bold fs-5">${formatPrice(accessory.price)}</span>
+                            ${Number(accessory.oldPrice) > Number(accessory.price) ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(accessory.oldPrice)}</small>` : ''}
                         </div>
-                        <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${accessory.id || accessory._id}')">
+                        <button class="btn btn-primary btn-sm w-100" onclick="addAccessoryToCart('${aid}')">
                             <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ
                         </button>
                     </div>
@@ -318,6 +341,40 @@ async function addToCart(productId, quantity = 1) {
         }
     } catch (err) {
         showNotification(err.message || 'Không thể thêm vào giỏ hàng', 'error');
+    }
+    return false;
+}
+
+async function addAccessoryToCart(accessoryId, quantity = 1) {
+    if (typeof AuthService === 'undefined' || !AuthService.isAuthenticated()) {
+        showNotification('Vui lòng đăng nhập mới được thêm vào giỏ hàng!', 'warning');
+        return false;
+    }
+
+    try {
+        let accessory = null;
+        if (typeof ProductService !== 'undefined') {
+            const res = await ProductService.getAccessoryById(accessoryId);
+            if (res && res.data) accessory = res.data;
+            else if (res && res.id) accessory = res;
+        }
+
+        if (!accessory) {
+            showNotification('Không tìm thấy thông tin phụ kiện!', 'error');
+            return false;
+        }
+
+        if (typeof CartService !== 'undefined') {
+            await CartService.addItem({
+                ...accessory,
+                id: `acc_${accessory.id || accessory._id}`,
+                productId: null
+            }, quantity);
+            showNotification(`Đã thêm phụ kiện "${accessory.name}" vào giỏ hàng!`, 'success');
+            return true;
+        }
+    } catch (err) {
+        showNotification(err.message || 'Không thể thêm phụ kiện vào giỏ hàng', 'error');
     }
     return false;
 }
@@ -381,6 +438,24 @@ async function loadBestSellingProducts() {
         }
     } catch (err) {
         container.innerHTML = '<div class="col-12 text-center text-muted py-4">Đang kết nối tới máy chủ...</div>';
+    }
+}
+
+async function loadHomeAccessories() {
+    const container = document.getElementById('homeAccessories');
+    if (!container) return;
+
+    try {
+        container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
+        const res = await ProductService.getAllAccessories();
+        const list = (res && (res.data || res.accessories || (Array.isArray(res) ? res : []))) || [];
+        if (Array.isArray(list) && list.length > 0) {
+            container.innerHTML = list.slice(0, 8).map(a => renderAccessoryCard(a)).join('');
+        } else {
+            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có phụ kiện nào</div>';
+        }
+    } catch (err) {
+        container.innerHTML = '<div class="col-12 text-center text-muted py-4">Đang kết nối tới máy chủ phụ kiện...</div>';
     }
 }
 
@@ -463,4 +538,5 @@ document.addEventListener('DOMContentLoaded', async function() {
     loadHotProducts();
     loadDiscountProducts();
     loadBestSellingProducts();
+    loadHomeAccessories();
 });

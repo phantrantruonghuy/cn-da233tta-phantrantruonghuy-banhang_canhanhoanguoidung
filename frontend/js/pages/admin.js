@@ -816,10 +816,13 @@ async function editAccessory(id) {
 async function saveAccessory() {
     const id = document.getElementById('accessoryId')?.value;
     const name = document.getElementById('accessoryName')?.value?.trim();
+    const brand = document.getElementById('accessoryBrand')?.value?.trim() || 'Chính hãng';
     const price = Number(document.getElementById('accessoryPrice')?.value);
     const oldPrice = Number(document.getElementById('accessoryOldPrice')?.value) || 0;
+    const stock = Number(document.getElementById('accessoryStock')?.value ?? 30);
     const rating = Number(document.getElementById('accessoryRating')?.value) || 5;
     const type = document.getElementById('accessoryType')?.value || 'other';
+    const compatible = document.getElementById('accessoryCompatible')?.value?.trim() || 'iPhone, Samsung, Xiaomi, OPPO';
     const image = document.getElementById('accessoryImage')?.value?.trim();
     const description = document.getElementById('accessoryDescription')?.value?.trim() || '';
 
@@ -828,7 +831,7 @@ async function saveAccessory() {
         return;
     }
 
-    const payload = { name, price, oldPrice, rating, type, image, description };
+    const payload = { name, brand, price, oldPrice, stock, rating, type, compatible, image, description };
 
     try {
         if (id) {

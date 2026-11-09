@@ -240,4 +240,49 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     fetchAndRenderProducts();
+    loadCatalogAccessories();
 });
+
+let allCatalogAccessories = [];
+
+async function loadCatalogAccessories() {
+    const container = document.getElementById('catalogAccessoriesList');
+    if (!container) return;
+
+    try {
+        container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
+        const res = await ProductService.getAllAccessories();
+        allCatalogAccessories = (res && (res.data || res.accessories || (Array.isArray(res) ? res : []))) || [];
+        renderCatalogAccessoriesList('all');
+    } catch (e) {
+        container.innerHTML = '<div class="col-12 text-center text-muted py-4">Không thể tải danh sách phụ kiện.</div>';
+    }
+}
+
+function renderCatalogAccessoriesList(type = 'all') {
+    const container = document.getElementById('catalogAccessoriesList');
+    if (!container) return;
+
+    const filtered = type === 'all'
+        ? allCatalogAccessories
+        : allCatalogAccessories.filter(a => String(a.type || '').toLowerCase() === type.toLowerCase());
+
+    if (filtered.length === 0) {
+        container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có phụ kiện thuộc danh mục này.</div>';
+        return;
+    }
+
+    container.innerHTML = filtered.map(a => renderAccessoryCard(a)).join('');
+}
+
+function filterCatalogAccessories(type, btnEl) {
+    if (btnEl) {
+        document.querySelectorAll('#accessoryTypeFilterGroup button').forEach(btn => {
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-outline-primary');
+        });
+        btnEl.classList.remove('btn-outline-primary');
+        btnEl.classList.add('btn-primary');
+    }
+    renderCatalogAccessoriesList(type);
+}

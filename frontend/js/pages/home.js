@@ -394,9 +394,28 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
         }
 
         if (accWrapper && accContainer) {
+            if (!Array.isArray(accessories) || accessories.length === 0) {
+                try {
+                    const accRes = await ProductService.getAllAccessories();
+                    const allAcc = (accRes && (accRes.data || accRes.accessories || (Array.isArray(accRes) ? accRes : []))) || [];
+                    const preferredBrands = (localSurvey?.favoriteBrands || products.map(p => p.brand)).filter(Boolean).map(b => String(b).toLowerCase());
+                    if (preferredBrands.length > 0) {
+                        const matched = allAcc.filter(a => {
+                            const txt = `${a.name || ''} ${a.brand || ''} ${a.compatible || ''}`.toLowerCase();
+                            return preferredBrands.some(b => txt.includes(b) || (b === 'apple' && txt.includes('iphone')));
+                        });
+                        accessories = (matched.length >= 4 ? matched : [...matched, ...allAcc.filter(a => !matched.includes(a))]).slice(0, 4);
+                    } else {
+                        accessories = allAcc.slice(0, 4);
+                    }
+                } catch (e) {
+                    accessories = [];
+                }
+            }
+
             if (Array.isArray(accessories) && accessories.length > 0) {
                 accWrapper.classList.remove('d-none');
-                accContainer.innerHTML = accessories.map(a => renderAccessoryCard(a)).join('');
+                accContainer.innerHTML = accessories.slice(0, 4).map(a => renderAccessoryCard(a)).join('');
             } else {
                 accWrapper.classList.add('d-none');
             }

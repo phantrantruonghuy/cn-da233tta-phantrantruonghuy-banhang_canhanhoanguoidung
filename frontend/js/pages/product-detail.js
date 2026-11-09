@@ -34,6 +34,7 @@ async function loadProductDetail() {
 
         renderProductInfo(currentProduct);
         loadRelatedProducts(currentProduct);
+        loadRecommendedAccessories(currentProduct);
         loadProductReviews(productId);
 
         if (typeof PersonalizationService !== 'undefined' && typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
@@ -181,6 +182,74 @@ async function loadRelatedProducts(product) {
         }
     } catch (e) {
         console.warn('Lỗi tải sản phẩm tương tự:', e.message);
+    }
+}
+
+/**
+ * Tải danh sách Phụ kiện liên quan / Mua kèm tương thích với sản phẩm đang xem
+ */
+async function loadRecommendedAccessories(product) {
+    const section = document.getElementById('recommendedAccessories');
+    if (!section || !product) return;
+
+    try {
+        const res = await ProductService.getAllAccessories();
+        const allAccessories = (res && (res.data || res.accessories || (Array.isArray(res) ? res : []))) || [];
+        if (allAccessories.length === 0) {
+            section.innerHTML = '';
+            return;
+        }
+
+        const brandLower = String(product.brand || '').toLowerCase();
+        const prodNameLower = String(product.name || '').toLowerCase();
+        const isApple = brandLower === 'apple' || prodNameLower.includes('iphone');
+        const isSamsung = brandLower === 'samsung' || prodNameLower.includes('galaxy');
+
+        // Chấm điểm mức độ tương thích của từng phụ kiện với chiếc điện thoại đang xem
+        const scored = allAccessories.map(acc => {
+            const accText = `${acc.name || ''} ${acc.brand || ''} ${acc.compatible || ''} ${acc.description || ''}`.toLowerCase();
+            let score = 1;
+
+            if (isApple) {
+                if (/iphone|apple|magsafe|airpods|lightning/.test(accText)) score += 10;
+                else if (/samsung|galaxy/.test(accText) && !/iphone/.test(accText)) score -= 5;
+            } else if (isSamsung) {
+                if (/samsung|galaxy|type-c|25w|45w/.test(accText)) score += 10;
+                else if (/iphone|magsafe|lightning/.test(accText) && !/samsung/.test(accText)) score -= 5;
+            } else if (brandLower && accText.includes(brandLower)) {
+                score += 10;
+            } else if (!/iphone|magsafe|samsung/.test(accText)) {
+                // Phụ kiện đa năng (Sạc dự phòng, Củ sạc nhanh, Cáp sạc, Tai nghe, Giá đỡ...)
+                score += 5;
+            }
+
+            return { acc, score };
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+        const topAccessories = scored.slice(0, 4).map(item => item.acc);
+
+        section.className = 'py-4 bg-light border-top';
+        section.innerHTML = `
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                    <div>
+                        <h4 class="mb-1 fw-bold">
+                            <i class="fas fa-headphones-alt text-primary me-2"></i>Phụ kiện liên quan & Mua kèm
+                        </h4>
+                        <p class="text-muted small mb-0">Gợi ý phụ kiện chính hãng tương thích tốt nhất với <strong>${product.name}</strong></p>
+                    </div>
+                    <a href="sanpham.html#accessoriesCatalogSection" class="btn btn-sm btn-outline-primary fw-semibold">
+                        Xem tất cả phụ kiện <i class="fas fa-arrow-right ms-1"></i>
+                    </a>
+                </div>
+                <div class="row g-3">
+                    ${topAccessories.map(a => renderAccessoryCard(a)).join('')}
+                </div>
+            </div>
+        `;
+    } catch (e) {
+        console.warn('Lỗi tải phụ kiện liên quan:', e.message);
     }
 }
 

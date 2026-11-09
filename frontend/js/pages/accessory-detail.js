@@ -77,7 +77,7 @@ async function loadAccessoryDetail() {
                     <p class="lead text-muted mb-4">${accessory.description || 'Sản phẩm chính hãng với chất lượng gia công tinh xảo, độ bền cao.'}</p>
                     <div class="d-flex gap-3 mb-4">
                         <input type="number" id="accessoryQty" class="form-control text-center" value="1" min="1" style="max-width: 80px;">
-                        <button class="btn btn-primary btn-lg flex-grow-1" onclick="addAccessoryToCart('${accessory.id || accessory._id}')">
+                        <button class="btn btn-primary btn-lg flex-grow-1" onclick="addCurrentAccessoryToCart('${accessory.id || accessory._id}')">
                             <i class="fas fa-cart-plus me-2"></i>Thêm vào giỏ hàng
                         </button>
                     </div>
@@ -95,10 +95,10 @@ async function loadAccessoryDetail() {
     }
 }
 
-async function addAccessoryToCart(id) {
+async function addCurrentAccessoryToCart(id) {
     const qtyInput = document.getElementById('accessoryQty');
     const qty = qtyInput ? parseInt(qtyInput.value) || 1 : 1;
-    await addToCart(id, qty);
+    await addAccessoryToCart(id, qty);
 }
 
 document.addEventListener('DOMContentLoaded', loadAccessoryDetail);
