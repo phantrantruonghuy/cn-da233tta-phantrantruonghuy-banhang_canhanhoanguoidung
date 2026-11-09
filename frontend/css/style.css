@@ -1,9 +1,27 @@
 /* ==================== CUSTOM CSS (CHỈ NHỮNG GÌ BOOTSTRAP KHÔNG CÓ) ==================== */
-/* Bootstrap đã có reset CSS, chỉ cần override màu primary */
+/* Bootstrap đã có reset CSS, chỉ cần override màu primary và phông chữ mặc định */
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Quicksand:wght@400;500;600;700&display=swap');
 
 :root {
+    --font-body: 'Quicksand', 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-heading: 'Quicksand', 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif;
+    --bs-body-font-family: var(--font-body);
+    --bs-font-sans-serif: var(--font-body);
     --bs-primary: #0066cc;
     --bs-primary-rgb: 0, 102, 204;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+    font-family: var(--font-body);
+}
+
+h1, h2, h3, h4, h5, h6,
+.h1, .h2, .h3, .h4, .h5, .h6 {
+    font-family: var(--font-heading);
 }
 
 /* Override màu primary của Bootstrap */
