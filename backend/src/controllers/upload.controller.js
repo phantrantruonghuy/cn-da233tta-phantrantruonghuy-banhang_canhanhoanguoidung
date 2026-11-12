@@ -8,12 +8,13 @@ class UploadController {
                 return sendError(res, MESSAGES.UPLOAD.NO_FILE, HTTP_STATUS.BAD_REQUEST);
             }
 
-            // Trả về đường dẫn tham chiếu đến file đã lưu trên server (Rule 17)
-            const fileUrl = `/uploads/${req.file.filename}`;
+            const relativeUrl = `/uploads/${req.file.filename}`;
+            const fullUrl = `${req.protocol}://${req.get('host')}${relativeUrl}`;
 
             return sendSuccess(res, {
                 filename: req.file.filename,
-                url: fileUrl,
+                url: fullUrl,
+                relativeUrl: relativeUrl,
                 size: req.file.size,
                 mimetype: req.file.mimetype
             }, MESSAGES.UPLOAD.SUCCESS, HTTP_STATUS.CREATED);

@@ -10,5 +10,9 @@ module.exports = {
     ADMIN_JWT_EXPIRES_IN: process.env.ADMIN_JWT_EXPIRES_IN || '1d',
     UPLOAD_DIR: process.env.UPLOAD_DIR || 'src/uploads',
     MAX_FILE_SIZE: parseInt(process.env.MAX_FILE_SIZE, 10) || 5 * 1024 * 1024,
-    CLIENT_URL: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : '*'
+    CLIENT_URL: process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',') : '*',
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || '',
+    GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5000/api/auth/google/callback',
+    ADMIN_GOOGLE_EMAILS: process.env.ADMIN_GOOGLE_EMAILS || 'truonghuyy2005@gmail.com'
 };

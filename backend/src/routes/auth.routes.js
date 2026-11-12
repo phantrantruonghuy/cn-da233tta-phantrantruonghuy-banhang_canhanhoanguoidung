@@ -7,9 +7,12 @@ const { authenticateUser } = require('../middlewares/auth.middleware');
 
 router.post('/register', registerValidator, validate, authController.register);
 router.post('/login', loginValidator, validate, authController.login);
+router.post('/google-login', authController.userGoogleLogin);
+router.get('/google/user', authController.renderGoogleUserPopup);
 router.post('/admin-login', loginValidator, validate, authController.adminLogin);
 router.post('/admin-google-login', authController.adminGoogleLogin);
 router.get('/google/admin', authController.renderGoogleAdminPopup);
+router.get('/google/callback', authController.handleGoogleCallback);
 router.get('/admin-google-config', authController.getAdminGoogleConfig);
 router.post('/admin-google-config', authController.saveAdminGoogleConfig);
 

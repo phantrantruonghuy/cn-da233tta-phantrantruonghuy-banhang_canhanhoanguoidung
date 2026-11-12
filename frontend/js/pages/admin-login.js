@@ -96,7 +96,17 @@ function handleGoogleLoginClick() {
  */
 window.addEventListener('message', (event) => {
     const data = event.data;
-    if (!data || data.type !== 'GOOGLE_ADMIN_AUTH_SUCCESS') return;
+    if (!data) return;
+
+    if (data.type === 'GOOGLE_ADMIN_AUTH_FAILED') {
+        if (googlePopupTimer) clearInterval(googlePopupTimer);
+        const mainGoogleBtn = document.getElementById('btnGoogleAdminLogin');
+        if (mainGoogleBtn) mainGoogleBtn.disabled = false;
+        alert(data.message || 'Tài khoản Google không có quyền Quản trị viên!');
+        return;
+    }
+
+    if (data.type !== 'GOOGLE_ADMIN_AUTH_SUCCESS') return;
 
     if (googlePopupTimer) clearInterval(googlePopupTimer);
     if (googlePopupWin && !googlePopupWin.closed) {

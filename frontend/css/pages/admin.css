@@ -235,6 +235,7 @@
         .banner-orders { background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%); }
         .banner-customers { background: linear-gradient(135deg, #0f172a 0%, #3730a3 100%); }
         .banner-reviews { background: linear-gradient(135deg, #451a03 0%, #0f172a 100%); }
+        .banner-recommendations { background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 100%); }
         .banner-banners { background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 100%); }
         .banner-categories { background: linear-gradient(135deg, #134e4a 0%, #0f172a 100%); }
         .banner-brands { background: linear-gradient(135deg, #1e293b 0%, #334155 100%); }
@@ -892,4 +893,68 @@
 
         .sidebar-overlay.active {
             display: block;
+        }
+
+        /* ==========================================================================
+           CATEGORY ENHANCEMENTS FOR DASHBOARD & SIDEBAR
+           ========================================================================== */
+        .sidebar-heading {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #94a3b8;
+            padding: 14px 16px 4px;
+            margin-top: 6px;
+            list-style: none;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar-heading:first-child {
+            border-top: none;
+            margin-top: 0;
+            padding-top: 6px;
+        }
+
+        .sidebar-heading i {
+            color: #f59e0b;
+            font-size: 11px;
+        }
+
+        .category-stat-card {
+            transition: all 0.25s ease;
+            border-radius: 12px;
+        }
+
+        .category-stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08) !important;
+        }
+
+        .cat-icon-box {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .category-filter-btn {
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 13px;
+            padding: 6px 14px;
+            transition: all 0.2s ease;
+        }
+
+        .category-filter-btn.active {
+            background: #0f172a !important;
+            color: #ffffff !important;
+            border-color: #0f172a !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.2);
         }

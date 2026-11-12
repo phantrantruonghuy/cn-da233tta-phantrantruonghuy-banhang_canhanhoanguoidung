@@ -27,8 +27,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Static Files (Uploads & Public)
-app.use('/uploads', express.static(path.resolve(config.UPLOAD_DIR)));
-app.use('/public', express.static(path.resolve('src/public')));
+app.use('/uploads', express.static(path.resolve(__dirname, '.uploads')));
+app.use('/public', express.static(path.resolve(__dirname, 'public')));
 
 // Root & Health check
 app.get('/', (req, res) => {

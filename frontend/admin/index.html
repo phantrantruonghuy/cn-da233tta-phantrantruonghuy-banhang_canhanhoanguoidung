@@ -30,10 +30,19 @@
             </div>
             
             <ul class="sidebar-menu">
+                <!-- NHÓM 1: TỔNG QUAN -->
+                <li class="sidebar-heading">
+                    <i class="fas fa-chart-pie me-1"></i> TỔNG QUAN
+                </li>
                 <li>
                     <a href="#dashboard" class="active" onclick="showSection('dashboard')">
                         <i class="fas fa-home"></i> Dashboard
                     </a>
+                </li>
+                
+                <!-- NHÓM 2: SẢN PHẨM & KHO HÀNG -->
+                <li class="sidebar-heading">
+                    <i class="fas fa-boxes-stacked me-1"></i> SẢN PHẨM & KHO
                 </li>
                 <li>
                     <a href="#products" onclick="showSection('products')">
@@ -46,19 +55,49 @@
                     </a>
                 </li>
                 <li>
+                    <a href="#categories" onclick="showSection('categories')">
+                        <i class="fas fa-folder-tree"></i> Phân loại danh mục
+                    </a>
+                </li>
+                <li>
+                    <a href="#brands" onclick="showSection('brands')">
+                        <i class="fas fa-tags"></i> Thương hiệu hãng
+                    </a>
+                </li>
+                
+                <!-- NHÓM 3: BÁN HÀNG & KHÁCH HÀNG -->
+                <li class="sidebar-heading">
+                    <i class="fas fa-cart-shopping me-1"></i> BÁN HÀNG & KHÁCH HÀNG
+                </li>
+                <li>
                     <a href="#orders" onclick="showSection('orders')">
-                        <i class="fas fa-shopping-cart"></i> Đơn hàng
+                        <i class="fas fa-shopping-cart"></i> Đơn hàng & Vận chuyển
                     </a>
                 </li>
                 <li>
                     <a href="#customers" onclick="showSection('customers')">
-                        <i class="fas fa-users"></i> Khách hàng
+                        <i class="fas fa-users"></i> Khách hàng & AI Persona
                     </a>
                 </li>
                 <li>
                     <a href="#reviews" onclick="showSection('reviews')">
-                        <i class="fas fa-star"></i> Đánh giá
+                        <i class="fas fa-star"></i> Đánh giá sản phẩm
                     </a>
+                </li>
+                <li>
+                    <a href="#recommendations" onclick="showSection('recommendations')">
+                        <i class="fas fa-brain text-warning"></i> Quản lý gợi ý (AI)
+                    </a>
+                </li>
+                <li>
+                    <a href="#vouchers" onclick="showSection('vouchers')">
+                        <i class="fas fa-ticket-alt"></i> Mã giảm giá (Voucher)
+                    </a>
+                </li>
+                
+                <!-- NHÓM 4: HỆ THỐNG & CẤU HÌNH -->
+                <li class="sidebar-heading">
+                    <i class="fas fa-sliders me-1"></i> HỆ THỐNG & CẤU HÌNH
                 </li>
                 <li>
                     <a href="#banners" onclick="showSection('banners')">
@@ -66,28 +105,13 @@
                     </a>
                 </li>
                 <li>
-                    <a href="#categories" onclick="showSection('categories')">
-                        <i class="fas fa-folder"></i> Danh mục
-                    </a>
-                </li>
-                <li>
-                    <a href="#brands" onclick="showSection('brands')">
-                        <i class="fas fa-tags"></i> Thương hiệu
-                    </a>
-                </li>
-                <li>
                     <a href="#payments" onclick="showSection('payments')">
-                        <i class="fas fa-credit-card"></i> Thanh toán
-                    </a>
-                </li>
-                <li>
-                    <a href="#vouchers" onclick="showSection('vouchers')">
-                        <i class="fas fa-ticket-alt"></i> Mã giảm giá
+                        <i class="fas fa-credit-card"></i> Cổng thanh toán
                     </a>
                 </li>
                 <li>
                     <a href="#settings" onclick="showSection('settings')">
-                        <i class="fas fa-cog"></i> Cài đặt
+                        <i class="fas fa-cog"></i> Cài đặt hệ thống
                     </a>
                 </li>
             </ul>
@@ -118,7 +142,30 @@
             <div class="content-area">
                 <!-- Dashboard Section -->
                 <div id="section-dashboard" class="content-section">
-                    <h4 class="mb-4" style="color: #0f172a; font-weight: 800;">Tổng quan hệ thống</h4>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+                        <div>
+                            <h4 class="mb-1" style="color: #0f172a; font-weight: 800;">Tổng quan hệ thống</h4>
+                            <p class="text-muted small mb-0">Theo dõi chỉ số kinh doanh & phân bổ chi tiết theo từng danh mục sản phẩm</p>
+                        </div>
+                        <!-- Bộ lọc danh mục trên Dashboard -->
+                        <div class="d-flex align-items-center gap-1 bg-white p-1 rounded-pill border shadow-sm">
+                            <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 active category-filter-btn" data-cat="all" onclick="filterDashboardByCategory('all', this)">
+                                <i class="fas fa-layer-group me-1"></i>Tất cả
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light rounded-pill px-3 category-filter-btn text-primary" data-cat="phone" onclick="filterDashboardByCategory('phone', this)">
+                                <i class="fas fa-mobile-alt me-1"></i>Điện thoại
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light rounded-pill px-3 category-filter-btn text-info" data-cat="laptop" onclick="filterDashboardByCategory('laptop', this)">
+                                <i class="fas fa-laptop me-1"></i>Laptop
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light rounded-pill px-3 category-filter-btn text-success" data-cat="tablet" onclick="filterDashboardByCategory('tablet', this)">
+                                <i class="fas fa-tablet-alt me-1"></i>Tablet
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light rounded-pill px-3 category-filter-btn text-warning" data-cat="accessory" onclick="filterDashboardByCategory('accessory', this)">
+                                <i class="fas fa-headphones me-1"></i>Phụ kiện
+                            </button>
+                        </div>
+                    </div>
                     
                     <div class="row g-4 mb-4">
                         <div class="col-md-3">
@@ -181,8 +228,107 @@
                             </div>
                         </div>
                     </div>
+
+                    <!-- KHỐI PHÂN CHIA THỐNG KÊ CHI TIẾT THEO DANH MỤC -->
+                    <div class="mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0 fw-bold" style="color: #0f172a;">
+                                <i class="fas fa-boxes-stacked text-warning me-2"></i>Thống kê chia theo từng Danh mục
+                            </h5>
+                            <span class="badge bg-light text-dark border">Tách biệt - Không gộp chung</span>
+                        </div>
+                        <div class="row g-3" id="categoryStatsCardsRow">
+                            <!-- Điện thoại -->
+                            <div class="col-xl-3 col-md-6 cat-card-item" data-cat="phone">
+                                <div class="card border-0 shadow-sm category-stat-card border-start border-primary border-4 p-3 bg-white h-100" onclick="filterAndShowProducts('phone')" style="cursor: pointer;" title="Xem các mẫu Điện thoại">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="badge bg-primary-subtle text-primary fw-bold mb-1">
+                                                <i class="fas fa-mobile-alt me-1"></i> Điện thoại
+                                            </span>
+                                            <h3 class="mb-0 fw-bold text-dark" id="catPhoneCount">0</h3>
+                                            <small class="text-muted">Tồn kho: <strong id="catPhoneStock" class="text-primary">0 máy</strong></small>
+                                        </div>
+                                        <div class="cat-icon-box bg-primary-subtle text-primary">
+                                            <i class="fas fa-mobile-screen-button"></i>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2 pt-2 border-top d-flex justify-content-between small text-muted">
+                                        <span>Kinh doanh cốt lõi</span>
+                                        <span class="text-primary fw-semibold">Quản lý <i class="fas fa-arrow-right ms-1"></i></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Laptop -->
+                            <div class="col-xl-3 col-md-6 cat-card-item" data-cat="laptop">
+                                <div class="card border-0 shadow-sm category-stat-card border-start border-info border-4 p-3 bg-white h-100" onclick="filterAndShowProducts('laptop')" style="cursor: pointer;" title="Xem các mẫu Laptop">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="badge bg-info-subtle text-info fw-bold mb-1">
+                                                <i class="fas fa-laptop me-1"></i> Laptop & PC
+                                            </span>
+                                            <h3 class="mb-0 fw-bold text-dark" id="catLaptopCount">0</h3>
+                                            <small class="text-muted">Tồn kho: <strong id="catLaptopStock" class="text-info">0 máy</strong></small>
+                                        </div>
+                                        <div class="cat-icon-box bg-info-subtle text-info">
+                                            <i class="fas fa-laptop"></i>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2 pt-2 border-top d-flex justify-content-between small text-muted">
+                                        <span>Văn phòng & Gaming</span>
+                                        <span class="text-info fw-semibold">Quản lý <i class="fas fa-arrow-right ms-1"></i></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tablet -->
+                            <div class="col-xl-3 col-md-6 cat-card-item" data-cat="tablet">
+                                <div class="card border-0 shadow-sm category-stat-card border-start border-success border-4 p-3 bg-white h-100" onclick="filterAndShowProducts('tablet')" style="cursor: pointer;" title="Xem các mẫu Tablet">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="badge bg-success-subtle text-success fw-bold mb-1">
+                                                <i class="fas fa-tablet-alt me-1"></i> Máy tính bảng
+                                            </span>
+                                            <h3 class="mb-0 fw-bold text-dark" id="catTabletCount">0</h3>
+                                            <small class="text-muted">Tồn kho: <strong id="catTabletStock" class="text-success">0 máy</strong></small>
+                                        </div>
+                                        <div class="cat-icon-box bg-success-subtle text-success">
+                                            <i class="fas fa-tablet-screen-button"></i>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2 pt-2 border-top d-flex justify-content-between small text-muted">
+                                        <span>iPad & Tablet</span>
+                                        <span class="text-success fw-semibold">Quản lý <i class="fas fa-arrow-right ms-1"></i></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Phụ kiện -->
+                            <div class="col-xl-3 col-md-6 cat-card-item" data-cat="accessory">
+                                <div class="card border-0 shadow-sm category-stat-card border-start border-warning border-4 p-3 bg-white h-100" onclick="showSection('accessories')" style="cursor: pointer;" title="Xem danh mục Phụ kiện">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="badge bg-warning-subtle text-warning fw-bold mb-1">
+                                                <i class="fas fa-headphones me-1"></i> Phụ kiện công nghệ
+                                            </span>
+                                            <h3 class="mb-0 fw-bold text-dark" id="catAccessoryCount">0</h3>
+                                            <small class="text-muted">Tồn kho: <strong id="catAccessoryStock" class="text-warning">0 món</strong></small>
+                                        </div>
+                                        <div class="cat-icon-box bg-warning-subtle text-warning">
+                                            <i class="fas fa-headphones-simple"></i>
+                                        </div>
+                                    </div>
+                                    <div class="mt-2 pt-2 border-top d-flex justify-content-between small text-muted">
+                                        <span>Sạc, cáp, tai nghe, ốp</span>
+                                        <span class="text-warning fw-semibold">Quản lý <i class="fas fa-arrow-right ms-1"></i></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     
-                    <!-- Charts Row -->
+                    <!-- Charts Row 1: Doanh thu & Đơn hàng -->
                     <div class="row g-4 mb-4">
                         <div class="col-lg-8 col-md-12">
                             <div class="chart-container">
@@ -211,8 +357,9 @@
                         </div>
                     </div>
                     
+                    <!-- Charts Row 2: 3 Cột: Top Bán chạy, Cơ cấu theo Danh mục, Thương hiệu -->
                     <div class="row g-4 mb-4">
-                        <div class="col-lg-6 col-md-12">
+                        <div class="col-lg-4 col-md-12">
                             <div class="chart-container">
                                 <h5><i class="fas fa-chart-bar me-2"></i>Top 10 sản phẩm bán chạy</h5>
                                 <div class="chart-wrapper">
@@ -220,13 +367,47 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="col-lg-6 col-md-12">
+                        <div class="col-lg-4 col-md-12">
+                            <div class="chart-container">
+                                <h5><i class="fas fa-pie-chart me-2 text-warning"></i>Tỷ trọng theo Danh mục</h5>
+                                <div class="chart-wrapper">
+                                    <canvas id="categoryChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-12">
                             <div class="chart-container">
                                 <h5><i class="fas fa-tags me-2"></i>Sản phẩm theo thương hiệu</h5>
                                 <div class="chart-wrapper">
                                     <canvas id="brandChart"></canvas>
                                 </div>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng Tóm Tắt Tình Trạng Chi Tiết Từng Danh Mục -->
+                    <div class="table-section mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="mb-0"><i class="fas fa-table-list me-2 text-primary"></i>Bảng phân bổ & Tình trạng kho từng Danh mục</h5>
+                            <span class="badge bg-primary-subtle text-primary fw-semibold">Chi tiết theo danh mục</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>STT</th>
+                                        <th>Danh mục</th>
+                                        <th>Mã định danh</th>
+                                        <th>Số mẫu kinh doanh</th>
+                                        <th>Tổng lượng tồn kho</th>
+                                        <th>Tình trạng cung ứng</th>
+                                        <th>Tác vụ</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="categorySummaryTableBody">
+                                    <!-- Rendered dynamically by JS -->
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                     
@@ -268,6 +449,30 @@
                     </div>
                     
                     <div class="table-section">
+                        <!-- Bộ lọc theo danh mục cho bảng sản phẩm -->
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+                            <div class="d-flex align-items-center gap-1 flex-wrap">
+                                <span class="text-muted small fw-semibold me-2"><i class="fas fa-filter text-primary me-1"></i>Lọc theo danh mục:</span>
+                                <div class="btn-group btn-group-sm" role="group" id="productCatFilterGroup">
+                                    <button type="button" class="btn btn-dark active" id="btnFilterCatAll" onclick="filterProductsTableByCategory('all', this)">
+                                        <i class="fas fa-layer-group me-1"></i>Tất cả (<span id="countCatAll">0</span>)
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary" id="btnFilterCatPhone" onclick="filterProductsTableByCategory('phone', this)">
+                                        <i class="fas fa-mobile-alt me-1"></i>Điện thoại (<span id="countCatPhone">0</span>)
+                                    </button>
+                                    <button type="button" class="btn btn-outline-info" id="btnFilterCatLaptop" onclick="filterProductsTableByCategory('laptop', this)">
+                                        <i class="fas fa-laptop me-1"></i>Laptop (<span id="countCatLaptop">0</span>)
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success" id="btnFilterCatTablet" onclick="filterProductsTableByCategory('tablet', this)">
+                                        <i class="fas fa-tablet-alt me-1"></i>Tablet (<span id="countCatTablet">0</span>)
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="text-muted small">
+                                <i class="fas fa-info-circle me-1 text-info"></i>Xem và quản lý sản phẩm chia tách theo từng danh mục
+                            </div>
+                        </div>
+
                         <div class="table-responsive">
                             <table class="table table-hover">
                                 <thead>
@@ -445,6 +650,430 @@
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recommendations Section (AI Recommendation Management) -->
+                <div id="section-recommendations" class="content-section" style="display: none;">
+                    <div class="section-hero-banner banner-recommendations">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-brain me-1 text-warning"></i>Hệ thống AI & Cá nhân hóa</span>
+                            <h3>Quản lý 3 Bộ Lọc Gợi Ý</h3>
+                            <p>Giám sát thuật toán, kiểm tra tham số và mô phỏng thực tế: Lọc độ phổ biến, Lọc nội dung & Lọc cộng tác Cosine</p>
+                        </div>
+                        <div>
+                            <button class="btn btn-warning fw-bold text-dark" onclick="switchRecoTab('tab-reco-simulator')">
+                                <i class="fas fa-vial me-1"></i>Chạy Mô Phỏng Live
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3 Trụ Cột Thuật Toán - Thẻ Tổng Quan -->
+                    <div class="row g-4 mb-4">
+                        <!-- Bộ lọc 1: Độ phổ biến -->
+                        <div class="col-lg-4 col-md-6">
+                            <div class="card border-0 shadow-sm border-start border-danger border-4 p-3 bg-white h-100" onclick="switchRecoTab('tab-reco-popularity')" style="cursor: pointer;">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-danger-subtle text-danger fw-bold">
+                                        <i class="fas fa-fire me-1"></i>1. LỌC ĐỘ PHỔ BIẾN
+                                    </span>
+                                    <span class="badge bg-light text-muted">Cold-Start & Trang chủ</span>
+                                </div>
+                                <h4 class="mb-1 fw-bold text-dark" id="recoPopCount">0</h4>
+                                <p class="text-muted small mb-2">Sản phẩm có điểm phổ biến cao</p>
+                                <div class="pt-2 border-top small text-muted d-flex justify-content-between">
+                                    <span>Top 1 hiện tại:</span>
+                                    <strong class="text-danger text-truncate" style="max-width: 150px;" id="recoTopPopName">-</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bộ lọc 2: Lọc nội dung -->
+                        <div class="col-lg-4 col-md-6">
+                            <div class="card border-0 shadow-sm border-start border-primary border-4 p-3 bg-white h-100" onclick="switchRecoTab('tab-reco-content')" style="cursor: pointer;">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-primary-subtle text-primary fw-bold">
+                                        <i class="fas fa-sliders me-1"></i>2. LỌC NỘI DUNG
+                                    </span>
+                                    <span class="badge bg-light text-muted">Hồ sơ 6 câu hỏi + Hành vi</span>
+                                </div>
+                                <h4 class="mb-1 fw-bold text-dark" id="recoContentProfilesCount">0</h4>
+                                <p class="text-muted small mb-2">Khách hàng đã có hồ sơ sở thích</p>
+                                <div class="pt-2 border-top small text-muted d-flex justify-content-between">
+                                    <span>Quy tắc thương hiệu:</span>
+                                    <strong class="text-primary">80% quen thuộc / 20% mới</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bộ lọc 3: Lọc cộng tác -->
+                        <div class="col-lg-4 col-md-6">
+                            <div class="card border-0 shadow-sm border-start border-success border-4 p-3 bg-white h-100" onclick="switchRecoTab('tab-reco-collab')" style="cursor: pointer;">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge bg-success-subtle text-success fw-bold">
+                                        <i class="fas fa-users-between-lines me-1"></i>3. LỌC CỘNG TÁC
+                                    </span>
+                                    <span class="badge bg-light text-muted">Cosine Similarity</span>
+                                </div>
+                                <h4 class="mb-1 fw-bold text-dark" id="recoMatrixUsersCount">0</h4>
+                                <p class="text-muted small mb-2">Người dùng trong ma trận tương tác</p>
+                                <div class="pt-2 border-top small text-muted d-flex justify-content-between">
+                                    <span>Cặp tương đồng nhất:</span>
+                                    <strong class="text-success text-truncate" style="max-width: 150px;" id="recoTopCollabPair">-</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Tabs Điều Hướng Chi Tiết -->
+                    <ul class="nav nav-pills nav-fill bg-white p-2 rounded-3 shadow-sm mb-4 border" id="recoNavTabs">
+                        <li class="nav-item">
+                            <button class="nav-link active fw-bold" id="btnTabRecoPop" onclick="switchRecoTab('tab-reco-popularity')">
+                                <i class="fas fa-fire text-danger me-2"></i>1. Lọc Độ Phổ Biến
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link fw-bold" id="btnTabRecoContent" onclick="switchRecoTab('tab-reco-content')">
+                                <i class="fas fa-sliders text-primary me-2"></i>2. Lọc Nội Dung
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link fw-bold" id="btnTabRecoCollab" onclick="switchRecoTab('tab-reco-collab')">
+                                <i class="fas fa-users-between-lines text-success me-2"></i>3. Lọc Cộng Tác (Cosine)
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link fw-bold" id="btnTabRecoSim" onclick="switchRecoTab('tab-reco-simulator')">
+                                <i class="fas fa-vial text-warning me-2"></i>4. Trình Mô Phỏng So Sánh
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- TAB 1: LỌC ĐỘ PHỔ BIẾN -->
+                    <div id="tab-reco-popularity" class="reco-subtab">
+                        <div class="card border-0 shadow-sm p-3 mb-4 bg-light">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-circle-info text-danger fa-lg"></i>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">Nguyên lý Thuật toán Lọc Độ Phổ Biến (Popularity-Based Filtering)</h6>
+                                    <small class="text-muted">
+                                        Công thức tính điểm: <code>Điểm = (Lượt xem × 1.5) + (Sao đánh giá × 10) + (Hot ? 25 : 0) + (Bán chạy ? 35 : 0)</code>. 
+                                        Được sử dụng cho người dùng mới chưa đăng nhập (Cold-Start) và hiển thị các sản phẩm xu hướng trên Trang chủ.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-section">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0"><i class="fas fa-ranking-star me-2 text-danger"></i>Bảng xếp hạng Sản phẩm Phổ biến nhất</h5>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="loadRecommendationsOverview()">
+                                    <i class="fas fa-sync me-1"></i>Làm mới
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Hạng</th>
+                                            <th>Sản phẩm</th>
+                                            <th>Thương hiệu</th>
+                                            <th>Giá bán</th>
+                                            <th>Lượt xem</th>
+                                            <th>Đánh giá</th>
+                                            <th>Trạng thái</th>
+                                            <th>Điểm phổ biến</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recoPopularityTableBody">
+                                        <tr><td colspan="8" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: LỌC NỘI DUNG -->
+                    <div id="tab-reco-content" class="reco-subtab" style="display: none;">
+                        <div class="card border-0 shadow-sm p-3 mb-4 bg-light">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-circle-info text-primary fa-lg"></i>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">Nguyên lý Thuật toán Lọc Nội Dung (Content-Based Filtering)</h6>
+                                    <small class="text-muted">
+                                        Đối chiếu vector đặc trưng sản phẩm (Hãng, Giá, RAM, ROM, Nhu cầu) với <strong>Bộ 6 câu hỏi khảo sát Onboarding</strong> 
+                                        và hành vi tích cực của người dùng (Đã mua, Đánh giá 5 sao, Xem lâu ≥ 50s, Thả tim). 
+                                        Áp dụng <strong>Tỷ lệ 80% hãng quen thuộc + 20% hãng mới</strong> để mở rộng khám phá và <strong>Quy tắc 30 ngày</strong> không tương tác thì reset hãng.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="table-section">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h5 class="mb-0"><i class="fas fa-user-gear me-2 text-primary"></i>Hồ sơ Sở thích Khách hàng & Tiêu chí Khảo sát</h5>
+                                <span class="badge bg-primary">Content Vector Profiles</span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Khách hàng</th>
+                                            <th>Hãng yêu thích</th>
+                                            <th>Tầm giá ngân sách</th>
+                                            <th>Nhu cầu sử dụng</th>
+                                            <th>Tiêu chuẩn cấu hình</th>
+                                            <th>Khảo sát</th>
+                                            <th>Tác vụ</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recoContentTableBody">
+                                        <tr><td colspan="7" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: LỌC CỘNG TÁC (COSINE) -->
+                    <div id="tab-reco-collab" class="reco-subtab" style="display: none;">
+                        <div class="card border-0 shadow-sm p-3 mb-4 bg-light">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="fas fa-circle-info text-success fa-lg"></i>
+                                <div>
+                                    <h6 class="mb-0 fw-bold">Nguyên lý Thuật toán Lọc Cộng Tác (User-Based Collaborative Filtering)</h6>
+                                    <small class="text-muted">
+                                        Xây dựng ma trận tương tác người dùng - sản phẩm. Tính độ tương đồng giữa 2 người dùng u và v bằng 
+                                        công thức Cosine Similarity: <code>sim(u, v) = (u · v) / (||u|| × ||v||)</code>. Khi 2 tài khoản có hành vi mua/xem sản phẩm giống nhau, hệ thống sẽ đề xuất chéo các sản phẩm từ người này sang người kia.
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- CARD ĐỐI TƯỢNG TƯƠNG ĐỒNG CAO NHẤT (TOP MATCH SPOTLIGHT) -->
+                        <div id="collabTopMatchCard" class="card border-0 shadow-sm mb-4 text-white overflow-hidden" style="background: linear-gradient(135deg, #064e3b 0%, #047857 50%, #10b981 100%); border-radius: 16px;">
+                            <div class="card-body p-4 position-relative">
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge bg-warning text-dark fw-bold px-3 py-2 rounded-pill fs-6 shadow-sm">
+                                            <i class="fas fa-crown me-1"></i>CẶP TÀI KHOẢN CÓ GU MUA SẮM GIỐNG NHAU NHẤT
+                                        </span>
+                                        <span class="badge bg-white bg-opacity-25 text-white px-2 py-1 rounded-pill">
+                                            <i class="fas fa-bolt me-1 text-warning"></i>Cosine Top Match
+                                        </span>
+                                    </div>
+                                    <div class="text-end">
+                                        <span class="badge bg-white text-dark fw-bold px-3 py-2 rounded-pill fs-6 shadow-sm" id="topMatchScoreBadge">
+                                            Độ tương đồng: 0.707 (70.7%)
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="row align-items-center g-4">
+                                    <!-- Cột 1: Hai tài khoản bắt tay -->
+                                    <div class="col-lg-5">
+                                        <div class="d-flex align-items-center justify-content-center bg-white bg-opacity-10 p-3 rounded-4 border border-white border-opacity-25">
+                                            <!-- User 1 -->
+                                            <div class="text-center flex-fill">
+                                                <div class="avatar-circle mx-auto mb-2 bg-white text-success fw-bold d-flex align-items-center justify-content-center shadow" style="width: 52px; height: 52px; border-radius: 50%; font-size: 20px;" id="topMatchUser1Avatar">A</div>
+                                                <h6 class="fw-bold mb-0 text-white" id="topMatchUser1Name">Nguyễn Văn A</h6>
+                                                <small class="text-white-50" id="topMatchUser1Id">ID: #2</small>
+                                            </div>
+
+                                            <!-- Icon bắt tay / tương đồng -->
+                                            <div class="px-3 text-center">
+                                                <div class="badge bg-warning text-dark px-3 py-1 rounded-pill mb-1 shadow-sm">
+                                                    <i class="fas fa-handshake fa-lg"></i>
+                                                </div>
+                                                <div class="small fw-bold text-warning" id="topMatchStrengthText">Rất cao</div>
+                                            </div>
+
+                                            <!-- User 2 -->
+                                            <div class="text-center flex-fill">
+                                                <div class="avatar-circle mx-auto mb-2 bg-white text-success fw-bold d-flex align-items-center justify-content-center shadow" style="width: 52px; height: 52px; border-radius: 50%; font-size: 20px;" id="topMatchUser2Avatar">H</div>
+                                                <h6 class="fw-bold mb-0 text-white" id="topMatchUser2Name">Huy Phan</h6>
+                                                <small class="text-white-50" id="topMatchUser2Id">ID: #9</small>
+                                            </div>
+                                        </div>
+                                        <div class="mt-2 text-white-50 small text-center font-monospace" id="topMatchFormulaText">
+                                            <i class="fas fa-square-root-variable me-1"></i>sim(u, v) = (10) / (2.828 × 5.000) = 0.707
+                                        </div>
+                                    </div>
+
+                                    <!-- Cột 2: Sản phẩm tương tác chung nổi bật -->
+                                    <div class="col-lg-4">
+                                        <div class="bg-white text-dark p-3 rounded-4 shadow-sm h-100">
+                                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                                <span class="badge bg-success-subtle text-success fw-semibold">
+                                                    <i class="fas fa-bag-shopping me-1"></i>Sản phẩm mua / tương tác chung
+                                                </span>
+                                                <span class="badge bg-light text-muted border" id="topMatchSharedCountBadge">1 SP</span>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-3" id="topMatchSharedProdBox">
+                                                <img src="" id="topMatchSharedProdImg" class="rounded border object-fit-cover shadow-sm" style="width: 56px; height: 56px; min-width: 56px;" alt="SP chung">
+                                                <div class="overflow-hidden">
+                                                    <h6 class="fw-bold mb-1 text-truncate" id="topMatchSharedProdName">iPhone 16 Pro Max 256GB</h6>
+                                                    <div class="text-danger fw-bold small mb-1" id="topMatchSharedProdPrice">34.990.000đ</div>
+                                                    <div class="d-flex flex-wrap gap-1" id="topMatchSharedProdActions">
+                                                        <!-- user action badges -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Cột 3: Nút hành động nhanh -->
+                                    <div class="col-lg-3 text-lg-end text-center">
+                                        <button class="btn btn-warning fw-bold text-dark w-100 mb-2 py-2 shadow-sm" id="btnOpenTopMatchModal" onclick="openTopMatchModal()">
+                                            <i class="fas fa-magnifying-glass-chart me-1"></i>Đối Chiếu Chi Tiết
+                                        </button>
+                                        <button class="btn btn-outline-light w-100 py-2" id="btnSimulateTopMatch" onclick="simulateTopMatch()">
+                                            <i class="fas fa-play me-1"></i>Mô Phỏng Gợi Ý
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BẢNG DANH SÁCH CHI TIẾT TẤT CẢ CÁC CẶP TÀI KHOẢN -->
+                        <div class="table-section">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
+                                <div>
+                                    <h5 class="mb-1"><i class="fas fa-network-wired me-2 text-success"></i>Bảng Ma Trận Tương Đồng Cosine Giữa Các Tài Khoản</h5>
+                                    <small class="text-muted" id="collabTableSubtitle">Hiển thị các cặp tài khoản có hành vi mua sắm, xem và đánh giá</small>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <div class="btn-group btn-group-sm bg-white p-1 rounded-3 border shadow-sm" role="group">
+                                        <button type="button" class="btn btn-success fw-bold" id="btnCollabFilterSimilarOnly" onclick="setCollabFilter('similar_only')">
+                                            <i class="fas fa-fire me-1 text-warning"></i>Chỉ Hiện Tài Khoản Tương Đồng (> 0)
+                                        </button>
+                                        <button type="button" class="btn btn-outline-secondary fw-semibold" id="btnCollabFilterAll" onclick="setCollabFilter('all')">
+                                            Tất Cả Cặp Đôi (Gồm 0.000)
+                                        </button>
+                                    </div>
+                                    <div class="input-group input-group-sm" style="width: 230px;">
+                                        <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                                        <input type="text" class="form-control" id="collabSearchInput" placeholder="Tìm tên hoặc ID khách..." oninput="onCollabSearchChange()">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 50px;">STT</th>
+                                            <th style="width: 200px;">Tài khoản A</th>
+                                            <th style="width: 200px;">Tài khoản B (Láng giềng)</th>
+                                            <th>Sản phẩm tương tác chung (Hành vi giống nhau)</th>
+                                            <th style="width: 170px;">Độ tương đồng (Cosine)</th>
+                                            <th style="width: 130px;">Mức độ</th>
+                                            <th style="width: 140px;">Thao tác</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recoCollabTableBody">
+                                        <tr><td colspan="7" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: TRÌNH MÔ PHỎNG SO SÁNH LIVE -->
+                    <div id="tab-reco-simulator" class="reco-subtab" style="display: none;">
+                        <!-- Thanh điều khiển mô phỏng -->
+                        <div class="card border-0 shadow-sm p-3 mb-4 bg-white">
+                            <div class="row g-3 align-items-center">
+                                <div class="col-md-5">
+                                    <label class="form-label fw-bold small text-muted mb-1">
+                                        <i class="fas fa-user-check me-1 text-primary"></i>Chọn khách hàng để chạy kiểm thử:
+                                    </label>
+                                    <select class="form-select" id="simUserSelect">
+                                        <option value="">-- Đang nạp danh sách khách hàng --</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label fw-bold small text-muted mb-1">Số lượng gợi ý mỗi bộ lọc:</label>
+                                    <select class="form-select" id="simLimitSelect">
+                                        <option value="4">4 sản phẩm</option>
+                                        <option value="6" selected>6 sản phẩm</option>
+                                        <option value="8">8 sản phẩm</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button class="btn btn-primary w-100 fw-bold py-2" onclick="runRecommendationSimulation()">
+                                        <i class="fas fa-play me-1"></i>Chạy Mô Phỏng 3 Thuật Toán
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Khung thông tin khách hàng đang được mô phỏng -->
+                        <div id="simUserInfoBox" class="alert alert-light border shadow-sm p-3 mb-4" style="display: none;">
+                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                                <div>
+                                    <h6 class="mb-1 fw-bold text-dark" id="simTargetName">Khách hàng</h6>
+                                    <small class="text-muted" id="simTargetEmail">email@example.com</small>
+                                </div>
+                                <div id="simTargetCriteriaBadges" class="d-flex flex-wrap gap-1">
+                                    <!-- Badges -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- KẾT QUẢ ĐỐI CHIẾU 4 CỘT -->
+                        <div class="row g-3" id="simResultsContainer">
+                            <!-- Cột 1: Lọc Độ Phổ Biến -->
+                            <div class="col-xl-3 col-md-6">
+                                <div class="card border-0 shadow-sm h-100 bg-white">
+                                    <div class="card-header bg-danger-subtle text-danger fw-bold py-2 d-flex justify-content-between align-items-center">
+                                        <span><i class="fas fa-fire me-1"></i>1. Lọc Độ Phổ Biến</span>
+                                        <span class="badge bg-danger text-white">Cold-Start</span>
+                                    </div>
+                                    <div class="card-body p-2" id="simPopResults">
+                                        <div class="text-center py-4 text-muted small">Bấm nút "Chạy Mô Phỏng" để đối chiếu</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cột 2: Lọc Nội Dung -->
+                            <div class="col-xl-3 col-md-6">
+                                <div class="card border-0 shadow-sm h-100 bg-white">
+                                    <div class="card-header bg-primary-subtle text-primary fw-bold py-2 d-flex justify-content-between align-items-center">
+                                        <span><i class="fas fa-sliders me-1"></i>2. Lọc Nội Dung</span>
+                                        <span class="badge bg-primary text-white">Profile & 80/20</span>
+                                    </div>
+                                    <div class="card-body p-2" id="simContentResults">
+                                        <div class="text-center py-4 text-muted small">Bấm nút "Chạy Mô Phỏng" để đối chiếu</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cột 3: Lọc Cộng Tác -->
+                            <div class="col-xl-3 col-md-6">
+                                <div class="card border-0 shadow-sm h-100 bg-white">
+                                    <div class="card-header bg-success-subtle text-success fw-bold py-2 d-flex justify-content-between align-items-center">
+                                        <span><i class="fas fa-users-between-lines me-1"></i>3. Lọc Cộng Tác</span>
+                                        <span class="badge bg-success text-white">Cosine Sim</span>
+                                    </div>
+                                    <div class="card-body p-2" id="simCollabResults">
+                                        <div class="text-center py-4 text-muted small">Bấm nút "Chạy Mô Phỏng" để đối chiếu</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cột 4: Lọc Kết Hợp (Hybrid) -->
+                            <div class="col-xl-3 col-md-6">
+                                <div class="card border-0 shadow-sm h-100 bg-white">
+                                    <div class="card-header bg-warning-subtle text-warning-emphasis fw-bold py-2 d-flex justify-content-between align-items-center">
+                                        <span><i class="fas fa-brain me-1"></i>4. Lọc Kết Hợp (Hybrid)</span>
+                                        <span class="badge bg-warning text-dark">Thực tế Web</span>
+                                    </div>
+                                    <div class="card-body p-2" id="simHybridResults">
+                                        <div class="text-center py-4 text-muted small">Bấm nút "Chạy Mô Phỏng" để đối chiếu</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -789,11 +1418,36 @@
                             </div>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">URL Hình ảnh <span class="text-danger">*</span></label>
-                            <input type="url" class="form-control" id="productImage" required placeholder="https://cdn.tgdd.vn/Products/Images/42/..." onchange="previewProductImage()">
-                            <small class="text-muted">Nhập URL hình ảnh sản phẩm</small>
-                            <div id="imagePreview" class="mt-2" style="display: none;">
-                                <img id="previewImg" src="" alt="Preview" class="img-thumbnail" style="max-width: 200px; max-height: 200px;">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-image me-1 text-primary"></i>Hình ảnh sản phẩm <span class="text-danger">*</span>
+                            </label>
+                            
+                            <!-- Upload ảnh từ máy tính -->
+                            <div class="card p-3 border-2 bg-light mb-2">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <input type="file" class="form-control" id="productImageFile" accept="image/png, image/jpeg, image/jpg, image/webp" onchange="handleProductImageUpload(event)">
+                                    <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" onclick="clearProductImageUpload()" title="Hủy ảnh">
+                                        <i class="fas fa-times"></i> Xóa
+                                    </button>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-upload me-1 text-success"></i><strong>Tải ảnh từ máy tính:</strong> Ảnh được lưu trữ vĩnh viễn trên máy chủ backend (/uploads).
+                                    </small>
+                                    <span id="productImageUploadBadge" class="badge bg-secondary">Chưa chọn file</span>
+                                </div>
+                            </div>
+
+                            <!-- Hoặc link URL dự phòng -->
+                            <div class="input-group input-group-sm mb-2">
+                                <span class="input-group-text"><i class="fas fa-link me-1"></i>URL ảnh</span>
+                                <input type="text" class="form-control" id="productImage" placeholder="Đường dẫn ảnh trên máy chủ (/uploads/...)" onchange="previewProductImage()">
+                            </div>
+
+                            <!-- Khung xem trước ảnh -->
+                            <div id="imagePreview" class="text-center p-2 border rounded bg-white mt-2" style="display: none;">
+                                <img id="previewImg" src="" alt="Preview" class="img-thumbnail" style="max-height: 180px; object-fit: contain;">
+                                <div id="imagePreviewInfo" class="small text-success mt-1 fw-semibold"></div>
                             </div>
                         </div>
                         <div class="mb-3">
@@ -1296,8 +1950,37 @@
                             <small class="text-muted">Nhập các thương hiệu/sản phẩm tương thích, cách nhau bởi dấu phẩy</small>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">URL Hình ảnh <span class="text-danger">*</span></label>
-                            <input type="url" class="form-control" id="accessoryImage" required placeholder="https://example.com/image.jpg">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-image me-1 text-primary"></i>Hình ảnh phụ kiện <span class="text-danger">*</span>
+                            </label>
+                            
+                            <!-- Upload ảnh từ máy tính -->
+                            <div class="card p-3 border-2 bg-light mb-2">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <input type="file" class="form-control" id="accessoryImageFile" accept="image/png, image/jpeg, image/jpg, image/webp" onchange="handleAccessoryImageUpload(event)">
+                                    <button type="button" class="btn btn-outline-danger btn-sm text-nowrap" onclick="clearAccessoryImageUpload()" title="Hủy ảnh">
+                                        <i class="fas fa-times"></i> Xóa
+                                    </button>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center flex-wrap gap-1">
+                                    <small class="text-muted">
+                                        <i class="fas fa-upload me-1 text-success"></i><strong>Tải ảnh từ máy tính:</strong> Lưu trên máy chủ backend (/uploads).
+                                    </small>
+                                    <span id="accessoryImageUploadBadge" class="badge bg-secondary">Chưa chọn file</span>
+                                </div>
+                            </div>
+
+                            <!-- Link URL -->
+                            <div class="input-group input-group-sm mb-2">
+                                <span class="input-group-text"><i class="fas fa-link me-1"></i>URL ảnh</span>
+                                <input type="text" class="form-control" id="accessoryImage" placeholder="Đường dẫn ảnh trên máy chủ (/uploads/...)" onchange="previewAccessoryImage()">
+                            </div>
+
+                            <!-- Xem trước ảnh -->
+                            <div id="accessoryImagePreview" class="text-center p-2 border rounded bg-white mt-2" style="display: none;">
+                                <img id="accessoryPreviewImg" src="" alt="Preview" class="img-thumbnail" style="max-height: 150px; object-fit: contain;">
+                                <div id="accessoryImagePreviewInfo" class="small text-success mt-1 fw-semibold"></div>
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Mô tả</label>
@@ -1309,6 +1992,36 @@
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
                     <button type="button" class="btn btn-primary" onclick="saveAccessory()">
                         <i class="fas fa-save"></i> Lưu lại
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Đối Chiếu Chi Tiết Tương Đồng 2 Tài Khoản (Cosine Similarity) -->
+    <div class="modal fade" id="modalCompareUsers" tabindex="-1" aria-labelledby="modalCompareUsersTitle" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header text-white py-3" style="background: linear-gradient(135deg, #064e3b 0%, #047857 100%);">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fas fa-users-viewfinder text-warning fa-lg"></i>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="modalCompareUsersTitle">Đối Chiếu Chi Tiết Gu Mua Sắm & Thuật Toán Cosine</h5>
+                            <small class="text-white-50">So sánh hành vi tương tác và các sản phẩm hệ thống đề xuất chéo</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 bg-light" id="modalCompareUsersBody">
+                    <!-- Dynamic comparison content -->
+                </div>
+                <div class="modal-footer bg-white border-top">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                    <button type="button" class="btn btn-primary" id="btnModalSimUser1" onclick="runSimFromModal(1)">
+                        <i class="fas fa-play me-1"></i>Mô Phỏng Gợi Ý Cho Tài Khoản A
+                    </button>
+                    <button type="button" class="btn btn-success" id="btnModalSimUser2" onclick="runSimFromModal(2)">
+                        <i class="fas fa-play me-1"></i>Mô Phỏng Gợi Ý Cho Tài Khoản B
                     </button>
                 </div>
             </div>

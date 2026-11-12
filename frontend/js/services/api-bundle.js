@@ -26,6 +26,7 @@ const API_CONFIG = {
     ADMIN_USER_KEY: 'admin_user',
     ENDPOINTS: {
         AUTH_LOGIN: '/auth/login',
+        AUTH_GOOGLE_LOGIN: '/auth/google-login',
         AUTH_REGISTER: '/auth/register',
         AUTH_PROFILE: '/auth/profile',
         AUTH_UPDATE_PROFILE: '/auth/profile',
@@ -88,12 +89,14 @@ class HttpClient {
         return localStorage.getItem(this.tokenKey) || sessionStorage.getItem(this.tokenKey);
     }
 
-    getHeaders(customHeaders = {}) {
+    getHeaders(customHeaders = {}, isFormData = false) {
         const headers = {
-            'Content-Type': 'application/json',
             'Accept': 'application/json',
             ...customHeaders
         };
+        if (!isFormData && !headers['Content-Type']) {
+            headers['Content-Type'] = 'application/json';
+        }
         const token = this.getToken();
         if (token) {
             headers['Authorization'] = `Bearer ${token}`;
@@ -103,14 +106,18 @@ class HttpClient {
 
     async request(endpoint, options = {}) {
         const url = endpoint.startsWith('http') ? endpoint : `${this.baseURL}${endpoint}`;
+        const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+
         const config = {
             method: options.method || 'GET',
-            headers: this.getHeaders(options.headers),
+            headers: this.getHeaders(options.headers, isFormData),
             ...options
         };
 
-        if (options.body && typeof options.body === 'object') {
+        if (options.body && typeof options.body === 'object' && !isFormData) {
             config.body = JSON.stringify(options.body);
+        } else if (isFormData) {
+            config.body = options.body;
         }
 
         const controller = new AbortController();
@@ -180,6 +187,10 @@ class HttpClient {
     delete(endpoint) {
         return this.request(endpoint, { method: 'DELETE' });
     }
+
+    upload(endpoint, formData) {
+        return this.request(endpoint, { method: 'POST', body: formData });
+    }
 }
 
 const httpClient = new HttpClient();
@@ -206,6 +217,23 @@ const AuthService = {
 
     async register(userData) {
         return await httpClient.post(API_CONFIG.ENDPOINTS.AUTH_REGISTER, userData);
+    },
+
+    async googleLogin(googlePayload) {
+        const res = await httpClient.post(API_CONFIG.ENDPOINTS.AUTH_GOOGLE_LOGIN || '/auth/google-login', googlePayload);
+        const token = res.token || (res.data && res.data.token);
+        const user = res.user || (res.data && res.data.user) || {};
+        if (token) {
+            localStorage.removeItem(API_CONFIG.TOKEN_KEY);
+            localStorage.removeItem(API_CONFIG.USER_KEY);
+            sessionStorage.removeItem(API_CONFIG.TOKEN_KEY);
+            sessionStorage.removeItem(API_CONFIG.USER_KEY);
+            sessionStorage.removeItem('tgdd_onboarding_skipped_session');
+
+            localStorage.setItem(API_CONFIG.TOKEN_KEY, token);
+            localStorage.setItem(API_CONFIG.USER_KEY, JSON.stringify(user));
+        }
+        return res;
     },
 
     async adminLogin(username, password) {
@@ -635,6 +663,14 @@ const AdminService = {
 
     async getRevenue(period = 'month') {
         return await httpClient.get(API_CONFIG.ENDPOINTS.ADMIN_REVENUE, { period });
+    },
+
+    async getRecommendationOverview() {
+        return await httpClient.get('/admin/recommendations/overview');
+    },
+
+    async simulateRecommendations(userId, limit = 6) {
+        return await httpClient.get('/admin/recommendations/simulate', { userId, limit });
     }
 };
 
@@ -708,6 +744,14 @@ const PersonalizationService = {
     }
 };
 
+const UploadService = {
+    async uploadImage(file) {
+        const formData = new FormData();
+        formData.append('image', file);
+        return await httpClient.upload('/upload/single', formData);
+    }
+};
+
 // Global exports
 if (typeof window !== 'undefined') {
     window.API_CONFIG = API_CONFIG;
@@ -722,5 +766,6 @@ if (typeof window !== 'undefined') {
     window.SettingService = SettingService;
     window.AdminService = AdminService;
     window.PersonalizationService = PersonalizationService;
+    window.UploadService = UploadService;
 }
 

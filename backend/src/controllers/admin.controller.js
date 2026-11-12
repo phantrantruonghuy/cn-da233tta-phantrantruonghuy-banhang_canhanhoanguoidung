@@ -314,6 +314,257 @@ class AdminController {
             return sendError(res, error.message);
         }
     }
+
+    /**
+     * Lấy toàn bộ dữ liệu quản lý & giám sát 3 bộ lọc gợi ý AI:
+     * 1. Lọc độ phổ biến (Popularity)
+     * 2. Lọc nội dung (Content-based)
+     * 3. Lọc cộng tác Cosine (Collaborative)
+     */
+    async getRecommendationOverview(req, res, next) {
+        try {
+            const personalizationRepo = require('../repositories/personalization.repository');
+            const [popularProducts, preferences, users, matrix] = await Promise.all([
+                personalizationRepo.getPopularProducts(15),
+                UserPreference.findAll({ raw: true }),
+                userRepository.findAll({ role: ROLES.USER }),
+                personalizationRepo.buildUserItemInteractionMatrix()
+            ]);
+
+            const userMap = new Map();
+            users.forEach(u => userMap.set(Number(u.id), u));
+
+            // 1. Phổ biến (Popularity): Top sản phẩm kèm công thức tính
+            const popularityList = popularProducts.map((p, idx) => {
+                const viewCount = Number(p.viewCount || 0);
+                const rating = Number(p.rating || 5);
+                const isHot = p.hot ? 25 : 0;
+                const isBestSelling = p.bestSelling ? 35 : 0;
+                const score = Math.round(viewCount * 1.5 + rating * 10 + isHot + isBestSelling);
+                return {
+                    rank: idx + 1,
+                    id: p.id,
+                    name: p.name,
+                    brand: p.brand,
+                    price: Number(p.price || 0),
+                    image: p.image,
+                    viewCount,
+                    rating,
+                    hot: !!p.hot,
+                    bestSelling: !!p.bestSelling,
+                    popularityScore: score
+                };
+            });
+
+            // 2. Nội dung (Content-based): Danh sách hồ sơ khảo sát 6 câu hỏi
+            const contentProfiles = preferences.map(pref => {
+                const u = userMap.get(Number(pref.userId)) || { name: 'Khách hàng #' + pref.userId, email: '' };
+                const survey = typeof pref.surveyData === 'string' ? JSON.parse(pref.surveyData || '{}') : (pref.surveyData || {});
+                const brands = typeof pref.favoriteBrands === 'string' ? JSON.parse(pref.favoriteBrands || '[]') : (pref.favoriteBrands || []);
+                return {
+                    userId: pref.userId,
+                    userName: u.name,
+                    userEmail: u.email,
+                    favoriteBrands: brands,
+                    minBudget: Number(pref.minBudget || 0),
+                    maxBudget: Number(pref.maxBudget || 0),
+                    usageNeeds: survey.usageNeeds || [],
+                    ramStorageLevel: survey.ramStorageLevel || '',
+                    screenPreference: survey.screenPreference || '',
+                    prioritizeDiscount: !!survey.prioritizeDiscount,
+                    onboardingCompleted: !!pref.onboardingCompleted,
+                    updatedAt: pref.updatedAt
+                };
+            });
+
+            // 3. Cộng tác (Collaborative): Tính các cặp người dùng có tương đồng Cosine
+            const uids = Array.from(matrix.keys());
+
+            // Thu thập toàn bộ ID sản phẩm có trong ma trận tương tác để nạp thông tin hình ảnh, tên, giá
+            const allPids = new Set();
+            for (const vec of matrix.values()) {
+                if (vec && typeof vec.keys === 'function') {
+                    for (const pid of vec.keys()) {
+                        allPids.add(Number(pid));
+                    }
+                }
+            }
+
+            const matrixProducts = allPids.size > 0
+                ? await Product.findAll({
+                    where: { id: Array.from(allPids) },
+                    attributes: ['id', 'name', 'brand', 'price', 'image', 'category']
+                })
+                : [];
+            const matrixProductMap = new Map();
+            matrixProducts.forEach(p => matrixProductMap.set(Number(p.id), typeof p.toJSON === 'function' ? p.toJSON() : p));
+
+            const getActionMeta = (weight) => {
+                const w = Number(weight || 0);
+                if (w >= 5) {
+                    return { label: 'Đã mua hàng', badge: 'bg-success', icon: 'fa-cart-shopping', weight: w };
+                }
+                if (w >= 4) {
+                    return { label: 'Đánh giá tốt', badge: 'bg-primary', icon: 'fa-star', weight: w };
+                }
+                if (w >= 2) {
+                    return { label: 'Yêu thích / Xem kỹ', badge: 'bg-info text-dark', icon: 'fa-heart', weight: w };
+                }
+                return { label: 'Đã xem sản phẩm', badge: 'bg-secondary', icon: 'fa-eye', weight: w };
+            };
+
+            const similarPairs = [];
+            for (let i = 0; i < uids.length; i++) {
+                for (let j = i + 1; j < uids.length; j++) {
+                    const u1Id = uids[i];
+                    const u2Id = uids[j];
+                    const vec1 = matrix.get(u1Id);
+                    const vec2 = matrix.get(u2Id);
+                    const sim = personalizationRepo.computeCosineSimilarity(vec1, vec2);
+                    const u1 = userMap.get(Number(u1Id)) || { name: 'User #' + u1Id };
+                    const u2 = userMap.get(Number(u2Id)) || { name: 'User #' + u2Id };
+
+                    const sharedProducts = [];
+                    const recommendationsForUser1 = [];
+                    const recommendationsForUser2 = [];
+
+                    let dotProduct = 0;
+                    let norm1Sq = 0;
+                    let norm2Sq = 0;
+
+                    if (vec1) {
+                        for (const [pId, w1] of vec1.entries()) {
+                            norm1Sq += w1 * w1;
+                            const prod = matrixProductMap.get(Number(pId));
+                            if (vec2 && vec2.has(pId)) {
+                                const w2 = vec2.get(pId);
+                                dotProduct += w1 * w2;
+                                if (prod) {
+                                    sharedProducts.push({
+                                        id: prod.id,
+                                        name: prod.name,
+                                        brand: prod.brand,
+                                        price: Number(prod.price || 0),
+                                        image: prod.image,
+                                        category: prod.category,
+                                        weight1: w1,
+                                        weight2: w2,
+                                        action1: getActionMeta(w1),
+                                        action2: getActionMeta(w2)
+                                    });
+                                }
+                            } else if (prod) {
+                                recommendationsForUser2.push({
+                                    id: prod.id,
+                                    name: prod.name,
+                                    brand: prod.brand,
+                                    price: Number(prod.price || 0),
+                                    image: prod.image,
+                                    category: prod.category,
+                                    sourceAction: getActionMeta(w1)
+                                });
+                            }
+                        }
+                    }
+
+                    if (vec2) {
+                        for (const [pId, w2] of vec2.entries()) {
+                            norm2Sq += w2 * w2;
+                            const prod = matrixProductMap.get(Number(pId));
+                            if (prod && vec1 && !vec1.has(pId)) {
+                                recommendationsForUser1.push({
+                                    id: prod.id,
+                                    name: prod.name,
+                                    brand: prod.brand,
+                                    price: Number(prod.price || 0),
+                                    image: prod.image,
+                                    category: prod.category,
+                                    sourceAction: getActionMeta(w2)
+                                });
+                            }
+                        }
+                    }
+
+                    const norm1 = Math.sqrt(norm1Sq);
+                    const norm2 = Math.sqrt(norm2Sq);
+                    const mathFormula = norm1 > 0 && norm2 > 0
+                        ? `(${dotProduct}) / (${norm1.toFixed(3)} × ${norm2.toFixed(3)}) = ${sim.toFixed(3)}`
+                        : '0 / 0 = 0.000';
+
+                    similarPairs.push({
+                        pairKey: `${u1Id}_${u2Id}`,
+                        user1: { id: u1Id, name: u1.name, email: u1.email || '' },
+                        user2: { id: u2Id, name: u2.name, email: u2.email || '' },
+                        cosineSimilarity: Math.round(sim * 1000) / 1000,
+                        sharedItemsCount: sharedProducts.length,
+                        sharedProducts,
+                        recommendationsForUser1,
+                        recommendationsForUser2,
+                        mathDetails: {
+                            dotProduct: Math.round(dotProduct * 100) / 100,
+                            norm1: Math.round(norm1 * 1000) / 1000,
+                            norm2: Math.round(norm2 * 1000) / 1000,
+                            formula: mathFormula
+                        },
+                        strength: sim >= 0.7 ? 'Rất cao' : sim >= 0.4 ? 'Cao' : sim > 0 ? 'Trung bình' : 'Chưa có hành vi chung'
+                    });
+                }
+            }
+
+            similarPairs.sort((a, b) => b.cosineSimilarity - a.cosineSimilarity);
+
+            return sendSuccess(res, {
+                summary: {
+                    totalUsersInMatrix: uids.length,
+                    totalSurveyProfiles: preferences.length,
+                    popularProductsCount: popularProducts.length,
+                    matrixInteractionPairs: similarPairs.length
+                },
+                popularityList,
+                contentProfiles,
+                similarPairs,
+                usersList: users.map(u => ({ id: u.id, name: u.name, email: u.email }))
+            });
+        } catch (error) {
+            return sendError(res, error.message);
+        }
+    }
+
+    /**
+     * Chạy mô phỏng kiểm thử gợi ý đồng thời cả 3 bộ lọc + Hybrid cho 1 User cụ thể
+     */
+    async simulateRecommendations(req, res, next) {
+        try {
+            const userId = Number(req.query.userId) || 2;
+            const limit = Number(req.query.limit) || 6;
+
+            const [pop, content, collab, hybrid, pref, user] = await Promise.all([
+                personalizationService.recommendByPopularity(limit),
+                personalizationService.recommendByContent(userId, limit),
+                personalizationService.recommendByCollaborative(userId, limit),
+                personalizationService.getRecommendations(userId, 'hybrid', limit),
+                personalizationService.getPreference(userId).catch(() => null),
+                userRepository.findById(userId).catch(() => null)
+            ]);
+
+            return sendSuccess(res, {
+                targetUser: {
+                    id: userId,
+                    name: user ? user.name : 'Khách vãng lai',
+                    email: user ? user.email : '',
+                    preference: pref
+                },
+                results: {
+                    popularity: pop,
+                    content: content,
+                    collaborative: collab,
+                    hybrid: hybrid
+                }
+            });
+        } catch (error) {
+            return sendError(res, error.message);
+        }
+    }
 }
 
 module.exports = new AdminController();

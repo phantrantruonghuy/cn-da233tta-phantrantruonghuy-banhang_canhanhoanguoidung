@@ -10,6 +10,7 @@ const settingRoutes = require('./setting.routes');
 const uploadRoutes = require('./upload.routes');
 const adminRoutes = require('./admin.routes');
 const personalizationRoutes = require('./personalization.routes');
+const cartRoutes = require('./cart.routes');
 const settingController = require('../controllers/setting.controller');
 
 // Mount Modules
@@ -23,6 +24,7 @@ router.use('/upload', uploadRoutes);
 router.use('/admin', adminRoutes);
 router.use('/personalization', personalizationRoutes);
 router.use('/user', personalizationRoutes);
+router.use('/cart', cartRoutes);
 
 // Contact endpoint
 router.post('/contact', settingController.contact);

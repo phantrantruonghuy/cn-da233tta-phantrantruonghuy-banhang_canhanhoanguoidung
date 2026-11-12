@@ -110,18 +110,29 @@ class AuthService {
     }
 
     getGoogleAdminConfig() {
+        try {
+            require('dotenv').config({ override: true });
+        } catch (e) {}
+
         const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
-        const allowedEmails = (process.env.ADMIN_GOOGLE_EMAILS || '').trim();
+        const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+        const callbackUrl = (process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5000/api/auth/google/callback').trim();
+        const allowedEmails = (process.env.ADMIN_GOOGLE_EMAILS || 'truonghuyy2005@gmail.com').trim();
         return {
             clientId,
+            hasClientSecret: Boolean(clientSecret),
+            clientSecretMasked: clientSecret ? (clientSecret.slice(0, 8) + '...' + clientSecret.slice(-4)) : '',
+            callbackUrl,
             allowedEmails,
-            isConfigured: Boolean(clientId)
+            isConfigured: Boolean(clientId && clientSecret)
         };
     }
 
-    async saveGoogleAdminConfig({ clientId, allowedEmails }) {
+    async saveGoogleAdminConfig({ clientId, clientSecret, callbackUrl, allowedEmails }) {
         const cleanClientId = (clientId || '').trim();
-        const cleanEmails = (allowedEmails || '')
+        const cleanClientSecret = (clientSecret || '').trim();
+        const cleanCallbackUrl = (callbackUrl || 'http://localhost:5000/api/auth/google/callback').trim();
+        const cleanEmails = (allowedEmails || 'truonghuyy2005@gmail.com')
             .split(',')
             .map(e => e.trim().toLowerCase())
             .filter(e => e && e.includes('@'))
@@ -136,6 +147,10 @@ class AuthService {
         }
 
         process.env.GOOGLE_CLIENT_ID = cleanClientId;
+        if (cleanClientSecret) {
+            process.env.GOOGLE_CLIENT_SECRET = cleanClientSecret;
+        }
+        process.env.GOOGLE_CALLBACK_URL = cleanCallbackUrl;
         process.env.ADMIN_GOOGLE_EMAILS = cleanEmails;
 
         const envPath = path.resolve(__dirname, '../../.env');
@@ -153,10 +168,294 @@ class AuthService {
         };
 
         envContent = upsertEnvVar(envContent, 'GOOGLE_CLIENT_ID', cleanClientId);
+        if (cleanClientSecret) {
+            envContent = upsertEnvVar(envContent, 'GOOGLE_CLIENT_SECRET', cleanClientSecret);
+        }
+        envContent = upsertEnvVar(envContent, 'GOOGLE_CALLBACK_URL', cleanCallbackUrl);
         envContent = upsertEnvVar(envContent, 'ADMIN_GOOGLE_EMAILS', cleanEmails);
         fs.writeFileSync(envPath, envContent, 'utf8');
 
         return this.getGoogleAdminConfig();
+    }
+
+    /**
+     * Xử lý xác thực Google OAuth 2.0 Authorization Code Flow
+     * Nhận Authorization Code từ Google Callback, đổi lấy Access Token và truy vấn thông tin Profile thật từ máy chủ Google
+     */
+    async handleGoogleOAuthCallback(code, redirectUri) {
+        const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+        const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+        const callbackUrl = redirectUri || (process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5000/api/auth/google/callback').trim();
+
+        if (!clientId || !clientSecret) {
+            throw new Error('Chưa cấu hình GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET trong backend/.env!');
+        }
+
+        if (!code) {
+            throw new Error('Thiếu mã xác thực (authorization code) từ máy chủ Google!');
+        }
+
+        // 1. Gửi request đổi Authorization Code lấy Token thật từ Google OAuth2
+        const tokenParams = new URLSearchParams({
+            code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: callbackUrl,
+            grant_type: 'authorization_code'
+        });
+
+        const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: tokenParams.toString()
+        });
+
+        const tokenData = await tokenRes.json();
+        if (!tokenRes.ok) {
+            const errMsg = tokenData.error_description || tokenData.error || 'Đổi token từ Google thất bại';
+            throw new Error(`Xác thực mã Google thất bại: ${errMsg}`);
+        }
+
+        // 2. Lấy dữ liệu hồ sơ Google thật của tài khoản
+        const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: `Bearer ${tokenData.access_token}` }
+        });
+
+        if (!userRes.ok) {
+            throw new Error('Không thể tải thông tin hồ sơ tài khoản từ máy chủ Google!');
+        }
+
+        const profile = await userRes.json();
+        const googleEmail = (profile.email || '').trim().toLowerCase();
+        const googleName = profile.name || googleEmail.split('@')[0];
+        const googleAvatar = profile.picture || '';
+
+        if (!googleEmail || !profile.email_verified) {
+            throw new Error('Email Google chưa được xác thực hoặc không hợp lệ!');
+        }
+
+        // 3. Kiểm tra nghiêm ngặt danh sách Email được cấp quyền Quản trị viên (Chỉ email trong ADMIN_GOOGLE_EMAILS mới được phép)
+        const allowedList = (process.env.ADMIN_GOOGLE_EMAILS || 'truonghuyy2005@gmail.com')
+            .split(',')
+            .map(e => e.trim().toLowerCase())
+            .filter(Boolean);
+
+        if (!allowedList.includes(googleEmail)) {
+            throw new Error(
+                `Tài khoản Google (${googleEmail}) không có quyền Quản trị viên! Chỉ tài khoản (${allowedList.join(', ')}) mới có thể đăng nhập.`
+            );
+        }
+
+        let admin = await userRepository.findByEmail(googleEmail);
+
+        // 4. Đồng bộ dữ liệu người dùng vào MySQL Database
+        if (!admin) {
+            const randomPhone = '09' + String(Math.floor(10000000 + Math.random() * 90000000));
+            const hashedPassword = await hashPassword('google_admin_' + Date.now());
+            admin = await userRepository.create({
+                name: googleName,
+                email: googleEmail,
+                phone: randomPhone,
+                password: hashedPassword,
+                role: ROLES.ADMIN,
+                avatar: googleAvatar || '/uploads/avatar-admin.png'
+            });
+        } else {
+            const updates = {};
+            if (admin.role !== ROLES.ADMIN) {
+                updates.role = ROLES.ADMIN;
+            }
+            if (googleName && admin.name !== googleName) {
+                updates.name = googleName;
+            }
+            if (googleAvatar && admin.avatar !== googleAvatar) {
+                updates.avatar = googleAvatar;
+            }
+            if (Object.keys(updates).length > 0) {
+                admin = await userRepository.update(admin.id, updates);
+            }
+        }
+
+        // 5. Cấp JWT Admin Token
+        const token = generateToken({
+            id: admin.id,
+            email: admin.email,
+            role: admin.role
+        }, true);
+
+        const adminJson = admin.toJSON ? admin.toJSON() : { ...admin };
+        delete adminJson.password;
+
+        return { token, admin: adminJson };
+    }
+
+    /**
+     * Xử lý xác thực Google OAuth 2.0 cho Khách Hàng / Người Dùng Mua Hàng (Customer / User)
+     * Bất kỳ tài khoản Google nào cũng được phép đăng nhập vào website
+     */
+    async handleGoogleUserOAuthCallback(code, redirectUri) {
+        const clientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+        const clientSecret = (process.env.GOOGLE_CLIENT_SECRET || '').trim();
+        const callbackUrl = redirectUri || (process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5000/api/auth/google/callback').trim();
+
+        if (!clientId || !clientSecret) {
+            throw new Error('Chưa cấu hình GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET trong backend/.env!');
+        }
+
+        if (!code) {
+            throw new Error('Thiếu mã xác thực (authorization code) từ máy chủ Google!');
+        }
+
+        // 1. Gửi request đổi Authorization Code lấy Token thật từ Google OAuth2
+        const tokenParams = new URLSearchParams({
+            code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: callbackUrl,
+            grant_type: 'authorization_code'
+        });
+
+        const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: tokenParams.toString()
+        });
+
+        const tokenData = await tokenRes.json();
+        if (!tokenRes.ok) {
+            const errMsg = tokenData.error_description || tokenData.error || 'Đổi token từ Google thất bại';
+            throw new Error(`Xác thực mã Google thất bại: ${errMsg}`);
+        }
+
+        // 2. Lấy dữ liệu hồ sơ Google thật của tài khoản
+        const userRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+            headers: { Authorization: `Bearer ${tokenData.access_token}` }
+        });
+
+        if (!userRes.ok) {
+            throw new Error('Không thể tải thông tin hồ sơ tài khoản từ máy chủ Google!');
+        }
+
+        const profile = await userRes.json();
+        const googleEmail = (profile.email || '').trim().toLowerCase();
+        const googleName = profile.name || googleEmail.split('@')[0];
+        const googleAvatar = profile.picture || '';
+
+        if (!googleEmail || !profile.email_verified) {
+            throw new Error('Email Google chưa được xác thực hoặc không hợp lệ!');
+        }
+
+        // 3. Tìm hoặc Tạo mới tài khoản Khách hàng (role: user)
+        let user = await userRepository.findByEmail(googleEmail);
+
+        if (!user) {
+            const randomPhone = '09' + String(Math.floor(10000000 + Math.random() * 90000000));
+            const hashedPassword = await hashPassword('google_customer_' + Date.now() + Math.random());
+            user = await userRepository.create({
+                name: googleName,
+                email: googleEmail,
+                phone: randomPhone,
+                password: hashedPassword,
+                role: ROLES.USER,
+                avatar: googleAvatar || null,
+                loginCount: 1,
+                isSurveyCompleted: false
+            });
+        } else {
+            const updates = {
+                loginCount: (Number(user.loginCount) || 0) + 1
+            };
+            if (googleName && user.name !== googleName) {
+                updates.name = googleName;
+            }
+            if (googleAvatar && user.avatar !== googleAvatar) {
+                updates.avatar = googleAvatar;
+            }
+            user = await userRepository.update(user.id, updates);
+        }
+
+        // 4. Cấp JWT Token người dùng thông thường (isAdmin = false)
+        const token = generateToken({
+            id: user.id,
+            email: user.email,
+            role: user.role
+        }, false);
+
+        const userJson = user.toJSON ? user.toJSON() : { ...user };
+        delete userJson.password;
+
+        return { token, user: userJson };
+    }
+
+    /**
+     * Xác thực người dùng Google trực tiếp (Google Identity Services / Mobile App / ID Token)
+     */
+    async userGoogleLogin({ email, name, avatar, accessToken, credential }) {
+        let googleEmail = email || '';
+        let googleName = name || '';
+        let googleAvatar = avatar || '';
+        let emailVerified = false;
+
+        if (accessToken) {
+            const googleRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                headers: { Authorization: `Bearer ${accessToken}` }
+            });
+            if (!googleRes.ok) throw new Error('Xác thực tài khoản với máy chủ Google thất bại!');
+            const profile = await googleRes.json();
+            googleEmail = profile.email || '';
+            googleName = profile.name || '';
+            googleAvatar = profile.picture || '';
+            emailVerified = profile.email_verified === true || profile.email_verified === 'true';
+        } else if (credential) {
+            const tokenRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`);
+            if (!tokenRes.ok) throw new Error('Google ID Token không hợp lệ hoặc đã hết hạn!');
+            const payload = await tokenRes.json();
+            googleEmail = payload.email || '';
+            googleName = payload.name || '';
+            googleAvatar = payload.picture || '';
+            emailVerified = payload.email_verified === true || payload.email_verified === 'true';
+        } else if (googleEmail && googleEmail.includes('@')) {
+            emailVerified = true;
+        }
+
+        if (!googleEmail || !googleEmail.includes('@') || !emailVerified) {
+            throw new Error('Vui lòng chọn hoặc nhập địa chỉ Gmail hợp lệ!');
+        }
+
+        googleEmail = googleEmail.trim().toLowerCase();
+        const displayName = (googleName && googleName.trim()) || googleEmail.split('@')[0];
+
+        let user = await userRepository.findByEmail(googleEmail);
+        if (!user) {
+            const randomPhone = '09' + String(Math.floor(10000000 + Math.random() * 90000000));
+            const hashedPassword = await hashPassword('google_customer_' + Date.now());
+            user = await userRepository.create({
+                name: displayName,
+                email: googleEmail,
+                phone: randomPhone,
+                password: hashedPassword,
+                role: ROLES.USER,
+                avatar: googleAvatar || null,
+                loginCount: 1,
+                isSurveyCompleted: false
+            });
+        } else {
+            const updates = { loginCount: (Number(user.loginCount) || 0) + 1 };
+            if (googleName && user.name !== googleName) updates.name = googleName;
+            if (googleAvatar && user.avatar !== googleAvatar) updates.avatar = googleAvatar;
+            user = await userRepository.update(user.id, updates);
+        }
+
+        const token = generateToken({
+            id: user.id,
+            email: user.email,
+            role: user.role
+        }, false);
+
+        const userJson = user.toJSON ? user.toJSON() : { ...user };
+        delete userJson.password;
+
+        return { token, user: userJson };
     }
 
     async adminGoogleLogin({ email, name, avatar, accessToken, credential }) {
@@ -209,37 +508,19 @@ class AuthService {
         googleEmail = googleEmail.trim().toLowerCase();
         const displayName = (googleName && googleName.trim()) || googleEmail.split('@')[0];
 
-        // 4. Kiểm tra hoặc tự động liên kết Gmail Admin chính chủ vào .env ở lần đầu tiên
-        let allowedList = (process.env.ADMIN_GOOGLE_EMAILS || '')
+        // 4. Kiểm tra nghiêm ngặt: Chỉ các Gmail được cấp quyền trong ADMIN_GOOGLE_EMAILS mới được cấp quyền Admin
+        const allowedList = (process.env.ADMIN_GOOGLE_EMAILS || 'truonghuyy2005@gmail.com')
             .split(',')
             .map(e => e.trim().toLowerCase())
             .filter(Boolean);
 
-        let admin = await userRepository.findByEmail(googleEmail);
-
-        if (allowedList.length === 0) {
-            // Lần đầu tiên liên kết Gmail trên trình duyệt -> Tự động khóa quyền Admin cho Gmail này vào .env
-            process.env.ADMIN_GOOGLE_EMAILS = googleEmail;
-            allowedList = [googleEmail];
-            try {
-                const envPath = path.resolve(__dirname, '../../.env');
-                if (fs.existsSync(envPath)) {
-                    let envContent = fs.readFileSync(envPath, 'utf8');
-                    if (/^ADMIN_GOOGLE_EMAILS=.*$/m.test(envContent)) {
-                        envContent = envContent.replace(/^ADMIN_GOOGLE_EMAILS=.*$/m, `ADMIN_GOOGLE_EMAILS=${googleEmail}`);
-                    } else {
-                        envContent = envContent.trimEnd() + `\nADMIN_GOOGLE_EMAILS=${googleEmail}\n`;
-                    }
-                    fs.writeFileSync(envPath, envContent, 'utf8');
-                }
-            } catch (e) {
-                // ignore file write warning
-            }
-        } else if (!allowedList.includes(googleEmail) && (!admin || admin.role !== ROLES.ADMIN)) {
+        if (!allowedList.includes(googleEmail)) {
             throw new Error(
-                `Tài khoản Google (${googleEmail}) không có quyền Quản trị viên! Hệ thống chỉ liên kết với Gmail Admin: ${allowedList.join(', ')}`
+                `Tài khoản Google (${googleEmail}) không có quyền Quản trị viên! Chỉ tài khoản (${allowedList.join(', ')}) mới có thể đăng nhập.`
             );
         }
+
+        let admin = await userRepository.findByEmail(googleEmail);
 
         if (!admin) {
             const randomPhone = '09' + String(Math.floor(10000000 + Math.random() * 90000000));

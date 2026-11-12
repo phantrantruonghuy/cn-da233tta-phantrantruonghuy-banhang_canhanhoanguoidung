@@ -13,10 +13,17 @@ const UserWishlist = require('./userWishlist.model');
 const UserBrowsingHistory = require('./userBrowsingHistory.model');
 const UserPreference = require('./userPreference.model');
 const UserNotification = require('./userNotification.model');
+const CartItem = require('./cartItem.model');
 
 // =====================================================================
 // MODEL ASSOCIATIONS
 // =====================================================================
+
+// User Cart
+User.hasMany(CartItem, { foreignKey: 'userId', as: 'cartItems', onDelete: 'CASCADE' });
+CartItem.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+Product.hasMany(CartItem, { foreignKey: 'productId', as: 'inCarts', onDelete: 'CASCADE' });
+CartItem.belongsTo(Product, { foreignKey: 'productId', as: 'product' });
 
 // Orders & Items
 Order.hasMany(OrderItem, { foreignKey: 'orderId', as: 'items', onDelete: 'CASCADE' });
@@ -70,5 +77,6 @@ module.exports = {
     UserWishlist,
     UserBrowsingHistory,
     UserPreference,
-    UserNotification
+    UserNotification,
+    CartItem
 };

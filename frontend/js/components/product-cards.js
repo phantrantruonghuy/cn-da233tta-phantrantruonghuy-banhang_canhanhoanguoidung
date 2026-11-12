@@ -11,17 +11,29 @@ function getCardPagePath(page) {
     return isInPages ? page : `pages/${page}`;
 }
 
+function formatProductImageUrl(imgUrl) {
+    if (!imgUrl) return 'https://via.placeholder.com/300x300?text=No+Image';
+    if (imgUrl.startsWith('/uploads/')) {
+        const backendOrigin = (typeof API_CONFIG !== 'undefined' && API_CONFIG.BASE_URL)
+            ? API_CONFIG.BASE_URL.replace(/\/api\/?$/, '')
+            : 'http://localhost:5000';
+        return `${backendOrigin}${imgUrl}`;
+    }
+    return imgUrl;
+}
+
 // ==================== RENDER PRODUCT CARD ====================
 function renderProductCard(product) {
     if (!product) return '';
     const id = product.id || product._id;
     const detailUrl = `${getCardPagePath('chitiet.html')}?id=${id}`;
+    const imgUrl = formatProductImageUrl(product.image);
     return `
         <div class="col-md-3 col-sm-6 col-6">
             <div class="card product-card">
                 ${product.discount > 0 ? `<span class="badge bg-danger product-badge">-${product.discount}%</span>` : ''}
                 <a href="${detailUrl}">
-                    <img src="${product.image}" class="card-img-top" alt="${product.name}">
+                    <img src="${imgUrl}" class="card-img-top" alt="${product.name}" onerror="this.src='https://via.placeholder.com/300x300?text=Error+Loading'">
                 </a>
                 <div class="card-body">
                     <h5 class="card-title">
@@ -48,11 +60,12 @@ function renderProductCardWithoutBadges(product) {
     if (!product) return '';
     const id = product.id || product._id;
     const detailUrl = `${getCardPagePath('chitiet.html')}?id=${id}`;
+    const imgUrl = formatProductImageUrl(product.image);
     return `
         <div class="col-md-3 col-sm-6 col-6">
             <div class="card product-card">
                 <a href="${detailUrl}">
-                    <img src="${product.image}" class="card-img-top" alt="${product.name}">
+                    <img src="${imgUrl}" class="card-img-top" alt="${product.name}" onerror="this.src='https://via.placeholder.com/300x300?text=Error+Loading'">
                 </a>
                 <div class="card-body">
                     <h5 class="card-title">
@@ -79,12 +92,13 @@ function renderAccessoryCard(accessory) {
     if (!accessory) return '';
     const id = accessory.id || accessory._id;
     const detailUrl = `${getCardPagePath('chitiet-phukien.html')}?id=${id}`;
+    const imgUrl = formatProductImageUrl(accessory.image);
     return `
         <div class="col-md-3 col-sm-6 col-6">
             <div class="card product-card h-100">
                 ${accessory.discount > 0 ? `<span class="badge bg-danger product-badge">-${accessory.discount}%</span>` : ''}
                 <a href="${detailUrl}">
-                    <img src="${accessory.image}" class="card-img-top" alt="${accessory.name}">
+                    <img src="${imgUrl}" class="card-img-top" alt="${accessory.name}" onerror="this.src='https://via.placeholder.com/300x300?text=Error+Loading'">
                 </a>
                 <div class="card-body d-flex flex-column">
                     <span class="badge bg-secondary mb-2 align-self-start">${accessory.type || 'Phụ kiện'}</span>

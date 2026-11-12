@@ -34,8 +34,33 @@ const optionalAuthenticateUser = (req, res, next) => {
     next();
 };
 
+const authenticateAdminOrUser = (req, res, next) => {
+    try {
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            return sendError(res, MESSAGES.AUTH.UNAUTHORIZED, HTTP_STATUS.UNAUTHORIZED);
+        }
+
+        const token = authHeader.split(' ')[1];
+        try {
+            req.user = verifyToken(token, true);
+            return next();
+        } catch (e1) {
+            try {
+                req.user = verifyToken(token, false);
+                return next();
+            } catch (e2) {
+                return sendError(res, `Phiên đăng nhập không hợp lệ: ${e1.message}`, HTTP_STATUS.UNAUTHORIZED);
+            }
+        }
+    } catch (error) {
+        return sendError(res, 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ', HTTP_STATUS.UNAUTHORIZED);
+    }
+};
+
 module.exports = {
     authenticateUser: authenticate(false),
     authenticateAdmin: authenticate(true),
+    authenticateAdminOrUser,
     optionalAuthenticateUser
 };

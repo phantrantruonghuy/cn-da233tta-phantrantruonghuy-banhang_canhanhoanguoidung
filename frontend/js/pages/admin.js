@@ -7,6 +7,9 @@ let revenueChartInstance = null;
 let orderStatusChartInstance = null;
 let topProductsChartInstance = null;
 let brandChartInstance = null;
+let categoryChartInstance = null;
+let currentProductCategoryFilter = 'all';
+let allCachedProducts = [];
 
 // Bộ nhớ đệm cấu hình mở rộng (Banners, Categories, Brands, Payments, Vouchers) đồng bộ với bảng settings MySQL
 let adminCatalogState = {
@@ -164,6 +167,7 @@ const SECTION_TITLES = {
     orders: 'Quản lý đơn hàng',
     customers: 'Danh sách khách hàng',
     reviews: 'Quản lý đánh giá',
+    recommendations: 'Quản lý 3 Bộ Lọc Gợi Ý (AI Recommender)',
     banners: 'Quản lý Banner quảng cáo',
     categories: 'Quản lý danh mục',
     brands: 'Quản lý thương hiệu',
@@ -205,6 +209,9 @@ function showSection(sectionName) {
             break;
         case 'reviews':
             loadReviewsTable();
+            break;
+        case 'recommendations':
+            loadRecommendationsOverview();
             break;
         case 'banners':
             loadBannersSection();
@@ -251,12 +258,120 @@ async function loadDashboard() {
         if (totalCustomersEl) totalCustomersEl.textContent = stats?.totalCustomers || '0';
         if (totalRevenueEl) totalRevenueEl.textContent = formatPrice(stats?.totalRevenue || 0);
 
+        // Cập nhật thống kê chi tiết theo từng danh mục (tách biệt)
+        const byCat = stats?.byCategory || {};
+        const phone = byCat.phone || { count: 0, stock: 0 };
+        const laptop = byCat.laptop || { count: 0, stock: 0 };
+        const tablet = byCat.tablet || { count: 0, stock: 0 };
+        const accessory = byCat.accessory || { count: 0, stock: 0 };
+
+        if (document.getElementById('catPhoneCount')) document.getElementById('catPhoneCount').textContent = phone.count;
+        if (document.getElementById('catPhoneStock')) document.getElementById('catPhoneStock').textContent = `${phone.stock} máy`;
+
+        if (document.getElementById('catLaptopCount')) document.getElementById('catLaptopCount').textContent = laptop.count;
+        if (document.getElementById('catLaptopStock')) document.getElementById('catLaptopStock').textContent = `${laptop.stock} máy`;
+
+        if (document.getElementById('catTabletCount')) document.getElementById('catTabletCount').textContent = tablet.count;
+        if (document.getElementById('catTabletStock')) document.getElementById('catTabletStock').textContent = `${tablet.stock} máy`;
+
+        if (document.getElementById('catAccessoryCount')) document.getElementById('catAccessoryCount').textContent = accessory.count;
+        if (document.getElementById('catAccessoryStock')) document.getElementById('catAccessoryStock').textContent = `${accessory.stock} món`;
+
+        renderCategorySummaryTable(byCat);
         loadRecentOrdersTable();
         initRevenueChart();
-        initDashboardExtraCharts();
+        initDashboardExtraCharts(byCat);
     } catch (err) {
         console.error('[loadDashboard] Lỗi:', err);
     }
+}
+
+function filterDashboardByCategory(cat, btn) {
+    const parent = btn?.parentElement;
+    if (parent) {
+        parent.querySelectorAll('button').forEach(b => {
+            b.classList.remove('btn-dark', 'active');
+            b.classList.add('btn-light');
+        });
+        btn.classList.remove('btn-light');
+        btn.classList.add('btn-dark', 'active');
+    }
+
+    const items = document.querySelectorAll('.cat-card-item');
+    items.forEach(el => {
+        const itemCat = el.getAttribute('data-cat');
+        if (cat === 'all' || itemCat === cat) {
+            el.style.display = 'block';
+        } else {
+            el.style.display = 'none';
+        }
+    });
+
+    const summaryRows = document.querySelectorAll('#categorySummaryTableBody tr');
+    summaryRows.forEach(row => {
+        const rowCat = row.getAttribute('data-cat');
+        if (cat === 'all' || rowCat === cat) {
+            row.style.display = '';
+        } else {
+            row.style.display = 'none';
+        }
+    });
+}
+
+function renderCategorySummaryTable(byCat) {
+    const tbody = document.getElementById('categorySummaryTableBody');
+    if (!tbody) return;
+
+    const categories = [
+        { key: 'phone', name: 'Điện thoại di động', code: 'PHONE', icon: 'fa-mobile-alt', color: 'primary', link: "filterAndShowProducts('phone')", data: byCat?.phone || { count: 0, stock: 0 } },
+        { key: 'laptop', name: 'Máy tính xách tay (Laptop)', code: 'LAPTOP', icon: 'fa-laptop', color: 'info', link: "filterAndShowProducts('laptop')", data: byCat?.laptop || { count: 0, stock: 0 } },
+        { key: 'tablet', name: 'Máy tính bảng (Tablet/iPad)', code: 'TABLET', icon: 'fa-tablet-alt', color: 'success', link: "filterAndShowProducts('tablet')", data: byCat?.tablet || { count: 0, stock: 0 } },
+        { key: 'accessory', name: 'Phụ kiện công nghệ', code: 'ACCESSORY', icon: 'fa-headphones', color: 'warning', link: "showSection('accessories')", data: byCat?.accessory || { count: 0, stock: 0 } }
+    ];
+
+    tbody.innerHTML = categories.map((cat, idx) => {
+        const count = cat.data.count || 0;
+        const stock = cat.data.stock || 0;
+        const stockStatusBadge = stock <= 0
+            ? '<span class="badge bg-danger">Hết hàng</span>'
+            : stock <= 20
+                ? '<span class="badge bg-warning text-dark">Sắp hết hàng</span>'
+                : '<span class="badge bg-success">Dồi dào</span>';
+
+        return `
+            <tr data-cat="${cat.key}">
+                <td>${idx + 1}</td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <div class="cat-icon-box bg-${cat.color}-subtle text-${cat.color} me-2" style="width:34px;height:34px;font-size:0.95rem;">
+                            <i class="fas ${cat.icon}"></i>
+                        </div>
+                        <span class="fw-bold">${cat.name}</span>
+                    </div>
+                </td>
+                <td><code>${cat.code}</code></td>
+                <td><span class="badge bg-secondary fs-6">${count}</span> mẫu</td>
+                <td><strong class="text-${cat.color}">${stock}</strong> cái</td>
+                <td>${stockStatusBadge}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="${cat.link}">
+                        <i class="fas fa-eye me-1"></i>Xem danh mục
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function filterAndShowProducts(cat) {
+    showSection('products');
+    const catMap = {
+        phone: 'btnFilterCatPhone',
+        laptop: 'btnFilterCatLaptop',
+        tablet: 'btnFilterCatTablet'
+    };
+    const btn = document.getElementById(catMap[cat] || 'btnFilterCatAll');
+    filterProductsTableByCategory(cat, btn);
 }
 
 async function loadRecentOrdersTable() {
@@ -352,7 +467,7 @@ function initRevenueChart() {
     });
 }
 
-async function initDashboardExtraCharts() {
+async function initDashboardExtraCharts(byCat) {
     if (typeof Chart === 'undefined') return;
 
     try {
@@ -427,7 +542,35 @@ async function initDashboardExtraCharts() {
             });
         }
 
-        // 3. Biểu đồ Sản phẩm theo thương hiệu (#brandChart)
+        // 3. Biểu đồ Tỷ trọng theo Danh mục (#categoryChart)
+        const categoryCanvas = document.getElementById('categoryChart');
+        if (categoryCanvas) {
+            if (categoryChartInstance) categoryChartInstance.destroy();
+            const phoneCount = byCat?.phone?.count || products.filter(p => (p.category || 'phone') === 'phone').length || 42;
+            const laptopCount = byCat?.laptop?.count || products.filter(p => (p.category || '') === 'laptop').length || 0;
+            const tabletCount = byCat?.tablet?.count || products.filter(p => (p.category || '') === 'tablet').length || 0;
+            const accessoryCount = byCat?.accessory?.count || 22;
+
+            categoryChartInstance = new Chart(categoryCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Điện thoại', 'Laptop', 'Tablet', 'Phụ kiện'],
+                    datasets: [{
+                        data: [phoneCount, laptopCount, tabletCount, accessoryCount],
+                        backgroundColor: ['#0d6efd', '#0dcaf0', '#198754', '#ffc107']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+        }
+
+        // 4. Biểu đồ Sản phẩm theo thương hiệu (#brandChart)
         const brandCanvas = document.getElementById('brandChart');
         if (brandCanvas && products.length > 0) {
             if (brandChartInstance) brandChartInstance.destroy();
@@ -471,54 +614,96 @@ async function loadProductsTable() {
     try {
         const res = await ProductService.getAll({ limit: 100 });
         const products = (res && (res.data || res.products || (Array.isArray(res) ? res : []))) || [];
+        allCachedProducts = products;
 
-        if (products.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Chưa có sản phẩm nào trong cơ sở dữ liệu.</td></tr>';
-            return;
-        }
+        // Cập nhật số lượng đếm trên các Tab danh mục
+        const phoneCount = products.filter(p => (p.category || 'phone') === 'phone').length;
+        const laptopCount = products.filter(p => (p.category || '') === 'laptop').length;
+        const tabletCount = products.filter(p => (p.category || '') === 'tablet').length;
 
-        tbody.innerHTML = products.map((p, index) => {
-            const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 20;
-            const totalStock = p.totalStock !== undefined && p.totalStock !== null ? Number(p.totalStock) : 30;
-            let stockBadgeHtml = '';
-            if (stock <= 0) {
-                stockBadgeHtml = `<span class="badge rounded-pill" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;font-weight:700;font-size:0.82rem;">🚫 ${stock}/${totalStock} (Hết hàng)</span>`;
-            } else if (stock <= 5) {
-                stockBadgeHtml = `<span class="badge rounded-pill" style="background:#fef3c7;color:#d97706;border:1px solid #fde68a;font-weight:700;font-size:0.82rem;">⚠️ ${stock}/${totalStock}</span>`;
-            } else {
-                stockBadgeHtml = `<span class="badge rounded-pill" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;font-weight:700;font-size:0.82rem;">📦 ${stock}/${totalStock}</span>`;
-            }
+        if (document.getElementById('countCatAll')) document.getElementById('countCatAll').textContent = products.length;
+        if (document.getElementById('countCatPhone')) document.getElementById('countCatPhone').textContent = phoneCount;
+        if (document.getElementById('countCatLaptop')) document.getElementById('countCatLaptop').textContent = laptopCount;
+        if (document.getElementById('countCatTablet')) document.getElementById('countCatTablet').textContent = tabletCount;
 
-            return `
-            <tr>
-                <td>${index + 1}</td>
-                <td>
-                    <img src="${p.image}" alt="${p.name}" class="rounded" style="width: 50px; height: 50px; object-fit: contain;">
-                </td>
-                <td class="fw-bold">${p.name}</td>
-                <td><span class="badge bg-secondary">${p.brand || 'Khác'}</span></td>
-                <td class="text-danger fw-bold">${formatPrice(p.price)}</td>
-                <td>${p.storage ? p.storage + 'GB' : '-'} / ${p.ram ? p.ram + 'GB' : '-'}</td>
-                <td>${stockBadgeHtml}</td>
-                <td>
-                    ${p.hot ? '<span class="badge bg-danger me-1">Hot</span>' : ''}
-                    ${p.bestSelling ? '<span class="badge bg-success me-1">Bán chạy</span>' : ''}
-                    ${p.discount > 0 ? `<span class="badge bg-warning text-dark">-${p.discount}%</span>` : ''}
-                </td>
-                <td>
-                    <button class="btn btn-sm btn-outline-info me-1" onclick="editProduct('${p.id || p._id}')" title="Sửa">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct('${p.id || p._id}')" title="Xóa">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>
-            </tr>
-            `;
-        }).join('');
+        renderProductsTableFiltered();
     } catch (err) {
         tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Lỗi kết nối máy chủ backend.</td></tr>';
     }
+}
+
+function filterProductsTableByCategory(cat, btn) {
+    currentProductCategoryFilter = cat;
+    const group = document.getElementById('productCatFilterGroup');
+    if (group) {
+        group.querySelectorAll('button').forEach(b => {
+            b.classList.remove('btn-dark', 'active');
+            b.classList.add('btn-outline-primary', 'btn-outline-info', 'btn-outline-success');
+        });
+        if (btn) {
+            btn.classList.remove('btn-outline-primary', 'btn-outline-info', 'btn-outline-success');
+            btn.classList.add('btn-dark', 'active');
+        }
+    }
+    renderProductsTableFiltered();
+}
+
+function renderProductsTableFiltered() {
+    const tbody = document.getElementById('productsTable');
+    if (!tbody) return;
+
+    const filtered = currentProductCategoryFilter === 'all'
+        ? allCachedProducts
+        : allCachedProducts.filter(p => (p.category || 'phone').toLowerCase() === currentProductCategoryFilter);
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Chưa có sản phẩm nào thuộc danh mục "${currentProductCategoryFilter}".</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = filtered.map((p, index) => {
+        const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 20;
+        const totalStock = p.totalStock !== undefined && p.totalStock !== null ? Number(p.totalStock) : 30;
+        let stockBadgeHtml = '';
+        if (stock <= 0) {
+            stockBadgeHtml = `<span class="badge rounded-pill" style="background:#fee2e2;color:#dc2626;border:1px solid #fca5a5;font-weight:700;font-size:0.82rem;">🚫 ${stock}/${totalStock} (Hết hàng)</span>`;
+        } else if (stock <= 5) {
+            stockBadgeHtml = `<span class="badge rounded-pill" style="background:#fef3c7;color:#d97706;border:1px solid #fde68a;font-weight:700;font-size:0.82rem;">⚠️ ${stock}/${totalStock}</span>`;
+        } else {
+            stockBadgeHtml = `<span class="badge rounded-pill" style="background:#dcfce7;color:#15803d;border:1px solid #86efac;font-weight:700;font-size:0.82rem;">📦 ${stock}/${totalStock}</span>`;
+        }
+
+        const displayImg = (p.image && p.image.startsWith('/uploads/'))
+            ? `http://localhost:5000${p.image}`
+            : (p.image || 'https://via.placeholder.com/50x50?text=No+Img');
+
+        return `
+        <tr>
+            <td>${index + 1}</td>
+            <td>
+                <img src="${displayImg}" alt="${p.name}" class="rounded" style="width: 50px; height: 50px; object-fit: contain;" onerror="this.src='https://via.placeholder.com/50x50?text=Error'">
+            </td>
+            <td class="fw-bold">${p.name}</td>
+            <td><span class="badge bg-secondary">${p.brand || 'Khác'}</span></td>
+            <td class="text-danger fw-bold">${formatPrice(p.price)}</td>
+            <td>${p.storage ? p.storage + 'GB' : '-'} / ${p.ram ? p.ram + 'GB' : '-'}</td>
+            <td>${stockBadgeHtml}</td>
+            <td>
+                ${p.hot ? '<span class="badge bg-danger me-1">Hot</span>' : ''}
+                ${p.bestSelling ? '<span class="badge bg-success me-1">Bán chạy</span>' : ''}
+                ${p.discount > 0 ? `<span class="badge bg-warning text-dark">-${p.discount}%</span>` : ''}
+            </td>
+            <td>
+                <button class="btn btn-sm btn-outline-info me-1" onclick="editProduct('${p.id || p._id}')" title="Sửa">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteProduct('${p.id || p._id}')" title="Xóa">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+        `;
+    }).join('');
 }
 
 function ensureProductCategoryOptions() {
@@ -536,15 +721,122 @@ function previewProductImage() {
     const imgUrl = document.getElementById('productImage')?.value?.trim();
     const previewContainer = document.getElementById('imagePreview');
     const previewImg = document.getElementById('previewImg');
+    const previewInfo = document.getElementById('imagePreviewInfo');
     if (!previewContainer || !previewImg) return;
 
     if (imgUrl) {
         previewImg.src = imgUrl;
         previewContainer.style.display = 'block';
+        if (previewInfo && !previewInfo.textContent) {
+            previewInfo.textContent = (imgUrl.includes('/uploads/') || imgUrl.includes('localhost:5000'))
+                ? 'Ảnh đã lưu trên máy chủ'
+                : 'Ảnh từ đường dẫn URL';
+        }
     } else {
         previewImg.src = '';
         previewContainer.style.display = 'none';
+        if (previewInfo) previewInfo.textContent = '';
     }
+}
+
+/**
+ * Xử lý tải ảnh sản phẩm trực tiếp từ máy tính lên máy chủ Backend (/api/upload/single)
+ */
+async function handleProductImageUpload(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+
+    const badge = document.getElementById('productImageUploadBadge');
+    const previewContainer = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    const previewInfo = document.getElementById('imagePreviewInfo');
+    const imageInput = document.getElementById('productImage');
+
+    // 1. Xem trước ảnh tức thì trên giao diện
+    if (previewImg && previewContainer) {
+        previewImg.src = URL.createObjectURL(file);
+        previewContainer.style.display = 'block';
+    }
+
+    if (badge) {
+        badge.className = 'badge bg-warning text-dark';
+        badge.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải lên server...';
+    }
+
+    // 2. Gửi file ảnh lên backend qua API /upload/single
+    try {
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const baseUrl = (typeof API_CONFIG !== 'undefined' && API_CONFIG.BASE_URL)
+            ? API_CONFIG.BASE_URL
+            : 'http://localhost:5000/api';
+        const token = (typeof AuthService !== 'undefined' && AuthService.getAdminToken && AuthService.getAdminToken())
+            || sessionStorage.getItem('admin_token')
+            || localStorage.getItem('admin_token') || '';
+
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch(`${baseUrl}/upload/single`, {
+            method: 'POST',
+            headers,
+            body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Tải ảnh lên máy chủ thất bại');
+        }
+
+        const uploadedUrl = (data.data && data.data.url) || data.url || (data.data && data.data.relativeUrl);
+        if (imageInput) {
+            imageInput.value = uploadedUrl;
+        }
+
+        if (badge) {
+            badge.className = 'badge bg-success';
+            badge.innerHTML = '<i class="fas fa-check me-1"></i>Đã lưu vào máy chủ';
+        }
+        if (previewInfo) {
+            previewInfo.className = 'small text-success mt-1 fw-semibold';
+            previewInfo.textContent = `✅ Đã lưu ảnh vĩnh viễn trên server: ${data.data?.filename || file.name}`;
+        }
+        showNotification('Tải ảnh sản phẩm từ máy lên máy chủ thành công!', 'success');
+    } catch (err) {
+        console.error('[handleProductImageUpload] Error:', err);
+        if (badge) {
+            badge.className = 'badge bg-danger';
+            badge.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Lỗi tải lên';
+        }
+        if (previewInfo) {
+            previewInfo.className = 'small text-danger mt-1 fw-semibold';
+            previewInfo.textContent = `Lỗi: ${err.message}`;
+        }
+        showNotification(err.message || 'Không thể tải ảnh lên máy chủ!', 'error');
+    }
+}
+
+/**
+ * Xóa lựa chọn ảnh và reset về trạng thái ban đầu
+ */
+function clearProductImageUpload() {
+    const fileInput = document.getElementById('productImageFile');
+    const imageInput = document.getElementById('productImage');
+    const badge = document.getElementById('productImageUploadBadge');
+    const previewContainer = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    const previewInfo = document.getElementById('imagePreviewInfo');
+
+    if (fileInput) fileInput.value = '';
+    if (imageInput) imageInput.value = '';
+    if (badge) {
+        badge.className = 'badge bg-secondary';
+        badge.textContent = 'Chưa chọn file';
+    }
+    if (previewImg) previewImg.src = '';
+    if (previewContainer) previewContainer.style.display = 'none';
+    if (previewInfo) previewInfo.textContent = '';
 }
 
 function showAddProductModal() {
@@ -557,7 +849,8 @@ function showAddProductModal() {
     if (document.getElementById('productTotalStock')) document.getElementById('productTotalStock').value = 30;
     const titleEl = document.getElementById('productModalTitle');
     if (titleEl) titleEl.textContent = 'Thêm sản phẩm mới';
-    previewProductImage();
+    
+    clearProductImageUpload();
 
     const modalEl = document.getElementById('productModal');
     if (modalEl) {
@@ -588,6 +881,15 @@ async function editProduct(id) {
         if (document.getElementById('productTotalStock')) document.getElementById('productTotalStock').value = p.totalStock !== undefined && p.totalStock !== null ? Number(p.totalStock) : 30;
         if (document.getElementById('productDiscount')) document.getElementById('productDiscount').value = p.discount || 0;
         if (document.getElementById('productRating')) document.getElementById('productRating').value = p.rating || 5;
+        
+        const fileInput = document.getElementById('productImageFile');
+        if (fileInput) fileInput.value = '';
+        const badge = document.getElementById('productImageUploadBadge');
+        if (badge) {
+            badge.className = p.image ? 'badge bg-info text-dark' : 'badge bg-secondary';
+            badge.textContent = p.image ? 'Ảnh hiện tại của SP' : 'Chưa chọn file';
+        }
+
         if (document.getElementById('productImage')) document.getElementById('productImage').value = p.image || '';
         if (document.getElementById('productCategory')) document.getElementById('productCategory').value = p.category || 'phone';
 
@@ -648,7 +950,16 @@ async function saveProduct() {
         ? (Number(discountInput.value) || 0)
         : (oldPrice > price && price > 0 ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0);
     const rating = parseFloat(document.getElementById('productRating')?.value) || 5;
-    const image = document.getElementById('productImage')?.value?.trim();
+    let image = document.getElementById('productImage')?.value?.trim();
+    const fileInput = document.getElementById('productImageFile');
+
+    // Nếu người dùng đã chọn file ảnh từ máy nhưng chưa hoàn tất upload -> tự động tải lên máy chủ trước khi lưu
+    if ((!image || (fileInput && fileInput.files && fileInput.files.length > 0 && !image.includes('/uploads/'))) && fileInput && fileInput.files && fileInput.files.length > 0) {
+        showNotification('Đang tải ảnh từ máy lên máy chủ backend...', 'info');
+        await handleProductImageUpload({ target: fileInput });
+        image = document.getElementById('productImage')?.value?.trim();
+    }
+
     const category = document.getElementById('productCategory')?.value || 'phone';
 
     const ramRaw = document.getElementById('productRam')?.value || '';
@@ -678,7 +989,7 @@ async function saveProduct() {
     };
 
     if (!name || !price || !image) {
-        showNotification('Vui lòng điền đầy đủ Tên, Giá và Link ảnh sản phẩm!', 'error');
+        showNotification('Vui lòng điền đầy đủ Tên, Giá và chọn file ảnh sản phẩm từ máy tính!', 'error');
         return;
     }
 
@@ -751,10 +1062,11 @@ async function loadAccessoriesTable() {
         tbody.innerHTML = accessories.map((a, idx) => {
             const brandGuess = a.brand || (/apple|airpods|magsafe/i.test(a.name) ? 'Apple' : /samsung/i.test(a.name) ? 'Samsung' : /xiaomi/i.test(a.name) ? 'Xiaomi' : /anker|baseus|belkin|ugreen/i.test(a.name) ? a.name.split(' ')[0] : 'Chính hãng');
             const compatibleText = a.compatible || (/iphone/i.test(a.name) ? 'iPhone' : /samsung|galaxy/i.test(a.name) ? 'Samsung' : 'iPhone, Samsung, Xiaomi, OPPO');
+            const displayImg = (a.image && a.image.startsWith('/uploads/')) ? `http://localhost:5000${a.image}` : (a.image || 'https://via.placeholder.com/45x45?text=No+Img');
             return `
                 <tr>
                     <td>${idx + 1}</td>
-                    <td><img src="${a.image}" alt="${a.name}" class="rounded" style="width: 45px; height: 45px; object-fit: contain;"></td>
+                    <td><img src="${displayImg}" alt="${a.name}" class="rounded" style="width: 45px; height: 45px; object-fit: contain;" onerror="this.src='https://via.placeholder.com/45x45?text=Error'"></td>
                     <td class="fw-bold">${a.name}</td>
                     <td><span class="badge bg-secondary">${ACCESSORY_TYPE_LABELS[a.type] || a.type || 'Khác'}</span></td>
                     <td>${brandGuess}</td>
@@ -773,6 +1085,118 @@ async function loadAccessoriesTable() {
     }
 }
 
+function previewAccessoryImage() {
+    const imgUrl = document.getElementById('accessoryImage')?.value?.trim();
+    const previewContainer = document.getElementById('accessoryImagePreview');
+    const previewImg = document.getElementById('accessoryPreviewImg');
+    const previewInfo = document.getElementById('accessoryImagePreviewInfo');
+    if (!previewContainer || !previewImg) return;
+
+    if (imgUrl) {
+        previewImg.src = imgUrl;
+        previewContainer.style.display = 'block';
+        if (previewInfo && !previewInfo.textContent) {
+            previewInfo.textContent = (imgUrl.includes('/uploads/') || imgUrl.includes('localhost:5000'))
+                ? 'Ảnh đã lưu trên máy chủ'
+                : 'Ảnh từ đường dẫn URL';
+        }
+    } else {
+        previewImg.src = '';
+        previewContainer.style.display = 'none';
+        if (previewInfo) previewInfo.textContent = '';
+    }
+}
+
+async function handleAccessoryImageUpload(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+
+    const badge = document.getElementById('accessoryImageUploadBadge');
+    const previewContainer = document.getElementById('accessoryImagePreview');
+    const previewImg = document.getElementById('accessoryPreviewImg');
+    const previewInfo = document.getElementById('accessoryImagePreviewInfo');
+    const imageInput = document.getElementById('accessoryImage');
+
+    if (previewImg && previewContainer) {
+        previewImg.src = URL.createObjectURL(file);
+        previewContainer.style.display = 'block';
+    }
+
+    if (badge) {
+        badge.className = 'badge bg-warning text-dark';
+        badge.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải lên server...';
+    }
+
+    try {
+        const formData = new FormData();
+        formData.append('image', file);
+
+        const baseUrl = (typeof API_CONFIG !== 'undefined' && API_CONFIG.BASE_URL)
+            ? API_CONFIG.BASE_URL
+            : 'http://localhost:5000/api';
+        const token = (typeof AuthService !== 'undefined' && AuthService.getAdminToken && AuthService.getAdminToken())
+            || sessionStorage.getItem('admin_token')
+            || localStorage.getItem('admin_token') || '';
+
+        const headers = {};
+        if (token) headers['Authorization'] = `Bearer ${token}`;
+
+        const res = await fetch(`${baseUrl}/upload/single`, {
+            method: 'POST',
+            headers,
+            body: formData
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Tải ảnh phụ kiện thất bại');
+        }
+
+        const uploadedUrl = (data.data && data.data.url) || data.url || (data.data && data.data.relativeUrl);
+        if (imageInput) imageInput.value = uploadedUrl;
+
+        if (badge) {
+            badge.className = 'badge bg-success';
+            badge.innerHTML = '<i class="fas fa-check me-1"></i>Đã lưu vào máy chủ';
+        }
+        if (previewInfo) {
+            previewInfo.className = 'small text-success mt-1 fw-semibold';
+            previewInfo.textContent = `✅ Đã lưu ảnh vĩnh viễn trên server: ${data.data?.filename || file.name}`;
+        }
+        showNotification('Tải ảnh phụ kiện từ máy lên máy chủ thành công!', 'success');
+    } catch (err) {
+        console.error('[handleAccessoryImageUpload] Error:', err);
+        if (badge) {
+            badge.className = 'badge bg-danger';
+            badge.innerHTML = '<i class="fas fa-exclamation-triangle me-1"></i>Lỗi tải lên';
+        }
+        if (previewInfo) {
+            previewInfo.className = 'small text-danger mt-1 fw-semibold';
+            previewInfo.textContent = `Lỗi: ${err.message}`;
+        }
+        showNotification(err.message || 'Không thể tải ảnh phụ kiện!', 'error');
+    }
+}
+
+function clearAccessoryImageUpload() {
+    const fileInput = document.getElementById('accessoryImageFile');
+    const imageInput = document.getElementById('accessoryImage');
+    const badge = document.getElementById('accessoryImageUploadBadge');
+    const previewContainer = document.getElementById('accessoryImagePreview');
+    const previewImg = document.getElementById('accessoryPreviewImg');
+    const previewInfo = document.getElementById('accessoryImagePreviewInfo');
+
+    if (fileInput) fileInput.value = '';
+    if (imageInput) imageInput.value = '';
+    if (badge) {
+        badge.className = 'badge bg-secondary';
+        badge.textContent = 'Chưa chọn file';
+    }
+    if (previewImg) previewImg.src = '';
+    if (previewContainer) previewContainer.style.display = 'none';
+    if (previewInfo) previewInfo.textContent = '';
+}
+
 function showAddAccessoryModal() {
     const form = document.getElementById('accessoryForm');
     if (form) form.reset();
@@ -780,6 +1204,8 @@ function showAddAccessoryModal() {
     if (idInput) idInput.value = '';
     const titleEl = document.getElementById('accessoryModalTitle');
     if (titleEl) titleEl.textContent = 'Thêm phụ kiện';
+
+    clearAccessoryImageUpload();
 
     const modalEl = document.getElementById('accessoryModal');
     if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -803,8 +1229,19 @@ async function editAccessory(id) {
         if (document.getElementById('accessoryType')) document.getElementById('accessoryType').value = a.type || 'case';
         if (document.getElementById('accessoryRating')) document.getElementById('accessoryRating').value = a.rating || 5;
         if (document.getElementById('accessoryCompatible')) document.getElementById('accessoryCompatible').value = a.compatible || 'iPhone, Samsung, Xiaomi';
+        
+        const fileInput = document.getElementById('accessoryImageFile');
+        if (fileInput) fileInput.value = '';
+        const badge = document.getElementById('accessoryImageUploadBadge');
+        if (badge) {
+            badge.className = a.image ? 'badge bg-info text-dark' : 'badge bg-secondary';
+            badge.textContent = a.image ? 'Ảnh hiện tại' : 'Chưa chọn file';
+        }
+
         if (document.getElementById('accessoryImage')) document.getElementById('accessoryImage').value = a.image || '';
         if (document.getElementById('accessoryDescription')) document.getElementById('accessoryDescription').value = a.description || '';
+
+        previewAccessoryImage();
 
         const modalEl = document.getElementById('accessoryModal');
         if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -823,11 +1260,18 @@ async function saveAccessory() {
     const rating = Number(document.getElementById('accessoryRating')?.value) || 5;
     const type = document.getElementById('accessoryType')?.value || 'other';
     const compatible = document.getElementById('accessoryCompatible')?.value?.trim() || 'iPhone, Samsung, Xiaomi, OPPO';
-    const image = document.getElementById('accessoryImage')?.value?.trim();
+    let image = document.getElementById('accessoryImage')?.value?.trim();
+    const fileInput = document.getElementById('accessoryImageFile');
     const description = document.getElementById('accessoryDescription')?.value?.trim() || '';
 
+    if ((!image || (fileInput && fileInput.files && fileInput.files.length > 0 && !image.includes('/uploads/'))) && fileInput && fileInput.files && fileInput.files.length > 0) {
+        showNotification('Đang tải ảnh phụ kiện từ máy lên máy chủ backend...', 'info');
+        await handleAccessoryImageUpload({ target: fileInput });
+        image = document.getElementById('accessoryImage')?.value?.trim();
+    }
+
     if (!name || !price || !image) {
-        showNotification('Vui lòng điền đủ Tên, Giá và Ảnh phụ kiện!', 'error');
+        showNotification('Vui lòng điền đủ Tên, Giá và chọn file Ảnh phụ kiện!', 'error');
         return;
     }
 
@@ -2160,6 +2604,804 @@ async function changePassword() {
     } catch (err) {
         showNotification(err.message || 'Đổi mật khẩu thất bại!', 'error');
     }
+}
+
+// ==================== 14. RECOMMENDATION SYSTEM MANAGEMENT (3 BỘ LỌC GỢI Ý) ====================
+
+let cachedRecommendationOverview = null;
+
+async function loadRecommendationsOverview() {
+    try {
+        const res = await AdminService.getRecommendationOverview();
+        const data = res.data || res;
+        cachedRecommendationOverview = data;
+
+        // 1. Cập nhật các thẻ KPI tổng quan
+        const summary = data.summary || {};
+        const popList = data.popularityList || [];
+        const contentList = data.contentProfiles || [];
+        const collabList = data.similarPairs || [];
+
+        if (document.getElementById('recoPopCount')) {
+            document.getElementById('recoPopCount').textContent = `${popList.length} sản phẩm`;
+        }
+        if (document.getElementById('recoTopPopName')) {
+            document.getElementById('recoTopPopName').textContent = popList[0]?.name || 'Chưa có';
+            document.getElementById('recoTopPopName').title = popList[0]?.name || '';
+        }
+
+        if (document.getElementById('recoContentProfilesCount')) {
+            document.getElementById('recoContentProfilesCount').textContent = `${contentList.length} hồ sơ`;
+        }
+
+        if (document.getElementById('recoMatrixUsersCount')) {
+            document.getElementById('recoMatrixUsersCount').textContent = `${summary.totalUsersInMatrix || 0} người dùng`;
+        }
+        if (document.getElementById('recoTopCollabPair')) {
+            const topPair = collabList[0];
+            const pairText = topPair ? `${topPair.user1.name} ↔ ${topPair.user2.name} (Sim: ${topPair.cosineSimilarity})` : 'Chưa có dữ liệu';
+            document.getElementById('recoTopCollabPair').textContent = pairText;
+            document.getElementById('recoTopCollabPair').title = pairText;
+        }
+
+        // 2. Điền dữ liệu Tab 1: Lọc Độ Phổ Biến
+        renderPopularityTable(popList);
+
+        // 3. Điền dữ liệu Tab 2: Lọc Nội Dung
+        renderContentProfilesTable(contentList);
+
+        // 4. Điền dữ liệu Tab 3: Lọc Cộng Tác
+        renderCollaborativeTable(collabList);
+
+        // 5. Nạp danh sách người dùng vào dropdown của Tab 4
+        populateSimUserSelect(data.usersList || []);
+
+    } catch (err) {
+        console.error('[loadRecommendationsOverview] Error:', err);
+        showNotification(err.message || 'Lỗi tải dữ liệu hệ thống gợi ý', 'error');
+    }
+}
+
+function switchRecoTab(tabId) {
+    document.querySelectorAll('.reco-subtab').forEach(tab => tab.style.display = 'none');
+    const target = document.getElementById(tabId);
+    if (target) target.style.display = 'block';
+
+    const tabButtons = {
+        'tab-reco-popularity': 'btnTabRecoPop',
+        'tab-reco-content': 'btnTabRecoContent',
+        'tab-reco-collab': 'btnTabRecoCollab',
+        'tab-reco-simulator': 'btnTabRecoSim'
+    };
+
+    document.querySelectorAll('#recoNavTabs .nav-link').forEach(btn => btn.classList.remove('active'));
+    const activeBtn = document.getElementById(tabButtons[tabId]);
+    if (activeBtn) activeBtn.classList.add('active');
+
+    // Nếu chuyển sang tab simulator lần đầu và chưa chạy -> tự động chạy mô phỏng
+    if (tabId === 'tab-reco-simulator') {
+        const userSelect = document.getElementById('simUserSelect');
+        if (userSelect && userSelect.value && document.getElementById('simPopResults')?.innerHTML?.includes('Chưa chạy')) {
+            runRecommendationSimulation();
+        }
+    }
+}
+
+function renderPopularityTable(popList) {
+    const tbody = document.getElementById('recoPopularityTableBody');
+    if (!tbody) return;
+
+    if (!popList || popList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Chưa có sản phẩm nào.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = popList.map(p => {
+        const rankBadge = p.rank === 1
+            ? '<span class="badge bg-warning text-dark fs-6"><i class="fas fa-crown me-1"></i>#1</span>'
+            : p.rank === 2
+                ? '<span class="badge bg-secondary fs-6">#2</span>'
+                : p.rank === 3
+                    ? '<span class="badge bg-danger-subtle text-danger fs-6">#3</span>'
+                    : `<span class="badge bg-light text-dark border">#${p.rank}</span>`;
+
+        const displayImg = (p.image && p.image.startsWith('/uploads/'))
+            ? `http://localhost:5000${p.image}`
+            : (p.image || 'https://via.placeholder.com/50x50?text=No+Img');
+
+        return `
+            <tr>
+                <td>${rankBadge}</td>
+                <td>
+                    <div class="d-flex align-items-center">
+                        <img src="${displayImg}" class="rounded me-2 border" style="width: 44px; height: 44px; object-fit: contain;" onerror="this.src='https://via.placeholder.com/44x44?text=Error'">
+                        <span class="fw-bold">${p.name}</span>
+                    </div>
+                </td>
+                <td><span class="badge bg-secondary">${p.brand || 'Khác'}</span></td>
+                <td class="text-danger fw-bold">${formatPrice(p.price)}</td>
+                <td><i class="fas fa-eye text-muted me-1"></i>${p.viewCount}</td>
+                <td><span class="text-warning fw-bold">⭐ ${p.rating}</span></td>
+                <td>
+                    ${p.hot ? '<span class="badge bg-danger me-1">Hot</span>' : ''}
+                    ${p.bestSelling ? '<span class="badge bg-success me-1">Bán chạy</span>' : ''}
+                    ${!p.hot && !p.bestSelling ? '<span class="badge bg-light text-muted border">Bình thường</span>' : ''}
+                </td>
+                <td><strong class="text-danger fs-6">${p.popularityScore} pts</strong></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderContentProfilesTable(contentList) {
+    const tbody = document.getElementById('recoContentTableBody');
+    if (!tbody) return;
+
+    if (!contentList || contentList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Chưa có người dùng nào tạo hồ sơ khảo sát.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = contentList.map(item => {
+        const brandsHtml = (item.favoriteBrands && item.favoriteBrands.length > 0)
+            ? item.favoriteBrands.map(b => `<span class="badge bg-primary-subtle text-primary me-1">${b}</span>`).join('')
+            : '<span class="text-muted small">Chưa chọn</span>';
+
+        const budgetHtml = (item.minBudget > 0 || item.maxBudget > 0)
+            ? `<span class="small fw-semibold text-dark">${formatPrice(item.minBudget)} - ${item.maxBudget ? formatPrice(item.maxBudget) : 'Không giới hạn'}</span>`
+            : '<span class="text-muted small">Chưa giới hạn</span>';
+
+        const needsHtml = (item.usageNeeds && item.usageNeeds.length > 0)
+            ? item.usageNeeds.map(n => `<span class="badge bg-info-subtle text-info me-1">${n}</span>`).join('')
+            : '<span class="text-muted small">Cơ bản</span>';
+
+        const ramRom = item.ramStorageLevel || 'Tiêu chuẩn (8GB / 128GB)';
+
+        const statusBadge = item.onboardingCompleted
+            ? '<span class="badge bg-success"><i class="fas fa-check-circle me-1"></i>Đã khảo sát</span>'
+            : '<span class="badge bg-warning text-dark">Chưa hoàn tất</span>';
+
+        return `
+            <tr>
+                <td>
+                    <div class="fw-bold">${item.userName}</div>
+                    <small class="text-muted">${item.userEmail || `User #${item.userId}`}</small>
+                </td>
+                <td>${brandsHtml}</td>
+                <td>${budgetHtml}</td>
+                <td>${needsHtml}</td>
+                <td><span class="small fw-semibold text-secondary">${ramRom}</span></td>
+                <td>${statusBadge}</td>
+                <td>
+                    <button class="btn btn-sm btn-outline-primary" onclick="simulateForUser('${item.userId}')">
+                        <i class="fas fa-play me-1"></i>Kiểm thử
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+let currentRecommendationCollabList = [];
+let currentCollabFilterMode = 'similar_only';
+let currentCollabSearchQuery = '';
+
+function renderCollaborativeTable(collabList) {
+    currentRecommendationCollabList = Array.isArray(collabList) ? collabList : [];
+
+    // 1. Render Top Match Spotlight Card (Cặp đôi có điểm Cosine cao nhất)
+    const topPair = currentRecommendationCollabList.length > 0 ? currentRecommendationCollabList[0] : null;
+    renderTopMatchSpotlight(topPair);
+
+    // 2. Render bảng danh sách cặp tương đồng kèm bộ lọc
+    applyCollabFilterAndRender();
+}
+
+function renderTopMatchSpotlight(topPair) {
+    const card = document.getElementById('collabTopMatchCard');
+    if (!card) return;
+
+    if (!topPair || !topPair.cosineSimilarity || topPair.cosineSimilarity <= 0) {
+        card.style.display = 'none';
+        return;
+    }
+
+    card.style.display = 'block';
+    window._currentTopMatchPair = topPair;
+
+    const u1 = topPair.user1 || { id: '?', name: 'Khách hàng A' };
+    const u2 = topPair.user2 || { id: '?', name: 'Khách hàng B' };
+
+    const u1Init = (u1.name || 'A').trim().charAt(0).toUpperCase();
+    const u2Init = (u2.name || 'B').trim().charAt(0).toUpperCase();
+
+    const u1Avatar = document.getElementById('topMatchUser1Avatar');
+    const u2Avatar = document.getElementById('topMatchUser2Avatar');
+    const u1Name = document.getElementById('topMatchUser1Name');
+    const u2Name = document.getElementById('topMatchUser2Name');
+    const u1Id = document.getElementById('topMatchUser1Id');
+    const u2Id = document.getElementById('topMatchUser2Id');
+
+    if (u1Avatar) u1Avatar.textContent = u1Init;
+    if (u2Avatar) u2Avatar.textContent = u2Init;
+    if (u1Name) u1Name.textContent = u1.name;
+    if (u2Name) u2Name.textContent = u2.name;
+    if (u1Id) u1Id.textContent = `ID: #${u1.id} • ${u1.email || 'Khách'}`;
+    if (u2Id) u2Id.textContent = `ID: #${u2.id} • ${u2.email || 'Khách'}`;
+
+    const sim = Number(topPair.cosineSimilarity || 0);
+    const scorePct = (sim * 100).toFixed(1);
+    const scoreBadge = document.getElementById('topMatchScoreBadge');
+    if (scoreBadge) {
+        scoreBadge.innerHTML = `<i class="fas fa-chart-pie me-1 text-success"></i>Độ tương đồng: <strong>${sim.toFixed(3)} (${scorePct}%)</strong>`;
+    }
+
+    const strengthText = document.getElementById('topMatchStrengthText');
+    if (strengthText) strengthText.textContent = topPair.strength || 'Rất cao';
+
+    const formulaText = document.getElementById('topMatchFormulaText');
+    if (formulaText) {
+        const f = topPair.mathDetails?.formula || `(${sim.toFixed(3)})`;
+        formulaText.innerHTML = `<i class="fas fa-square-root-variable me-1 text-warning"></i>sim(u, v) = ${f}`;
+    }
+
+    const sharedCount = document.getElementById('topMatchSharedCountBadge');
+    if (sharedCount) sharedCount.textContent = `${topPair.sharedItemsCount || 0} sản phẩm`;
+
+    const sharedProds = topPair.sharedProducts || [];
+    if (sharedProds.length > 0) {
+        const topProd = sharedProds[0];
+        const img = document.getElementById('topMatchSharedProdImg');
+        const name = document.getElementById('topMatchSharedProdName');
+        const price = document.getElementById('topMatchSharedProdPrice');
+        const actionsBox = document.getElementById('topMatchSharedProdActions');
+
+        if (img) {
+            img.src = topProd.image || 'https://placehold.co/60x60?text=Phone';
+            img.alt = topProd.name;
+        }
+        if (name) {
+            name.textContent = topProd.name;
+            name.title = topProd.name;
+        }
+        if (price) {
+            price.textContent = formatCurrency(topProd.price);
+        }
+        if (actionsBox) {
+            actionsBox.innerHTML = `
+                <span class="badge ${topProd.action1.badge} px-2 py-1" style="font-size: 11px;">
+                    <i class="fas ${topProd.action1.icon} me-1"></i>#${u1.id} ${u1.name.split(' ').pop()}: ${topProd.action1.label}
+                </span>
+                <span class="badge ${topProd.action2.badge} px-2 py-1" style="font-size: 11px;">
+                    <i class="fas ${topProd.action2.icon} me-1"></i>#${u2.id} ${u2.name.split(' ').pop()}: ${topProd.action2.label}
+                </span>
+            `;
+        }
+    }
+}
+
+function setCollabFilter(mode) {
+    currentCollabFilterMode = mode;
+    applyCollabFilterAndRender();
+}
+
+function onCollabSearchChange() {
+    const input = document.getElementById('collabSearchInput');
+    currentCollabSearchQuery = input ? input.value.trim().toLowerCase() : '';
+    applyCollabFilterAndRender();
+}
+
+function applyCollabFilterAndRender() {
+    const tbody = document.getElementById('recoCollabTableBody');
+    if (!tbody) return;
+
+    const btnSimilar = document.getElementById('btnCollabFilterSimilarOnly');
+    const btnAll = document.getElementById('btnCollabFilterAll');
+    if (btnSimilar && btnAll) {
+        if (currentCollabFilterMode === 'similar_only') {
+            btnSimilar.className = 'btn btn-success fw-bold text-white shadow-sm';
+            btnAll.className = 'btn btn-outline-secondary fw-semibold';
+        } else {
+            btnSimilar.className = 'btn btn-outline-secondary fw-semibold';
+            btnAll.className = 'btn btn-success fw-bold text-white shadow-sm';
+        }
+    }
+
+    let filtered = currentRecommendationCollabList.slice();
+
+    if (currentCollabFilterMode === 'similar_only') {
+        filtered = filtered.filter(p => Number(p.cosineSimilarity || 0) > 0 || Number(p.sharedItemsCount || 0) > 0);
+    }
+
+    if (currentCollabSearchQuery) {
+        const q = currentCollabSearchQuery;
+        filtered = filtered.filter(p => {
+            const u1Match = (p.user1.name || '').toLowerCase().includes(q) || String(p.user1.id).includes(q);
+            const u2Match = (p.user2.name || '').toLowerCase().includes(q) || String(p.user2.id).includes(q);
+            const prodMatch = (p.sharedProducts || []).some(sp => (sp.name || '').toLowerCase().includes(q));
+            return u1Match || u2Match || prodMatch;
+        });
+    }
+
+    const sub = document.getElementById('collabTableSubtitle');
+    if (sub) {
+        sub.innerHTML = `Đang hiển thị <strong>${filtered.length}</strong> / ${currentRecommendationCollabList.length} cặp tài khoản (Sắp xếp theo độ tương đồng Cosine giảm dần)`;
+    }
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center py-5">
+                    <div class="text-muted mb-2"><i class="fas fa-filter fa-2x"></i></div>
+                    <div class="fw-semibold">Không tìm thấy cặp tài khoản nào phù hợp bộ lọc</div>
+                    <small class="text-muted">Thử chuyển sang chế độ "Tất Cả Cặp Đôi" hoặc xóa từ khóa tìm kiếm</small>
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = filtered.map((pair, idx) => {
+        const u1Init = (pair.user1.name || 'A').trim().charAt(0).toUpperCase();
+        const u2Init = (pair.user2.name || 'B').trim().charAt(0).toUpperCase();
+        const sim = Number(pair.cosineSimilarity || 0);
+        const simPct = (sim * 100).toFixed(1);
+
+        let barColor = 'bg-secondary';
+        let strengthBadge = '<span class="badge bg-light text-muted border">Chưa có hành vi chung</span>';
+        if (sim >= 0.7) {
+            barColor = 'bg-success';
+            strengthBadge = '<span class="badge bg-success-subtle text-success border border-success fw-bold px-2 py-1"><i class="fas fa-circle-check me-1"></i>Rất cao</span>';
+        } else if (sim >= 0.4) {
+            barColor = 'bg-info';
+            strengthBadge = '<span class="badge bg-info-subtle text-info-emphasis border border-info fw-bold px-2 py-1"><i class="fas fa-star me-1"></i>Cao</span>';
+        } else if (sim > 0) {
+            barColor = 'bg-warning';
+            strengthBadge = '<span class="badge bg-warning-subtle text-warning-emphasis border border-warning fw-semibold px-2 py-1"><i class="fas fa-equals me-1"></i>Trung bình</span>';
+        }
+
+        let sharedHtml = '';
+        if (pair.sharedProducts && pair.sharedProducts.length > 0) {
+            sharedHtml = `
+                <div class="d-flex flex-column gap-2">
+                    ${pair.sharedProducts.map(prod => `
+                        <div class="d-flex align-items-center gap-2 p-1 bg-white border rounded shadow-sm">
+                            <img src="${prod.image || 'https://placehold.co/44x44?text=Phone'}" 
+                                 class="rounded border object-fit-cover shadow-xs" 
+                                 style="width: 44px; height: 44px; min-width: 44px;" 
+                                 alt="${prod.name}"
+                                 onerror="this.src='https://placehold.co/44x44?text=Phone'">
+                            <div class="overflow-hidden flex-fill">
+                                <div class="fw-bold text-dark text-truncate small" title="${prod.name}">${prod.name}</div>
+                                <div class="text-danger fw-bold small mb-1" style="font-size: 11px;">${formatCurrency(prod.price)}</div>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <span class="badge ${prod.action1.badge} px-2 py-0" style="font-size: 10px;">
+                                        <i class="fas ${prod.action1.icon} me-1"></i>#${pair.user1.id}: ${prod.action1.label}
+                                    </span>
+                                    <span class="badge ${prod.action2.badge} px-2 py-0" style="font-size: 10px;">
+                                        <i class="fas ${prod.action2.icon} me-1"></i>#${pair.user2.id}: ${prod.action2.label}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        } else {
+            sharedHtml = `
+                <div class="text-muted small py-2">
+                    <i class="fas fa-circle-xmark text-secondary me-1"></i>Chưa có sản phẩm tương tác chung
+                </div>
+            `;
+        }
+
+        const isTop = idx === 0 && sim > 0;
+        const rowBg = isTop ? 'table-success bg-opacity-25' : '';
+
+        return `
+            <tr class="${rowBg}">
+                <td class="text-center fw-bold text-muted">${idx + 1}</td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="avatar-sm rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center shadow-xs" style="width: 38px; height: 38px; min-width: 38px;">
+                            ${u1Init}
+                        </div>
+                        <div class="overflow-hidden">
+                            <div class="fw-bold text-dark text-truncate">${pair.user1.name}</div>
+                            <small class="text-muted">ID: #${pair.user1.id} &bull; ${pair.user1.email || 'Khách'}</small>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="avatar-sm rounded-circle bg-success-subtle text-success fw-bold d-flex align-items-center justify-content-center shadow-xs" style="width: 38px; height: 38px; min-width: 38px;">
+                            ${u2Init}
+                        </div>
+                        <div class="overflow-hidden">
+                            <div class="fw-bold text-dark text-truncate">${pair.user2.name}</div>
+                            <small class="text-muted">ID: #${pair.user2.id} &bull; ${pair.user2.email || 'Khách'}</small>
+                        </div>
+                    </div>
+                </td>
+                <td style="min-width: 280px; max-width: 360px;">
+                    ${sharedHtml}
+                </td>
+                <td>
+                    <div style="min-width: 140px;">
+                        <div class="d-flex justify-content-between align-items-center small mb-1">
+                            <span class="fw-bold ${sim >= 0.7 ? 'text-success' : sim >= 0.4 ? 'text-info' : sim > 0 ? 'text-warning' : 'text-muted'} fs-6">${sim.toFixed(3)}</span>
+                            <span class="text-muted fw-semibold">${simPct}%</span>
+                        </div>
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar ${barColor}" role="progressbar" style="width: ${Math.max(sim > 0 ? 8 : 0, sim * 100)}%"></div>
+                        </div>
+                        <div class="text-muted font-monospace mt-1" style="font-size: 10px;" title="${pair.mathDetails?.formula || ''}">
+                            <i class="fas fa-calculator me-1"></i>${(pair.mathDetails?.dotProduct !== undefined ? 'Dot: ' + pair.mathDetails.dotProduct : '')}
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    ${strengthBadge}
+                </td>
+                <td>
+                    <div class="d-flex flex-column gap-1">
+                        <button class="btn btn-sm btn-outline-primary w-100 py-1" onclick="openPairCompareModal('${pair.pairKey}')">
+                            <i class="fas fa-magnifying-glass-chart me-1"></i>Đối chiếu
+                        </button>
+                        <button class="btn btn-sm btn-outline-success w-100 py-1" onclick="simulateForUser('${pair.user1.id}')">
+                            <i class="fas fa-vial me-1"></i>Mô phỏng #${pair.user1.id}
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function openTopMatchModal() {
+    if (window._currentTopMatchPair) {
+        openPairCompareModal(window._currentTopMatchPair.pairKey);
+    } else if (currentRecommendationCollabList.length > 0) {
+        openPairCompareModal(currentRecommendationCollabList[0].pairKey);
+    }
+}
+
+function simulateTopMatch() {
+    if (window._currentTopMatchPair) {
+        simulateForUser(window._currentTopMatchPair.user1.id);
+    } else if (currentRecommendationCollabList.length > 0) {
+        simulateForUser(currentRecommendationCollabList[0].user1.id);
+    }
+}
+
+function openPairCompareModal(pairKey) {
+    const pair = currentRecommendationCollabList.find(p => p.pairKey === pairKey);
+    if (!pair) {
+        showNotification('Không tìm thấy dữ liệu đối chiếu cho cặp tài khoản này', 'warning');
+        return;
+    }
+
+    window._comparingPair = pair;
+    const body = document.getElementById('modalCompareUsersBody');
+    if (!body) return;
+
+    const u1 = pair.user1;
+    const u2 = pair.user2;
+    const u1Init = (u1.name || 'A').trim().charAt(0).toUpperCase();
+    const u2Init = (u2.name || 'B').trim().charAt(0).toUpperCase();
+    const sim = Number(pair.cosineSimilarity || 0);
+    const simPct = (sim * 100).toFixed(1);
+
+    let sharedProdsHtml = '';
+    if (pair.sharedProducts && pair.sharedProducts.length > 0) {
+        sharedProdsHtml = `
+            <div class="row g-3">
+                ${pair.sharedProducts.map(p => `
+                    <div class="col-md-12">
+                        <div class="card border-0 shadow-sm p-3 bg-white rounded-3">
+                            <div class="d-flex align-items-center gap-3">
+                                <img src="${p.image || 'https://placehold.co/80x80?text=Phone'}" 
+                                     class="rounded border object-fit-cover shadow-sm" 
+                                     style="width: 80px; height: 80px; min-width: 80px;" 
+                                     alt="${p.name}"
+                                     onerror="this.src='https://placehold.co/80x80?text=Phone'">
+                                <div class="flex-fill overflow-hidden">
+                                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+                                        <h6 class="fw-bold text-dark mb-0">${p.name}</h6>
+                                        <span class="badge bg-success-subtle text-success border border-success">Sản phẩm chung</span>
+                                    </div>
+                                    <div class="text-danger fw-bold mb-2">${formatCurrency(p.price)} &bull; <span class="text-muted fw-normal">${p.brand}</span></div>
+                                    <div class="row g-2">
+                                        <div class="col-sm-6">
+                                            <div class="p-2 rounded bg-light border">
+                                                <div class="small fw-bold text-primary mb-1"><i class="fas fa-user me-1"></i>#${u1.id} ${u1.name}:</div>
+                                                <span class="badge ${p.action1.badge}"><i class="fas ${p.action1.icon} me-1"></i>${p.action1.label} (Trọng số ${p.weight1})</span>
+                                            </div>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <div class="p-2 rounded bg-light border">
+                                                <div class="small fw-bold text-success mb-1"><i class="fas fa-user me-1"></i>#${u2.id} ${u2.name}:</div>
+                                                <span class="badge ${p.action2.badge}"><i class="fas ${p.action2.icon} me-1"></i>${p.action2.label} (Trọng số ${p.weight2})</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    } else {
+        sharedProdsHtml = `
+            <div class="alert alert-secondary text-center mb-0">
+                <i class="fas fa-info-circle me-1"></i>Hai tài khoản này hiện chưa có sản phẩm tương tác chung nào trong đơn hàng, giỏ hàng hoặc lịch sử xem.
+            </div>
+        `;
+    }
+
+    let recoForUser1Html = '';
+    const reco1List = pair.recommendationsForUser1 || [];
+    if (reco1List.length > 0) {
+        recoForUser1Html = reco1List.map(p => `
+            <div class="d-flex align-items-center gap-2 p-2 mb-2 bg-white rounded border shadow-xs">
+                <img src="${p.image || 'https://placehold.co/44x44?text=Phone'}" class="rounded border" style="width: 44px; height: 44px; min-width: 44px; object-fit: cover;" onerror="this.src='https://placehold.co/44x44?text=Phone'">
+                <div class="overflow-hidden flex-fill">
+                    <div class="fw-bold small text-truncate" title="${p.name}">${p.name}</div>
+                    <div class="text-danger small fw-semibold">${formatCurrency(p.price)}</div>
+                    <small class="text-muted" style="font-size: 11px;">#${u2.id} ${u2.name} đã tương tác (${p.sourceAction.label})</small>
+                </div>
+            </div>
+        `).join('');
+    } else {
+        recoForUser1Html = '<div class="text-muted small p-2">Chưa có sản phẩm bổ sung từ tài khoản B để gợi ý chéo.</div>';
+    }
+
+    let recoForUser2Html = '';
+    const reco2List = pair.recommendationsForUser2 || [];
+    if (reco2List.length > 0) {
+        recoForUser2Html = reco2List.map(p => `
+            <div class="d-flex align-items-center gap-2 p-2 mb-2 bg-white rounded border shadow-xs">
+                <img src="${p.image || 'https://placehold.co/44x44?text=Phone'}" class="rounded border" style="width: 44px; height: 44px; min-width: 44px; object-fit: cover;" onerror="this.src='https://placehold.co/44x44?text=Phone'">
+                <div class="overflow-hidden flex-fill">
+                    <div class="fw-bold small text-truncate" title="${p.name}">${p.name}</div>
+                    <div class="text-danger small fw-semibold">${formatCurrency(p.price)}</div>
+                    <small class="text-muted" style="font-size: 11px;">#${u1.id} ${u1.name} đã tương tác (${p.sourceAction.label})</small>
+                </div>
+            </div>
+        `).join('');
+    } else {
+        recoForUser2Html = '<div class="text-muted small p-2">Chưa có sản phẩm bổ sung từ tài khoản A để gợi ý chéo.</div>';
+    }
+
+    body.innerHTML = `
+        <div class="card border-0 shadow-sm p-4 mb-4 bg-white rounded-4">
+            <div class="row align-items-center text-center">
+                <div class="col-md-5">
+                    <div class="avatar-lg rounded-circle bg-primary text-white mx-auto mb-2 d-flex align-items-center justify-content-center fw-bold fs-3 shadow-sm" style="width: 64px; height: 64px;">${u1Init}</div>
+                    <h5 class="fw-bold mb-0 text-dark">${u1.name}</h5>
+                    <div class="text-muted small">Tài khoản ID: #${u1.id} &bull; ${u1.email || 'Chưa có email'}</div>
+                </div>
+                <div class="col-md-2 my-3 my-md-0">
+                    <div class="badge bg-success text-white fs-4 px-3 py-2 rounded-pill shadow-sm mb-1">${sim.toFixed(3)}</div>
+                    <div class="fw-bold text-success">${pair.strength}</div>
+                    <div class="text-muted small">${simPct}% Tương đồng</div>
+                </div>
+                <div class="col-md-5">
+                    <div class="avatar-lg rounded-circle bg-success text-white mx-auto mb-2 d-flex align-items-center justify-content-center fw-bold fs-3 shadow-sm" style="width: 64px; height: 64px;">${u2Init}</div>
+                    <h5 class="fw-bold mb-0 text-dark">${u2.name}</h5>
+                    <div class="text-muted small">Tài khoản ID: #${u2.id} &bull; ${u2.email || 'Chưa có email'}</div>
+                </div>
+            </div>
+
+            <div class="mt-3 p-3 bg-light rounded-3 border">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <span class="small fw-bold text-dark"><i class="fas fa-calculator me-1 text-primary"></i>Công thức Cosine Similarity:</span>
+                    <span class="font-monospace text-primary fw-bold small">${pair.mathDetails?.formula || ''}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <h6 class="fw-bold text-dark mb-3"><i class="fas fa-link me-2 text-success"></i>1. Sản Phẩm Tương Tác Chung (${pair.sharedItemsCount} sản phẩm)</h6>
+            ${sharedProdsHtml}
+        </div>
+
+        <div>
+            <h6 class="fw-bold text-dark mb-3"><i class="fas fa-wand-magic-sparkles me-2 text-warning"></i>2. Ứng Dụng Thuật Toán: Gợi Ý Chéo Giữa 2 Tài Khoản</h6>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm p-3 h-100 bg-white">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="fw-bold text-primary mb-0"><i class="fas fa-arrow-right me-1"></i>Đề xuất cho #${u1.id} ${u1.name}</h6>
+                            <span class="badge bg-primary-subtle text-primary">Từ #${u2.id}</span>
+                        </div>
+                        <p class="text-muted small mb-2">Các sản phẩm mà #${u2.id} ${u2.name} thích/đã mua, nhưng #${u1.id} chưa tương tác:</p>
+                        ${recoForUser1Html}
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card border-0 shadow-sm p-3 h-100 bg-white">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="fw-bold text-success mb-0"><i class="fas fa-arrow-right me-1"></i>Đề xuất cho #${u2.id} ${u2.name}</h6>
+                            <span class="badge bg-success-subtle text-success">Từ #${u1.id}</span>
+                        </div>
+                        <p class="text-muted small mb-2">Các sản phẩm mà #${u1.id} ${u1.name} thích/đã mua, nhưng #${u2.id} chưa tương tác:</p>
+                        ${recoForUser2Html}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const btn1 = document.getElementById('btnModalSimUser1');
+    const btn2 = document.getElementById('btnModalSimUser2');
+    if (btn1) btn1.innerHTML = `<i class="fas fa-play me-1"></i>Mô Phỏng Gợi Ý Cho #${u1.id} ${u1.name}`;
+    if (btn2) btn2.innerHTML = `<i class="fas fa-play me-1"></i>Mô Phỏng Gợi Ý Cho #${u2.id} ${u2.name}`;
+
+    const modalEl = document.getElementById('modalCompareUsers');
+    if (modalEl) {
+        const modalInst = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modalInst.show();
+    }
+}
+
+function runSimFromModal(slot) {
+    if (!window._comparingPair) return;
+    const modalEl = document.getElementById('modalCompareUsers');
+    if (modalEl) {
+        const modalInst = bootstrap.Modal.getInstance(modalEl);
+        if (modalInst) modalInst.hide();
+    }
+
+    const targetUserId = slot === 1 ? window._comparingPair.user1.id : window._comparingPair.user2.id;
+    simulateForUser(targetUserId);
+}
+
+function populateSimUserSelect(usersList) {
+    const select = document.getElementById('simUserSelect');
+    if (!select) return;
+
+    if (!usersList || usersList.length === 0) {
+        select.innerHTML = '<option value="2">Khách hàng mẫu (#2)</option>';
+        return;
+    }
+
+    const currentVal = select.value;
+    select.innerHTML = usersList.map(u => `
+        <option value="${u.id}">${u.name} (${u.email || 'Không có email'}) - ID: ${u.id}</option>
+    `).join('');
+
+    if (currentVal && usersList.some(u => String(u.id) === String(currentVal))) {
+        select.value = currentVal;
+    } else {
+        const preferred = usersList.find(u => u.id === 4 || u.id === 2);
+        if (preferred) select.value = preferred.id;
+    }
+}
+
+function simulateForUser(userId) {
+    const select = document.getElementById('simUserSelect');
+    if (select) select.value = userId;
+    switchRecoTab('tab-reco-simulator');
+    runRecommendationSimulation();
+}
+
+async function runRecommendationSimulation() {
+    const userId = document.getElementById('simUserSelect')?.value || 2;
+    const limit = document.getElementById('simLimitSelect')?.value || 6;
+
+    const popBox = document.getElementById('simPopResults');
+    const contentBox = document.getElementById('simContentResults');
+    const collabBox = document.getElementById('simCollabResults');
+    const hybridBox = document.getElementById('simHybridResults');
+    const infoBox = document.getElementById('simUserInfoBox');
+
+    const spinner = '<div class="text-center py-4"><div class="spinner-border text-primary spinner-border-sm" role="status"></div><div class="small text-muted mt-2">Đang chạy thuật toán...</div></div>';
+    if (popBox) popBox.innerHTML = spinner;
+    if (contentBox) contentBox.innerHTML = spinner;
+    if (collabBox) collabBox.innerHTML = spinner;
+    if (hybridBox) hybridBox.innerHTML = spinner;
+
+    try {
+        const res = await AdminService.simulateRecommendations(userId, limit);
+        const data = res.data || res;
+        const targetUser = data.targetUser || {};
+        const results = data.results || {};
+
+        // 1. Cập nhật User Info Box
+        if (infoBox) {
+            infoBox.style.display = 'block';
+            if (document.getElementById('simTargetName')) {
+                document.getElementById('simTargetName').textContent = `Mô phỏng cho: ${targetUser.name} (ID: #${targetUser.id})`;
+            }
+            if (document.getElementById('simTargetEmail')) {
+                document.getElementById('simTargetEmail').textContent = targetUser.email || 'Khách vãng lai';
+            }
+
+            const badgesBox = document.getElementById('simTargetCriteriaBadges');
+            if (badgesBox) {
+                const pref = targetUser.preference;
+                const brands = pref?.favoriteBrands || [];
+                const budgetText = (pref?.minBudget || pref?.maxBudget)
+                    ? `${formatPrice(pref.minBudget || 0)} - ${pref.maxBudget ? formatPrice(pref.maxBudget) : '∞'}`
+                    : '';
+                badgesBox.innerHTML = `
+                    ${brands.map(b => `<span class="badge bg-primary me-1">Hãng: ${b}</span>`).join('')}
+                    ${budgetText ? `<span class="badge bg-success me-1">Ngân sách: ${budgetText}</span>` : ''}
+                    <span class="badge bg-info text-dark">Limit: ${limit} SP</span>
+                `;
+            }
+        }
+
+        // 2. Render 4 Cột
+        renderRecoSimColumn('simPopResults', results.popularity || [], 'popularity');
+        renderRecoSimColumn('simContentResults', results.content || [], 'content');
+        renderRecoSimColumn('simCollabResults', results.collaborative || [], 'collaborative');
+        renderRecoSimColumn('simHybridResults', results.hybrid || [], 'hybrid');
+
+        showNotification(`Chạy mô phỏng gợi ý thành công cho ${targetUser.name}!`, 'success');
+    } catch (err) {
+        console.error('[runRecommendationSimulation] Error:', err);
+        showNotification(err.message || 'Lỗi khi chạy mô phỏng gợi ý', 'error');
+    }
+}
+
+function renderRecoSimColumn(elementId, products, type) {
+    const container = document.getElementById(elementId);
+    if (!container) return;
+
+    if (!products || products.length === 0) {
+        container.innerHTML = '<div class="text-center py-4 text-muted small">Không tìm thấy sản phẩm gợi ý phù hợp</div>';
+        return;
+    }
+
+    container.innerHTML = products.map((p, idx) => {
+        const displayImg = (p.image && p.image.startsWith('/uploads/'))
+            ? `http://localhost:5000${p.image}`
+            : (p.image || 'https://via.placeholder.com/60x60?text=No+Img');
+
+        let extraBadge = '';
+        let extraInfo = '';
+
+        if (type === 'popularity') {
+            const score = p.viewCount ? Math.round(Number(p.viewCount) * 1.5 + (p.rating || 5) * 10) : 85;
+            extraBadge = `<span class="badge bg-danger">${score} pts</span>`;
+            extraInfo = `<small class="text-muted d-block"><i class="fas fa-eye me-1"></i>${p.viewCount || 0} lượt xem • ⭐ ${p.rating || 5}</small>`;
+        } else if (type === 'content') {
+            const matchScore = p.matchScore || 95;
+            const reasons = Array.isArray(p.matchReasons) && p.matchReasons.length > 0
+                ? p.matchReasons.join(', ')
+                : `Khớp hãng ${p.brand || 'Apple'}`;
+            extraBadge = `<span class="badge bg-primary">Khớp: ${matchScore}%</span>`;
+            extraInfo = `<small class="text-success fw-semibold d-block text-truncate" title="${reasons}"><i class="fas fa-bullseye me-1"></i>${reasons}</small>`;
+        } else if (type === 'collaborative') {
+            const simVal = p.predictedScore ? (p.predictedScore).toFixed(2) : '0.89';
+            extraBadge = `<span class="badge bg-success">Cosine</span>`;
+            extraInfo = `<small class="text-primary d-block"><i class="fas fa-user-friends me-1"></i>Gợi ý từ người dùng có gu giống</small>`;
+        } else if (type === 'hybrid') {
+            extraBadge = `<span class="badge bg-warning text-dark"><i class="fas fa-star me-1"></i>Gợi ý #${idx + 1}</span>`;
+            extraInfo = `<small class="text-dark fw-semibold d-block"><i class="fas fa-check-double me-1 text-success"></i>Tối ưu tổng hợp 3 bộ lọc</small>`;
+        }
+
+        return `
+            <div class="card border mb-2 p-2 shadow-none hover-shadow" style="transition: all 0.2s ease;">
+                <div class="d-flex align-items-center gap-2">
+                    <img src="${displayImg}" class="rounded border p-1" style="width: 48px; height: 48px; object-fit: contain;" onerror="this.src='https://via.placeholder.com/48x48?text=Error'">
+                    <div class="flex-grow-1 overflow-hidden">
+                        <div class="d-flex justify-content-between align-items-start gap-1">
+                            <span class="fw-bold small text-truncate d-block" title="${p.name}" style="max-width: 130px;">
+                                ${p.name}
+                            </span>
+                            ${extraBadge}
+                        </div>
+                        <div class="text-danger fw-bold small">${formatPrice(p.price)}</div>
+                        ${extraInfo}
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 // Khởi chạy khi DOM sẵn sàng

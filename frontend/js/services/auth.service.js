@@ -29,6 +29,27 @@ const AuthService = {
     },
 
     /**
+     * Đăng nhập người dùng bằng Google
+     * @param {Object} googlePayload - { email, name, avatar, credential, accessToken }
+     */
+    async googleLogin(googlePayload) {
+        const res = await httpClient.post(API_CONFIG.ENDPOINTS.AUTH_GOOGLE_LOGIN || '/auth/google-login', googlePayload);
+        const token = res.token || (res.data && res.data.token);
+        const user = res.user || (res.data && res.data.user) || {};
+        if (token) {
+            localStorage.removeItem(API_CONFIG.TOKEN_KEY);
+            localStorage.removeItem(API_CONFIG.USER_KEY);
+            sessionStorage.removeItem(API_CONFIG.TOKEN_KEY);
+            sessionStorage.removeItem(API_CONFIG.USER_KEY);
+            sessionStorage.removeItem('tgdd_onboarding_skipped_session');
+
+            localStorage.setItem(API_CONFIG.TOKEN_KEY, token);
+            localStorage.setItem(API_CONFIG.USER_KEY, JSON.stringify(user));
+        }
+        return res;
+    },
+
+    /**
      * Đăng ký tài khoản mới
      * @param {Object} userData - { name, email, phone, password }
      */

@@ -5,7 +5,9 @@ const config = require('../config/app.config');
 const { MESSAGES } = require('../constants');
 
 // Đảm bảo thư mục upload tồn tại
-const uploadDir = path.resolve(config.UPLOAD_DIR);
+// Tên thư mục bắt đầu bằng dấu chấm: Live Server (VS Code) luôn bỏ qua thư mục ẩn,
+// tránh việc trang admin bị tự động reload mỗi khi ảnh được ghi lên server.
+const uploadDir = path.resolve(__dirname, '..', '.uploads');
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
 }

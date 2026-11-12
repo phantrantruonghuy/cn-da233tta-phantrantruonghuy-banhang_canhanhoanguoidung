@@ -70,16 +70,28 @@ function renderProductInfo(product) {
     const titleEl = document.getElementById('productTitle');
     if (titleEl) titleEl.textContent = product.name;
 
+    const normalizeImg = (imgUrl) => {
+        if (!imgUrl) return 'https://via.placeholder.com/600x600?text=No+Image';
+        if (imgUrl.startsWith('/uploads/')) {
+            const backendOrigin = (typeof API_CONFIG !== 'undefined' && API_CONFIG.BASE_URL)
+                ? API_CONFIG.BASE_URL.replace(/\/api\/?$/, '')
+                : 'http://localhost:5000';
+            return `${backendOrigin}${imgUrl}`;
+        }
+        return imgUrl;
+    };
+
     const mainImage = document.getElementById('mainImage');
     if (mainImage) {
-        mainImage.src = product.image;
+        mainImage.src = normalizeImg(product.image);
         mainImage.alt = product.name;
     }
 
     // Render danh sách ảnh thu nhỏ
     const thumbnails = document.querySelector('.image-thumbnails');
     if (thumbnails) {
-        const images = product.images && product.images.length > 0 ? product.images : [product.image, product.image, product.image];
+        const rawImages = product.images && product.images.length > 0 ? product.images : [product.image, product.image, product.image];
+        const images = rawImages.map(normalizeImg);
         thumbnails.innerHTML = images.slice(0, 4).map((img, idx) => `
             <img src="${img}" alt="${product.name} - ${idx + 1}" class="${idx === 0 ? 'active' : ''}" 
                  onclick="changeMainImage('${img}', this)" style="cursor: pointer; max-height: 70px; object-fit: contain;">
