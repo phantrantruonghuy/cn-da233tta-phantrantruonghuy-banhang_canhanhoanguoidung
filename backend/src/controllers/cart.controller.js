@@ -50,6 +50,14 @@ class CartController {
                 return sendError(res, 'Vui lòng cung cấp productId', 400);
             }
 
+            const product = await Product.findByPk(productId);
+            if (!product) {
+                return sendError(res, 'Sản phẩm không tồn tại', 404);
+            }
+            if (product.stock <= 0 || product.isActive === false) {
+                return sendError(res, 'Sản phẩm này hiện tại đã hết hàng!', 400);
+            }
+
             let item = await CartItem.findOne({
                 where: { userId: req.user.id, productId }
             });

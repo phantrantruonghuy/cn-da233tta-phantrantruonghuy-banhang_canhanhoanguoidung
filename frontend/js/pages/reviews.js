@@ -131,6 +131,14 @@ function setRating(rating) {
 async function submitReview(e) {
     if (e) e.preventDefault();
 
+    const isAuth = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
+    if (!isAuth) {
+        alert('Vui lòng đăng nhập để gửi đánh giá sản phẩm!');
+        sessionStorage.setItem('returnUrl', window.location.href);
+        window.location.href = 'login.html';
+        return false;
+    }
+
     const name = document.getElementById('reviewName')?.value?.trim();
     const email = document.getElementById('reviewEmail')?.value?.trim();
     const productId = document.getElementById('reviewProduct')?.value;
@@ -183,33 +191,39 @@ async function submitReview(e) {
 }
 
 document.addEventListener('DOMContentLoaded', function() {
-    // 1. Tự động điền thông tin nếu đã đăng nhập trước khi tải danh sách SP đã mua
-    const user = AuthService.getCurrentUser();
+    const isAuth = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
+    const user = typeof AuthService !== 'undefined' ? AuthService.getCurrentUser() : null;
+    const lockedBox = document.getElementById('reviewAuthLockedBox');
+    const formWrapper = document.getElementById('reviewFormWrapper');
     const nameEl = document.getElementById('reviewName');
     const emailEl = document.getElementById('reviewEmail');
-    if (user) {
-        if (nameEl && !nameEl.value) nameEl.value = user.name || '';
-        if (emailEl && !emailEl.value) emailEl.value = user.email || '';
+
+    if (!isAuth || !user) {
+        // 1. Khi CHƯA đăng nhập: Khóa hoàn toàn phần gửi đánh giá (chỉ xem đánh giá bên phải)
+        if (lockedBox) lockedBox.classList.remove('d-none');
+        if (formWrapper) formWrapper.classList.add('d-none');
+    } else {
+        // 2. Khi ĐÃ đăng nhập: Mở khóa form đánh giá và điền thông tin tài khoản
+        if (lockedBox) lockedBox.classList.add('d-none');
+        if (formWrapper) formWrapper.classList.remove('d-none');
+
+        if (nameEl) {
+            nameEl.value = user.name || '';
+            nameEl.readOnly = true;
+        }
+        if (emailEl) {
+            emailEl.value = user.email || '';
+            emailEl.readOnly = true;
+        }
+
+        // Tải danh sách sản phẩm đã mua hoàn thành của tài khoản
+        loadProductSelectOptions(user.email || '');
     }
 
-    // 2. Tải danh sách sản phẩm đã mua hoàn thành của khách hàng
-    loadProductSelectOptions(emailEl?.value || '');
+    // 3. Luôn luôn tải danh sách đánh giá bên phải để ai cũng đọc được
     loadReviews();
 
-    // 3. Tự động cập nhật danh sách sản phẩm đã mua khi khách nhập/đổi Email
-    if (emailEl) {
-        emailEl.addEventListener('change', function() {
-            loadProductSelectOptions(this.value);
-        });
-        emailEl.addEventListener('input', function() {
-            clearTimeout(emailLookupTimer);
-            const val = this.value.trim();
-            if (val.includes('@') && val.includes('.')) {
-                emailLookupTimer = setTimeout(() => loadProductSelectOptions(val), 450);
-            }
-        });
-    }
-
+    // 4. Lắng nghe thay đổi bộ lọc đánh giá (Tất cả, 5 sao, 4 sao...)
     const filterSelect = document.getElementById('filterReviews');
     if (filterSelect) {
         filterSelect.addEventListener('change', function() {
@@ -217,7 +231,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // 4. Gắn sự kiện chọn sao (hỗ trợ cả .rating-input .rating-star và .star-rating-select i)
+    // 5. Gắn sự kiện chọn sao (hỗ trợ cả .rating-input .rating-star và .star-rating-select i)
     document.querySelectorAll('.star-rating-select i, .rating-input i, .rating-star').forEach((star, idx) => {
         star.style.cursor = 'pointer';
         star.addEventListener('click', () => {

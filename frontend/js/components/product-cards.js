@@ -109,7 +109,7 @@ function renderAccessoryCard(accessory) {
                         <span class="price-current">${formatPrice(accessory.price)}</span>
                         ${accessory.oldPrice ? `<span class="price-old">${formatPrice(accessory.oldPrice)}</span>` : ''}
                     </div>
-                    <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${id}')">
+                    <button class="btn btn-primary btn-sm w-100" onclick="addAccessoryToCart('${id}')">
                         <i class="fas fa-cart-plus"></i> Thêm vào giỏ
                     </button>
                 </div>

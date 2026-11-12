@@ -803,7 +803,7 @@ class PersonalizationRepository {
      */
     async getAllActiveProducts() {
         return await Product.findAll({
-            where: { isActive: true },
+            where: { isActive: true, stock: { [Op.gt]: 0 } },
             order: [['hot', 'DESC'], ['bestSelling', 'DESC'], ['rating', 'DESC']]
         });
     }
@@ -812,7 +812,7 @@ class PersonalizationRepository {
      * Lấy danh sách phụ kiện gợi ý theo loại phụ kiện trong khảo sát (Câu 6)
      */
     async getRecommendedAccessories(types = [], limit = 4) {
-        const where = { isActive: true };
+        const where = { isActive: true, stock: { [Op.gt]: 0 } };
         if (Array.isArray(types) && types.length > 0) {
             where.type = { [Op.in]: types };
         }
@@ -823,7 +823,7 @@ class PersonalizationRepository {
         });
         if (items.length < limit && Array.isArray(types) && types.length > 0) {
             const existingIds = items.map(a => a.id);
-            const fallbackWhere = { isActive: true };
+            const fallbackWhere = { isActive: true, stock: { [Op.gt]: 0 } };
             if (existingIds.length > 0) {
                 fallbackWhere.id = { [Op.notIn]: existingIds };
             }

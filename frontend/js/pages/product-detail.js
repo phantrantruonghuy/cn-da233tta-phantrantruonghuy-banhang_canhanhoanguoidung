@@ -98,6 +98,27 @@ function renderProductInfo(product) {
         `).join('');
     }
 
+    // Kiểm tra trạng thái tồn kho & hiển thị sản phẩm
+    const isOutOfStock = (product.stock !== undefined && Number(product.stock) <= 0) || product.isActive === false;
+    const addCartBtn = document.querySelector('button[onclick*="addToCart"]');
+    const qtyInput = document.getElementById('quantity');
+    if (isOutOfStock) {
+        if (addCartBtn) {
+            addCartBtn.disabled = true;
+            addCartBtn.className = 'btn btn-secondary btn-lg w-100';
+            addCartBtn.innerHTML = '<i class="fas fa-ban me-1"></i> TẠM HẾT HÀNG';
+        }
+        if (qtyInput) qtyInput.disabled = true;
+
+        if (titleEl && !titleEl.innerHTML.includes('Hết hàng')) {
+            titleEl.innerHTML += ' <span class="badge bg-danger fs-6 align-middle ms-2">Hết hàng</span>';
+        }
+    } else if (addCartBtn) {
+        addCartBtn.disabled = false;
+        addCartBtn.className = 'btn btn-primary btn-lg w-100';
+        addCartBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> THÊM VÀO GIỎ HÀNG';
+    }
+
     // Giá và khuyến mãi
     const priceEl = document.getElementById('productPrice');
     if (priceEl) priceEl.textContent = formatPrice(product.price);

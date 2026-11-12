@@ -324,15 +324,37 @@ class AdminController {
     async getRecommendationOverview(req, res, next) {
         try {
             const personalizationRepo = require('../repositories/personalization.repository');
-            const [popularProducts, preferences, users, matrix] = await Promise.all([
+            const [popularProducts, preferences, users, matrix, allOrders] = await Promise.all([
                 personalizationRepo.getPopularProducts(15),
                 UserPreference.findAll({ raw: true }),
                 userRepository.findAll({ role: ROLES.USER }),
-                personalizationRepo.buildUserItemInteractionMatrix()
+                personalizationRepo.buildUserItemInteractionMatrix(),
+                Order.findAll({
+                    attributes: ['id', 'userId', 'total', 'status'],
+                    include: [{
+                        model: OrderItem,
+                        as: 'items',
+                        attributes: ['productId', 'productName', 'quantity']
+                    }]
+                })
             ]);
 
             const userMap = new Map();
             users.forEach(u => userMap.set(Number(u.id), u));
+
+            // Thống kê đơn hàng và chi tiêu cho từng user
+            const userOrderStats = new Map();
+            allOrders.forEach(o => {
+                if (!o.userId) return;
+                const uid = Number(o.userId);
+                const existing = userOrderStats.get(uid) || { orderCount: 0, totalSpent: 0, purchasedPids: new Set() };
+                existing.orderCount += 1;
+                existing.totalSpent += Number(o.total || 0);
+                (o.items || []).forEach(it => {
+                    if (it.productId) existing.purchasedPids.add(Number(it.productId));
+                });
+                userOrderStats.set(uid, existing);
+            });
 
             // 1. Phổ biến (Popularity): Top sản phẩm kèm công thức tính
             const popularityList = popularProducts.map((p, idx) => {
@@ -356,11 +378,16 @@ class AdminController {
                 };
             });
 
-            // 2. Nội dung (Content-based): Danh sách hồ sơ khảo sát 6 câu hỏi
+            // 2. Nội dung (Content-based): Danh sách hồ sơ khảo sát (tính điểm n/5)
             const contentProfiles = preferences.map(pref => {
                 const u = userMap.get(Number(pref.userId)) || { name: 'Khách hàng #' + pref.userId, email: '' };
                 const survey = typeof pref.surveyData === 'string' ? JSON.parse(pref.surveyData || '{}') : (pref.surveyData || {});
                 const brands = typeof pref.favoriteBrands === 'string' ? JSON.parse(pref.favoriteBrands || '[]') : (pref.favoriteBrands || []);
+                
+                // Đánh giá tiến độ n/5 theo 5 tiêu chí: Hãng, Ngân sách, Nhu cầu, Cấu hình, Màn hình
+                const progress = personalizationService.calculateSurveyProgress(pref);
+                const completedCount = progress ? progress.completedCount : 0;
+
                 return {
                     userId: pref.userId,
                     userName: u.name,
@@ -373,6 +400,9 @@ class AdminController {
                     screenPreference: survey.screenPreference || '',
                     prioritizeDiscount: !!survey.prioritizeDiscount,
                     onboardingCompleted: !!pref.onboardingCompleted,
+                    completedCount,
+                    totalSteps: 5,
+                    surveyScore: `${completedCount}/5`,
                     updatedAt: pref.updatedAt
                 };
             });
@@ -427,6 +457,8 @@ class AdminController {
                     const sharedProducts = [];
                     const recommendationsForUser1 = [];
                     const recommendationsForUser2 = [];
+                    const user1Products = [];
+                    const user2Products = [];
 
                     let dotProduct = 0;
                     let norm1Sq = 0;
@@ -436,6 +468,18 @@ class AdminController {
                         for (const [pId, w1] of vec1.entries()) {
                             norm1Sq += w1 * w1;
                             const prod = matrixProductMap.get(Number(pId));
+                            if (prod) {
+                                user1Products.push({
+                                    id: prod.id,
+                                    name: prod.name,
+                                    brand: prod.brand,
+                                    price: Number(prod.price || 0),
+                                    image: prod.image,
+                                    category: prod.category,
+                                    weight: w1,
+                                    action: getActionMeta(w1)
+                                });
+                            }
                             if (vec2 && vec2.has(pId)) {
                                 const w2 = vec2.get(pId);
                                 dotProduct += w1 * w2;
@@ -471,6 +515,18 @@ class AdminController {
                         for (const [pId, w2] of vec2.entries()) {
                             norm2Sq += w2 * w2;
                             const prod = matrixProductMap.get(Number(pId));
+                            if (prod) {
+                                user2Products.push({
+                                    id: prod.id,
+                                    name: prod.name,
+                                    brand: prod.brand,
+                                    price: Number(prod.price || 0),
+                                    image: prod.image,
+                                    category: prod.category,
+                                    weight: w2,
+                                    action: getActionMeta(w2)
+                                });
+                            }
                             if (prod && vec1 && !vec1.has(pId)) {
                                 recommendationsForUser1.push({
                                     id: prod.id,
@@ -485,6 +541,31 @@ class AdminController {
                         }
                     }
 
+                    // Trích xuất danh mục và thương hiệu cùng quan tâm giữa 2 người
+                    const sharedCategoriesSet = new Set();
+                    const sharedBrandsSet = new Set();
+                    sharedProducts.forEach(sp => {
+                        if (sp.category) sharedCategoriesSet.add(sp.category);
+                        if (sp.brand) sharedBrandsSet.add(sp.brand);
+                    });
+                    if (sharedCategoriesSet.size === 0) {
+                        user1Products.forEach(p1 => {
+                            if (p1.category && user2Products.some(p2 => p2.category === p1.category)) {
+                                sharedCategoriesSet.add(p1.category);
+                            }
+                        });
+                    }
+                    if (sharedBrandsSet.size === 0) {
+                        user1Products.forEach(p1 => {
+                            if (p1.brand && user2Products.some(p2 => p2.brand === p1.brand)) {
+                                sharedBrandsSet.add(p1.brand);
+                            }
+                        });
+                    }
+
+                    const u1Stats = userOrderStats.get(Number(u1Id)) || { orderCount: 0, totalSpent: 0, purchasedPids: new Set() };
+                    const u2Stats = userOrderStats.get(Number(u2Id)) || { orderCount: 0, totalSpent: 0, purchasedPids: new Set() };
+
                     const norm1 = Math.sqrt(norm1Sq);
                     const norm2 = Math.sqrt(norm2Sq);
                     const mathFormula = norm1 > 0 && norm2 > 0
@@ -493,11 +574,30 @@ class AdminController {
 
                     similarPairs.push({
                         pairKey: `${u1Id}_${u2Id}`,
-                        user1: { id: u1Id, name: u1.name, email: u1.email || '' },
-                        user2: { id: u2Id, name: u2.name, email: u2.email || '' },
+                        user1: {
+                            id: u1Id,
+                            name: u1.name,
+                            email: u1.email || '',
+                            orderCount: u1Stats.orderCount,
+                            totalSpent: u1Stats.totalSpent,
+                            purchasedCount: u1Stats.purchasedPids.size || user1Products.length,
+                            products: user1Products
+                        },
+                        user2: {
+                            id: u2Id,
+                            name: u2.name,
+                            email: u2.email || '',
+                            orderCount: u2Stats.orderCount,
+                            totalSpent: u2Stats.totalSpent,
+                            purchasedCount: u2Stats.purchasedPids.size || user2Products.length,
+                            products: user2Products
+                        },
                         cosineSimilarity: Math.round(sim * 1000) / 1000,
+                        similarityPct: Math.round(sim * 1000) / 10,
                         sharedItemsCount: sharedProducts.length,
                         sharedProducts,
+                        sharedCategories: Array.from(sharedCategoriesSet),
+                        sharedBrands: Array.from(sharedBrandsSet),
                         recommendationsForUser1,
                         recommendationsForUser2,
                         mathDetails: {
@@ -506,19 +606,27 @@ class AdminController {
                             norm2: Math.round(norm2 * 1000) / 1000,
                             formula: mathFormula
                         },
-                        strength: sim >= 0.7 ? 'Rất cao' : sim >= 0.4 ? 'Cao' : sim > 0 ? 'Trung bình' : 'Chưa có hành vi chung'
+                        strength: sim >= 0.8 ? 'Rất cao' : sim >= 0.5 ? 'Tương đồng' : sim > 0 ? 'Thấp' : 'Chưa có hành vi chung'
                     });
                 }
             }
 
             similarPairs.sort((a, b) => b.cosineSimilarity - a.cosineSimilarity);
 
+            const pairStats = {
+                total: similarPairs.length,
+                veryHigh: similarPairs.filter(p => Number(p.cosineSimilarity || 0) >= 0.8).length,
+                moderate: similarPairs.filter(p => Number(p.cosineSimilarity || 0) >= 0.5 && Number(p.cosineSimilarity || 0) < 0.8).length,
+                low: similarPairs.filter(p => Number(p.cosineSimilarity || 0) < 0.5).length
+            };
+
             return sendSuccess(res, {
                 summary: {
                     totalUsersInMatrix: uids.length,
                     totalSurveyProfiles: preferences.length,
                     popularProductsCount: popularProducts.length,
-                    matrixInteractionPairs: similarPairs.length
+                    matrixInteractionPairs: similarPairs.length,
+                    pairStats
                 },
                 popularityList,
                 contentProfiles,

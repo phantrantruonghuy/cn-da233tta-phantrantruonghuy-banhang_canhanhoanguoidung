@@ -109,7 +109,7 @@ async function handleCheckout(e) {
             address: `${address}, ${ward ? ward + ', ' : ''}${district ? district + ', ' : ''}${city}`
         },
         items: cartItems.map(item => ({
-            productId: item.id || item._id,
+            productId: String(item.id || item._id).startsWith('acc_') ? null : (item.id || item._id),
             name: item.name,
             price: item.price,
             quantity: item.quantity || 1,

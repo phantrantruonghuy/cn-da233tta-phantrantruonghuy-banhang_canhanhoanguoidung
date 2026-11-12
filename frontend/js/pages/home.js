@@ -366,10 +366,14 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
         let products = [];
         let accessories = [];
 
-        if (filterType === 'popularity') {
+        // Khi CHƯA đăng nhập: Tuyệt đối KHÔNG chạy cá nhân hóa, luôn luôn nạp Lọc độ phổ biến (Popularity-based)
+        if (!isLoggedIn) {
             const res = await PersonalizationService.getPopularRecommendations(8);
             products = (res && (res.data || res.products || res)) || [];
-        } else if (localSurvey && (filterType === 'content' || (!isLoggedIn && filterType === 'hybrid'))) {
+        } else if (filterType === 'popularity') {
+            const res = await PersonalizationService.getPopularRecommendations(8);
+            products = (res && (res.data || res.products || res)) || [];
+        } else if (localSurvey && filterType === 'content') {
             const res = await PersonalizationService.submitOnboardingSurvey(localSurvey, 8);
             const data = (res && res.data) || res || {};
             products = data.products || [];
@@ -815,9 +819,20 @@ async function initPersonalizationAndSurvey() {
     const isLoggedIn = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
     const currentUser = typeof AuthService !== 'undefined' ? AuthService.getCurrentUser() : null;
     const surveyTriggerBtn = document.querySelector('button[onclick*="openOnboardingSurveyModal"]');
+    const sectionHeading = document.getElementById('personalizedSectionHeading');
+    const sectionIcon = document.getElementById('personalizedSectionIcon');
 
-    // 1. Khi CHƯA đăng nhập: Tuyệt đối KHÔNG hiện Form Khảo Sát và ẩn nút khảo sát
+    // 1. Khi CHƯA đăng nhập:
+    // - KHÔNG hiển thị "Gợi ý dành riêng cho bạn"
+    // - Tự động đẩy sản phẩm của Lọc độ phổ biến lên với tiêu đề "Sản phẩm phổ biến nhất" (icon fa-fire text-danger)
+    // - Tuyệt đối KHÔNG hiện Form Khảo Sát và ẩn nút khảo sát
     if (!isLoggedIn || !currentUser) {
+        if (sectionHeading) {
+            sectionHeading.textContent = 'Sản phẩm phổ biến nhất';
+        }
+        if (sectionIcon) {
+            sectionIcon.className = 'fas fa-fire text-danger me-2';
+        }
         if (surveyTriggerBtn) {
             surveyTriggerBtn.classList.add('d-none');
         }
@@ -829,7 +844,15 @@ async function initPersonalizationAndSurvey() {
         return;
     }
 
-    // 2. Khi ĐÃ đăng nhập: Hiển thị nút khảo sát và đồng bộ tiến độ X/5 câu từ Database
+    // 2. Khi ĐÃ đăng nhập:
+    // - Hiển thị tiêu đề "Gợi ý dành riêng cho bạn" (icon fa-magic text-primary)
+    // - Hiển thị nút khảo sát và đồng bộ tiến độ X/5 câu từ Database
+    if (sectionHeading) {
+        sectionHeading.textContent = 'Gợi ý dành riêng cho bạn';
+    }
+    if (sectionIcon) {
+        sectionIcon.className = 'fas fa-magic text-primary me-2';
+    }
     if (surveyTriggerBtn) {
         surveyTriggerBtn.classList.remove('d-none');
     }

@@ -1,4 +1,4 @@
-const { Order, OrderItem, Product, sequelize } = require('../models');
+const { Order, OrderItem, Product, Accessory, sequelize } = require('../models');
 const { Op } = require('sequelize');
 
 class OrderRepository {
@@ -59,7 +59,7 @@ class OrderRepository {
                 const quantity = Number(item.quantity || 1);
                 return {
                     orderId: order.id,
-                    productId: item.productId || item.id || null,
+                    productId: (typeof item.productId === 'string' && (item.productId.startsWith('acc_') || isNaN(Number(item.productId)))) ? null : (item.productId || item.id || null),
                     productName: item.name || item.productName,
                     productImage: item.image || item.productImage,
                     price,
@@ -93,24 +93,55 @@ class OrderRepository {
             const previousStatus = order.status;
             const nextStatus = status !== undefined ? status : previousStatus;
 
-            // Khi đơn hàng chuyển sang 'completed' (Hoàn thành) -> Trừ tồn kho theo số sản phẩm khách đặt
+            // Khi đơn hàng chuyển sang 'completed' (Hoàn thành) -> Trừ tồn kho theo số sản phẩm & phụ kiện khách đặt
             if (previousStatus !== 'completed' && nextStatus === 'completed') {
                 for (const item of (order.items || [])) {
                     const qty = Math.max(1, Number(item.quantity || 1));
                     let product = null;
+                    let accessory = null;
+
                     if (item.productId) {
-                        product = await Product.findByPk(item.productId, { transaction });
+                        const rawId = String(item.productId);
+                        if (!rawId.startsWith('acc_') && !isNaN(Number(rawId))) {
+                            product = await Product.findByPk(rawId, { transaction });
+                        } else {
+                            const cleanAccId = rawId.replace(/^acc_/, '');
+                            if (!isNaN(Number(cleanAccId))) {
+                                accessory = await Accessory.findByPk(cleanAccId, { transaction });
+                            }
+                        }
                     }
-                    if (!product && item.productName) {
+                    if (!product && !accessory && item.productName) {
                         product = await Product.findOne({
                             where: { name: item.productName },
                             transaction
                         });
+                        if (!product) {
+                            accessory = await Accessory.findOne({
+                                where: { name: item.productName },
+                                transaction
+                            });
+                        }
                     }
+
                     if (product) {
                         const currentStock = Number(product.stock ?? 20);
                         const newStock = Math.max(0, currentStock - qty);
-                        await product.update({ stock: newStock }, { transaction });
+                        const updateData = { stock: newStock };
+                        // TỰ ĐỘNG ĐÓNG HIỂN THỊ KHI TỒN KHO VỀ 0
+                        if (newStock === 0) {
+                            updateData.isActive = false;
+                        }
+                        await product.update(updateData, { transaction });
+                    } else if (accessory) {
+                        const currentStock = Number(accessory.stock ?? 30);
+                        const newStock = Math.max(0, currentStock - qty);
+                        const updateAccData = { stock: newStock };
+                        // TỰ ĐỘNG ĐÓNG HIỂN THỊ PHỤ KIỆN KHI TỒN KHO VỀ 0
+                        if (newStock === 0) {
+                            updateAccData.isActive = false;
+                        }
+                        await accessory.update(updateAccData, { transaction });
                     }
                 }
             }
@@ -119,20 +150,50 @@ class OrderRepository {
                 for (const item of (order.items || [])) {
                     const qty = Math.max(1, Number(item.quantity || 1));
                     let product = null;
+                    let accessory = null;
+
                     if (item.productId) {
-                        product = await Product.findByPk(item.productId, { transaction });
+                        const rawId = String(item.productId);
+                        if (!rawId.startsWith('acc_') && !isNaN(Number(rawId))) {
+                            product = await Product.findByPk(rawId, { transaction });
+                        } else {
+                            const cleanAccId = rawId.replace(/^acc_/, '');
+                            if (!isNaN(Number(cleanAccId))) {
+                                accessory = await Accessory.findByPk(cleanAccId, { transaction });
+                            }
+                        }
                     }
-                    if (!product && item.productName) {
+                    if (!product && !accessory && item.productName) {
                         product = await Product.findOne({
                             where: { name: item.productName },
                             transaction
                         });
+                        if (!product) {
+                            accessory = await Accessory.findOne({
+                                where: { name: item.productName },
+                                transaction
+                            });
+                        }
                     }
+
                     if (product) {
                         const currentStock = Number(product.stock ?? 20);
                         const totalStock = Number(product.totalStock || 30);
                         const newStock = Math.min(totalStock, currentStock + qty);
-                        await product.update({ stock: newStock }, { transaction });
+                        const updateData = { stock: newStock };
+                        // Tự động mở lại hiển thị nếu tồn kho > 0 và trước đó bị đóng do hết hàng
+                        if (newStock > 0 && !product.isActive) {
+                            updateData.isActive = true;
+                        }
+                        await product.update(updateData, { transaction });
+                    } else if (accessory) {
+                        const currentStock = Number(accessory.stock ?? 0);
+                        const newStock = currentStock + qty;
+                        const updateAccData = { stock: newStock };
+                        if (newStock > 0 && !accessory.isActive) {
+                            updateAccData.isActive = true;
+                        }
+                        await accessory.update(updateAccData, { transaction });
                     }
                 }
             }

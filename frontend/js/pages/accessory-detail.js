@@ -72,14 +72,20 @@ async function loadAccessoryDetail() {
                     </div>
                     <div class="mb-4">
                         <span class="badge bg-secondary p-2 me-2">${typeLabels[accessory.type] || 'Phụ kiện'}</span>
-                        <span class="badge bg-success p-2">Còn hàng</span>
+                        ${(accessory.stock !== undefined && Number(accessory.stock) <= 0) || accessory.isActive === false
+                            ? '<span class="badge bg-danger p-2"><i class="fas fa-ban me-1"></i>Hết hàng</span>'
+                            : `<span class="badge bg-success p-2">Còn hàng (${accessory.stock !== undefined ? accessory.stock : 30})</span>`}
                     </div>
                     <p class="lead text-muted mb-4">${accessory.description || 'Sản phẩm chính hãng với chất lượng gia công tinh xảo, độ bền cao.'}</p>
                     <div class="d-flex gap-3 mb-4">
-                        <input type="number" id="accessoryQty" class="form-control text-center" value="1" min="1" style="max-width: 80px;">
-                        <button class="btn btn-primary btn-lg flex-grow-1" onclick="addCurrentAccessoryToCart('${accessory.id || accessory._id}')">
-                            <i class="fas fa-cart-plus me-2"></i>Thêm vào giỏ hàng
-                        </button>
+                        <input type="number" id="accessoryQty" class="form-control text-center" value="1" min="1" style="max-width: 80px;" ${((accessory.stock !== undefined && Number(accessory.stock) <= 0) || accessory.isActive === false) ? 'disabled' : ''}>
+                        ${((accessory.stock !== undefined && Number(accessory.stock) <= 0) || accessory.isActive === false)
+                            ? `<button class="btn btn-secondary btn-lg flex-grow-1" disabled>
+                                   <i class="fas fa-ban me-2"></i>Tạm hết hàng
+                               </button>`
+                            : `<button class="btn btn-primary btn-lg flex-grow-1" onclick="addCurrentAccessoryToCart('${accessory.id || accessory._id}')">
+                                   <i class="fas fa-cart-plus me-2"></i>Thêm vào giỏ hàng
+                               </button>`}
                     </div>
                 </div>
             </div>

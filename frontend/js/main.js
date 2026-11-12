@@ -334,6 +334,11 @@ async function addToCart(productId, quantity = 1) {
             return false;
         }
 
+        if ((product.stock !== undefined && Number(product.stock) <= 0) || product.isActive === false) {
+            showNotification('Sản phẩm này hiện tại đã hết hàng!', 'warning');
+            return false;
+        }
+
         if (typeof CartService !== 'undefined') {
             await CartService.addItem(product, quantity);
             showNotification(`Đã thêm "${product.name}" vào giỏ hàng!`, 'success');
@@ -361,6 +366,11 @@ async function addAccessoryToCart(accessoryId, quantity = 1) {
 
         if (!accessory) {
             showNotification('Không tìm thấy thông tin phụ kiện!', 'error');
+            return false;
+        }
+
+        if ((accessory.stock !== undefined && Number(accessory.stock) <= 0) || accessory.isActive === false) {
+            showNotification('Phụ kiện này hiện tại đã hết hàng!', 'warning');
             return false;
         }
 

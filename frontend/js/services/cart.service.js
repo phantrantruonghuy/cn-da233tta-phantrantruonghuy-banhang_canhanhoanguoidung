@@ -11,20 +11,30 @@ const CartService = {
      * Gọi API /cart nếu người dùng đã đăng nhập, ngược lại lấy từ session local
      */
     async getCart() {
+        let serverItems = [];
         if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
             try {
                 const res = await httpClient.get(API_CONFIG.ENDPOINTS.CART);
                 if (res && res.items) {
-                    return res.items;
-                }
-                if (res && Array.isArray(res.data)) {
-                    return res.data;
+                    serverItems = res.items;
+                } else if (res && Array.isArray(res.data)) {
+                    serverItems = res.data;
                 }
             } catch (err) {
                 console.warn('[CartService] Lỗi kết nối /api/cart, sử dụng bộ nhớ tạm:', err.message);
             }
         }
-        return this._getLocalCart();
+
+        const localItems = this._getLocalCart();
+        if (!Array.isArray(localItems) || localItems.length === 0) {
+            return serverItems;
+        }
+
+        const additionalItems = localItems.filter(loc => 
+            String(loc.id).startsWith('acc_') || !serverItems.some(srv => String(srv.id) === String(loc.id))
+        );
+
+        return [...serverItems, ...additionalItems];
     },
 
     /**
@@ -33,7 +43,9 @@ const CartService = {
     async addItem(product, quantity = 1, options = {}) {
         if (!product || !product.id) return { success: false, message: 'Sản phẩm không hợp lệ' };
 
-        if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+        const isAccessory = String(product.id).startsWith('acc_');
+
+        if (!isAccessory && typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
             try {
                 const res = await httpClient.post(API_CONFIG.ENDPOINTS.CART_ADD, {
                     productId: product.id,
@@ -47,9 +59,9 @@ const CartService = {
             }
         }
 
-        // Lưu giỏ hàng tạm thời
+        // Lưu giỏ hàng tạm thời (phụ kiện hoặc fallback)
         const items = this._getLocalCart();
-        const existingIndex = items.findIndex(item => item.id === product.id);
+        const existingIndex = items.findIndex(item => String(item.id) === String(product.id));
 
         if (existingIndex > -1) {
             items[existingIndex].quantity = (items[existingIndex].quantity || 1) + quantity;
@@ -57,8 +69,8 @@ const CartService = {
             items.push({
                 id: product.id,
                 name: product.name,
-                price: product.price,
-                oldPrice: product.oldPrice,
+                price: Number(product.price || 0),
+                oldPrice: Number(product.oldPrice || product.price || 0),
                 image: product.image,
                 quantity: quantity,
                 ...options
@@ -66,8 +78,8 @@ const CartService = {
         }
 
         this._saveLocalCart(items);
-        this.syncCartCount();
-        return { success: true, message: 'Đã thêm sản phẩm vào giỏ hàng!', items };
+        await this.syncCartCount();
+        return { success: true, message: 'Đã thêm sản phẩm vào giỏ hàng!', items: await this.getCart() };
     },
 
     /**
@@ -78,45 +90,45 @@ const CartService = {
             return await this.removeItem(itemId);
         }
 
-        if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+        const isAccessory = String(itemId).startsWith('acc_');
+
+        if (!isAccessory && typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
             try {
-                const res = await httpClient.put(API_CONFIG.ENDPOINTS.CART_UPDATE(itemId), { quantity });
-                await this.syncCartCount();
-                return res;
+                await httpClient.put(API_CONFIG.ENDPOINTS.CART_UPDATE(itemId), { quantity });
             } catch (err) {
                 console.warn('[CartService] Lỗi update /api/cart:', err.message);
             }
         }
 
         const items = this._getLocalCart();
-        const item = items.find(i => i.id === itemId);
+        const item = items.find(i => String(i.id) === String(itemId));
         if (item) {
             item.quantity = quantity;
             this._saveLocalCart(items);
-            this.syncCartCount();
         }
-        return { success: true, items };
+        await this.syncCartCount();
+        return { success: true, items: await this.getCart() };
     },
 
     /**
      * Xóa sản phẩm khỏi giỏ hàng
      */
     async removeItem(itemId) {
-        if (typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+        const isAccessory = String(itemId).startsWith('acc_');
+
+        if (!isAccessory && typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
             try {
-                const res = await httpClient.delete(API_CONFIG.ENDPOINTS.CART_REMOVE(itemId));
-                await this.syncCartCount();
-                return res;
+                await httpClient.delete(API_CONFIG.ENDPOINTS.CART_REMOVE(itemId));
             } catch (err) {
                 console.warn('[CartService] Lỗi delete /api/cart:', err.message);
             }
         }
 
         let items = this._getLocalCart();
-        items = items.filter(i => i.id !== itemId);
+        items = items.filter(i => String(i.id) !== String(itemId));
         this._saveLocalCart(items);
-        this.syncCartCount();
-        return { success: true, items };
+        await this.syncCartCount();
+        return { success: true, items: await this.getCart() };
     },
 
     /**
@@ -132,7 +144,7 @@ const CartService = {
         }
         localStorage.removeItem(this.STORAGE_KEY);
         sessionStorage.removeItem(this.STORAGE_KEY);
-        this.syncCartCount();
+        await this.syncCartCount();
         return { success: true };
     },
 

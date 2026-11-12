@@ -48,46 +48,65 @@
                             <h5 class="mb-0"><i class="fas fa-edit"></i> Gửi đánh giá của bạn</h5>
                         </div>
                         <div class="card-body">
-                            <div class="alert alert-info alert-dismissible fade show" role="alert">
-                                <i class="fas fa-info-circle"></i> <strong>Lưu ý:</strong> Chỉ khách hàng đã mua và nhận sản phẩm mới được đánh giá.
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <!-- Khung Khóa chức năng đánh giá khi khách hàng chưa đăng nhập (Chỉ xem đánh giá) -->
+                            <div id="reviewAuthLockedBox" class="text-center py-4 px-2 d-none">
+                                <div class="mb-3">
+                                    <span class="d-inline-flex align-items-center justify-content-center bg-warning bg-opacity-10 text-warning rounded-circle p-3" style="width: 72px; height: 72px;">
+                                        <i class="fas fa-lock fa-2x"></i>
+                                    </span>
+                                </div>
+                                <h6 class="fw-bold text-dark mb-2">Chức năng đánh giá đang khóa</h6>
+                                <p class="text-muted small mb-3">
+                                    Quý khách chỉ có thể gửi đánh giá khi đã <strong>đăng nhập</strong> tài khoản và <strong>đã mua hoàn tất sản phẩm</strong> tại hệ thống. Quý khách chưa đăng nhập vẫn có thể xem danh sách đánh giá của khách hàng khác.
+                                </p>
+                                <a href="login.html" onclick="sessionStorage.setItem('returnUrl', window.location.href)" class="btn btn-primary btn-sm px-4 py-2 rounded-pill fw-semibold shadow-sm">
+                                    <i class="fas fa-sign-in-alt me-1"></i> Đăng nhập ngay
+                                </a>
                             </div>
-                            <form id="reviewForm" onsubmit="submitReview(event)">
-                                <div class="mb-3">
-                                    <label for="reviewName" class="form-label">Họ và tên <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="reviewName" required>
+
+                            <!-- Khung Form Gửi đánh giá (Chỉ hiển thị khi đã đăng nhập) -->
+                            <div id="reviewFormWrapper">
+                                <div class="alert alert-info alert-dismissible fade show" role="alert">
+                                    <i class="fas fa-info-circle"></i> <strong>Lưu ý:</strong> Chỉ khách hàng đã mua và nhận sản phẩm mới được đánh giá.
+                                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                                 </div>
-                                <div class="mb-3">
-                                    <label for="reviewEmail" class="form-label">Email <span class="text-danger">*</span></label>
-                                    <input type="email" class="form-control" id="reviewEmail" required>
-                                    <small class="text-muted">Chỉ email đã mua hàng mới được đánh giá</small>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="reviewProduct" class="form-label">Sản phẩm đã mua <span class="text-danger">*</span></label>
-                                    <select class="form-control" id="reviewProduct" required>
-                                        <option value="">-- Chọn sản phẩm đã mua --</option>
-                                    </select>
-                                    <small class="text-muted">Nhập email để xem sản phẩm đã mua</small>
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Đánh giá <span class="text-danger">*</span></label>
-                                    <div class="rating-input">
-                                        <i class="far fa-star rating-star" data-rating="1"></i>
-                                        <i class="far fa-star rating-star" data-rating="2"></i>
-                                        <i class="far fa-star rating-star" data-rating="3"></i>
-                                        <i class="far fa-star rating-star" data-rating="4"></i>
-                                        <i class="far fa-star rating-star" data-rating="5"></i>
+                                <form id="reviewForm" onsubmit="submitReview(event)">
+                                    <div class="mb-3">
+                                        <label for="reviewName" class="form-label">Họ và tên <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="reviewName" required>
                                     </div>
-                                    <input type="hidden" id="ratingValue" value="0" required>
-                                </div>
-                                <div class="mb-3">
-                                    <label for="reviewContent" class="form-label">Nội dung <span class="text-danger">*</span></label>
-                                    <textarea class="form-control" id="reviewContent" rows="5" required placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm..."></textarea>
-                                </div>
-                                <button type="submit" class="btn btn-primary w-100">
-                                    <i class="fas fa-paper-plane"></i> Gửi đánh giá
-                                </button>
-                            </form>
+                                    <div class="mb-3">
+                                        <label for="reviewEmail" class="form-label">Email <span class="text-danger">*</span></label>
+                                        <input type="email" class="form-control" id="reviewEmail" required>
+                                        <small class="text-muted">Chỉ email đã mua hàng mới được đánh giá</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="reviewProduct" class="form-label">Sản phẩm đã mua <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="reviewProduct" required>
+                                            <option value="">-- Chọn sản phẩm đã mua --</option>
+                                        </select>
+                                        <small class="text-muted">Nhập email để xem sản phẩm đã mua</small>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label">Đánh giá <span class="text-danger">*</span></label>
+                                        <div class="rating-input">
+                                            <i class="far fa-star rating-star" data-rating="1"></i>
+                                            <i class="far fa-star rating-star" data-rating="2"></i>
+                                            <i class="far fa-star rating-star" data-rating="3"></i>
+                                            <i class="far fa-star rating-star" data-rating="4"></i>
+                                            <i class="far fa-star rating-star" data-rating="5"></i>
+                                        </div>
+                                        <input type="hidden" id="ratingValue" value="0" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="reviewContent" class="form-label">Nội dung <span class="text-danger">*</span></label>
+                                        <textarea class="form-control" id="reviewContent" rows="5" required placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm..."></textarea>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100">
+                                        <i class="fas fa-paper-plane"></i> Gửi đánh giá
+                                    </button>
+                                </form>
+                            </div>
                         </div>
                     </div>
 

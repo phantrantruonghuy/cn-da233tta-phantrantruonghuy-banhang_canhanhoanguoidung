@@ -17,8 +17,8 @@ function getActiveFilters() {
         limit: limit
     };
 
-    // Tìm kiếm từ input hoặc URL
-    const searchInput = document.getElementById('searchInput');
+    // Tìm kiếm từ input trang sản phẩm hoặc URL
+    const searchInput = document.getElementById('pageSearchInput') || document.getElementById('searchInput');
     const urlParams = new URLSearchParams(window.location.search);
     const searchParam = urlParams.get('search');
     
@@ -198,7 +198,7 @@ function applyFilters() {
 function resetFilters() {
     currentPage = 1;
 
-    const searchInput = document.getElementById('searchInput');
+    const searchInput = document.getElementById('pageSearchInput') || document.getElementById('searchInput');
     if (searchInput) searchInput.value = '';
 
     const minPriceInput = document.getElementById('minPrice');
@@ -224,7 +224,7 @@ document.addEventListener('DOMContentLoaded', function() {
         sortSelect.addEventListener('change', applyFilters);
     }
 
-    const searchInput = document.getElementById('searchInput');
+    const searchInput = document.getElementById('pageSearchInput') || document.getElementById('searchInput');
     if (searchInput) {
         searchInput.addEventListener('keypress', function(e) {
             if (e.key === 'Enter') {

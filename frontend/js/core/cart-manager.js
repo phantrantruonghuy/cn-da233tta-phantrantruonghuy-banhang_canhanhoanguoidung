@@ -23,8 +23,15 @@ async function addToCart(productId, quantity = 1) {
     }
     try {
         const product = await ProductService.getById(productId);
-        if (product) {
-            await CartService.addItem(product.data || product, quantity);
+        const p = (product && product.data) || product;
+        if (p) {
+            if ((p.stock !== undefined && Number(p.stock) <= 0) || p.isActive === false) {
+                if (typeof showNotification === 'function') {
+                    showNotification('Sản phẩm này hiện tại đã hết hàng!', 'warning');
+                }
+                return;
+            }
+            await CartService.addItem(p, quantity);
             if (typeof showNotification === 'function') {
                 showNotification('Đã thêm sản phẩm vào giỏ hàng!', 'success');
             }
