@@ -49,14 +49,115 @@ class OrderRepository {
         });
     }
 
+    async _resolveOrderTarget(item, transaction, withLock = false) {
+        const queryOpts = { transaction };
+        if (withLock && transaction && transaction.LOCK) {
+            queryOpts.lock = transaction.LOCK.UPDATE;
+        }
+
+        const rawId = item.productId !== undefined && item.productId !== null
+            ? String(item.productId)
+            : (item.id !== undefined && item.id !== null ? String(item.id) : '');
+        const itemName = item.productName || item.name || '';
+
+        let product = null;
+        let accessory = null;
+
+        if (rawId) {
+            if (!rawId.startsWith('acc_') && !isNaN(Number(rawId))) {
+                product = await Product.findByPk(rawId, queryOpts);
+            } else {
+                const cleanAccId = rawId.replace(/^acc_/, '');
+                if (!isNaN(Number(cleanAccId))) {
+                    accessory = await Accessory.findByPk(cleanAccId, queryOpts);
+                }
+            }
+        }
+
+        if (!product && !accessory && itemName) {
+            product = await Product.findOne({
+                where: { name: itemName },
+                ...queryOpts
+            });
+            if (!product) {
+                accessory = await Accessory.findOne({
+                    where: { name: itemName },
+                    ...queryOpts
+                });
+            }
+        }
+
+        if (product) return { type: 'product', record: product };
+        if (accessory) return { type: 'accessory', record: accessory };
+        return null;
+    }
+
+    async _adjustStockForItems(items, mode, transaction) {
+        // Gom tổng số lượng theo từng sản phẩm/phụ kiện để tránh đặt nhiều dòng vượt quá tồn kho
+        const grouped = new Map();
+
+        for (const item of (items || [])) {
+            const qty = Math.floor(Number(item.quantity ?? 1));
+            if (!Number.isFinite(qty) || qty <= 0) {
+                throw new Error('Số lượng sản phẩm đặt mua phải lớn hơn 0');
+            }
+
+            const resolved = await this._resolveOrderTarget(item, transaction, true);
+            if (!resolved) {
+                if (mode === 'deduct') {
+                    const label = item.productName || item.name || item.productId || 'không xác định';
+                    throw new Error(`Sản phẩm "${label}" không tồn tại`);
+                }
+                continue;
+            }
+
+            const key = `${resolved.type}:${resolved.record.id}`;
+            if (grouped.has(key)) {
+                grouped.get(key).qty += qty;
+            } else {
+                grouped.set(key, { ...resolved, qty });
+            }
+        }
+
+        for (const { record, qty } of grouped.values()) {
+            const currentStock = Number(record.stock ?? 0);
+
+            if (mode === 'deduct') {
+                if (record.isActive === false || currentStock <= 0) {
+                    throw new Error(`Sản phẩm "${record.name}" hiện tại đã hết hàng hoặc ngừng kinh doanh!`);
+                }
+                if (qty > currentStock) {
+                    throw new Error(`Sản phẩm "${record.name}" chỉ còn ${currentStock} sản phẩm trong kho, không đủ cho số lượng ${qty} bạn đặt!`);
+                }
+
+                const newStock = currentStock - qty;
+                const updateData = { stock: newStock };
+                if (newStock === 0) {
+                    updateData.isActive = false;
+                }
+                await record.update(updateData, { transaction });
+            } else if (mode === 'restore') {
+                const newStock = currentStock + qty;
+                const updateData = { stock: newStock };
+                if (newStock > 0 && !record.isActive) {
+                    updateData.isActive = true;
+                }
+                await record.update(updateData, { transaction });
+            }
+        }
+    }
+
     async createWithItems(orderData, items) {
         const transaction = await sequelize.transaction();
         try {
+            // Kiểm tra và trừ tồn kho ngay khi tạo đơn hàng (có khóa FOR UPDATE chống đặt trùng vượt kho)
+            await this._adjustStockForItems(items, 'deduct', transaction);
+
             const order = await Order.create(orderData, { transaction });
 
             const orderItems = items.map(item => {
                 const price = Number(item.price || 0);
-                const quantity = Number(item.quantity || 1);
+                const quantity = Math.floor(Number(item.quantity || 1));
                 return {
                     orderId: order.id,
                     productId: (typeof item.productId === 'string' && (item.productId.startsWith('acc_') || isNaN(Number(item.productId)))) ? null : (item.productId || item.id || null),
@@ -93,109 +194,13 @@ class OrderRepository {
             const previousStatus = order.status;
             const nextStatus = status !== undefined ? status : previousStatus;
 
-            // Khi đơn hàng chuyển sang 'completed' (Hoàn thành) -> Trừ tồn kho theo số sản phẩm & phụ kiện khách đặt
-            if (previousStatus !== 'completed' && nextStatus === 'completed') {
-                for (const item of (order.items || [])) {
-                    const qty = Math.max(1, Number(item.quantity || 1));
-                    let product = null;
-                    let accessory = null;
-
-                    if (item.productId) {
-                        const rawId = String(item.productId);
-                        if (!rawId.startsWith('acc_') && !isNaN(Number(rawId))) {
-                            product = await Product.findByPk(rawId, { transaction });
-                        } else {
-                            const cleanAccId = rawId.replace(/^acc_/, '');
-                            if (!isNaN(Number(cleanAccId))) {
-                                accessory = await Accessory.findByPk(cleanAccId, { transaction });
-                            }
-                        }
-                    }
-                    if (!product && !accessory && item.productName) {
-                        product = await Product.findOne({
-                            where: { name: item.productName },
-                            transaction
-                        });
-                        if (!product) {
-                            accessory = await Accessory.findOne({
-                                where: { name: item.productName },
-                                transaction
-                            });
-                        }
-                    }
-
-                    if (product) {
-                        const currentStock = Number(product.stock ?? 20);
-                        const newStock = Math.max(0, currentStock - qty);
-                        const updateData = { stock: newStock };
-                        // TỰ ĐỘNG ĐÓNG HIỂN THỊ KHI TỒN KHO VỀ 0
-                        if (newStock === 0) {
-                            updateData.isActive = false;
-                        }
-                        await product.update(updateData, { transaction });
-                    } else if (accessory) {
-                        const currentStock = Number(accessory.stock ?? 30);
-                        const newStock = Math.max(0, currentStock - qty);
-                        const updateAccData = { stock: newStock };
-                        // TỰ ĐỘNG ĐÓNG HIỂN THỊ PHỤ KIỆN KHI TỒN KHO VỀ 0
-                        if (newStock === 0) {
-                            updateAccData.isActive = false;
-                        }
-                        await accessory.update(updateAccData, { transaction });
-                    }
-                }
+            // Tồn kho đã được trừ ngay khi tạo đơn -> Hủy đơn sẽ hoàn lại tồn kho
+            if (previousStatus !== 'cancelled' && nextStatus === 'cancelled') {
+                await this._adjustStockForItems(order.items || [], 'restore', transaction);
             }
-            // Nếu đơn hàng đã 'completed' nhưng bị chuyển sang 'cancelled' -> Hoàn lại tồn kho
-            else if (previousStatus === 'completed' && nextStatus === 'cancelled') {
-                for (const item of (order.items || [])) {
-                    const qty = Math.max(1, Number(item.quantity || 1));
-                    let product = null;
-                    let accessory = null;
-
-                    if (item.productId) {
-                        const rawId = String(item.productId);
-                        if (!rawId.startsWith('acc_') && !isNaN(Number(rawId))) {
-                            product = await Product.findByPk(rawId, { transaction });
-                        } else {
-                            const cleanAccId = rawId.replace(/^acc_/, '');
-                            if (!isNaN(Number(cleanAccId))) {
-                                accessory = await Accessory.findByPk(cleanAccId, { transaction });
-                            }
-                        }
-                    }
-                    if (!product && !accessory && item.productName) {
-                        product = await Product.findOne({
-                            where: { name: item.productName },
-                            transaction
-                        });
-                        if (!product) {
-                            accessory = await Accessory.findOne({
-                                where: { name: item.productName },
-                                transaction
-                            });
-                        }
-                    }
-
-                    if (product) {
-                        const currentStock = Number(product.stock ?? 20);
-                        const totalStock = Number(product.totalStock || 30);
-                        const newStock = Math.min(totalStock, currentStock + qty);
-                        const updateData = { stock: newStock };
-                        // Tự động mở lại hiển thị nếu tồn kho > 0 và trước đó bị đóng do hết hàng
-                        if (newStock > 0 && !product.isActive) {
-                            updateData.isActive = true;
-                        }
-                        await product.update(updateData, { transaction });
-                    } else if (accessory) {
-                        const currentStock = Number(accessory.stock ?? 0);
-                        const newStock = currentStock + qty;
-                        const updateAccData = { stock: newStock };
-                        if (newStock > 0 && !accessory.isActive) {
-                            updateAccData.isActive = true;
-                        }
-                        await accessory.update(updateAccData, { transaction });
-                    }
-                }
+            // Nếu mở lại đơn từ trạng thái đã hủy -> Trừ lại tồn kho (có kiểm tra đủ hàng)
+            else if (previousStatus === 'cancelled' && nextStatus !== 'cancelled') {
+                await this._adjustStockForItems(order.items || [], 'deduct', transaction);
             }
 
             await order.update({

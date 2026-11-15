@@ -72,6 +72,29 @@ class OrderService {
         }
         return order;
     }
+
+    async cancelOrder(id, userId, reason = '') {
+        const order = await orderRepository.findById(id);
+        if (!order) {
+            throw new Error(MESSAGES.ORDER.NOT_FOUND);
+        }
+
+        if (Number(order.userId) !== Number(userId)) {
+            const err = new Error('Bạn không có quyền hủy đơn hàng này');
+            err.statusCode = 403;
+            throw err;
+        }
+
+        if (order.status !== ORDER_STATUS.PENDING) {
+            throw new Error('Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận');
+        }
+
+        const cleanReason = String(reason || '').trim();
+        const cancelNote = cleanReason ? `Khách hàng hủy: ${cleanReason}` : 'Khách hàng tự hủy đơn';
+        const updatedNote = order.note ? `${order.note} | ${cancelNote}` : cancelNote;
+
+        return await orderRepository.updateStatus(order.id, ORDER_STATUS.CANCELLED, { note: updatedNote });
+    }
 }
 
 module.exports = new OrderService();

@@ -62,6 +62,16 @@ class OrderController {
             return sendError(res, error.message, HTTP_STATUS.BAD_REQUEST);
         }
     }
+
+    async cancel(req, res, next) {
+        try {
+            const reason = req.body && req.body.reason ? req.body.reason : '';
+            const order = await orderService.cancelOrder(req.params.id, req.user.id, reason);
+            return sendSuccess(res, order, 'Hủy đơn hàng thành công');
+        } catch (error) {
+            return sendError(res, error.message, error.statusCode || HTTP_STATUS.BAD_REQUEST);
+        }
+    }
 }
 
 module.exports = new OrderController();

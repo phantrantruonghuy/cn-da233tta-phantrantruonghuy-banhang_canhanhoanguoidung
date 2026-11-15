@@ -50,6 +50,7 @@ const API_CONFIG = {
         ORDER_DETAIL: (id) => `/orders/${id}`,
         ORDER_TRACK: '/orders/track',
         MY_ORDERS: '/orders/my-orders',
+        ORDER_CANCEL: (id) => `/orders/${id}/cancel`,
 
         // Admin Management
         ADMIN_STATS: '/admin/stats',

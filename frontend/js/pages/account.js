@@ -11,6 +11,8 @@ const orderStatusMap = {
     'cancelled': { label: 'Đã hủy', class: 'bg-danger text-white' }
 };
 
+let userOrdersMap = new Map();
+
 /**
  * Kiểm tra trạng thái đăng nhập và tải dữ liệu cá nhân
  */
@@ -117,9 +119,18 @@ async function loadUserOrders() {
             return;
         }
 
+        userOrdersMap.clear();
+        orders.forEach(order => {
+            if (order && order.id !== undefined) {
+                userOrdersMap.set(Number(order.id), order);
+            }
+        });
+
         ordersListEl.innerHTML = orders.map(order => {
             const st = orderStatusMap[order.status] || { label: order.status || 'Đang xử lý', class: 'bg-secondary text-white' };
             const orderCode = order.code || order.id || order._id;
+            const canCancel = order.status === 'pending';
+            const canRepurchase = order.status === 'cancelled';
             return `
                 <div class="card mb-3 shadow-sm border-0">
                     <div class="card-body">
@@ -128,11 +139,23 @@ async function loadUserOrders() {
                             <span class="badge ${st.class}">${st.label}</span>
                         </div>
                         <p class="text-muted small mb-2">Ngày đặt: ${order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</p>
-                        <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                             <span class="fw-bold text-danger">${formatPrice(order.total || 0)}</span>
-                            <button class="btn btn-sm btn-outline-primary" onclick="viewOrderDetail('${orderCode}')">
-                                Xem chi tiết
-                            </button>
+                            <div class="d-flex gap-2">
+                                ${canCancel ? `
+                                    <button class="btn btn-sm btn-outline-danger" onclick="cancelUserOrder(${order.id}, '${orderCode}')">
+                                        <i class="fas fa-times-circle me-1"></i>Hủy đơn
+                                    </button>
+                                ` : ''}
+                                ${canRepurchase ? `
+                                    <button class="btn btn-sm btn-primary" onclick="repurchaseOrder(${order.id})">
+                                        <i class="fas fa-redo me-1"></i>Mua lại
+                                    </button>
+                                ` : ''}
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewOrderDetail('${orderCode}')">
+                                    Xem chi tiết
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -140,6 +163,112 @@ async function loadUserOrders() {
         }).join('');
     } catch (err) {
         ordersListEl.innerHTML = '<div class="text-center text-muted py-4">Chưa có lịch sử đơn hàng.</div>';
+    }
+}
+
+/**
+ * Khách hàng tự hủy đơn hàng đang ở trạng thái chờ xác nhận
+ */
+async function cancelUserOrder(orderId, orderCode) {
+    const reason = window.prompt(
+        `Bạn có chắc chắn muốn hủy đơn hàng #${orderCode}?\nNhập lý do hủy (tùy chọn, bấm Cancel để quay lại):`,
+        'Đặt nhầm sản phẩm'
+    );
+    if (reason === null) return;
+
+    try {
+        await OrderService.cancel(orderId, reason.trim());
+        alert(`Đã hủy đơn hàng #${orderCode} thành công!`);
+        await loadUserOrders();
+    } catch (err) {
+        alert(err.message || 'Không thể hủy đơn hàng lúc này.');
+    }
+}
+
+/**
+ * Mua lại các sản phẩm từ đơn hàng đã hủy (kiểm tra tồn kho và giá hiện tại)
+ */
+async function repurchaseOrder(orderId) {
+    const order = userOrdersMap.get(Number(orderId));
+    const items = order && Array.isArray(order.items) ? order.items : [];
+    if (items.length === 0) {
+        alert('Không tìm thấy thông tin sản phẩm trong đơn hàng này.');
+        return;
+    }
+
+    try {
+        const currentCart = await CartService.getCart();
+        const cartQtyMap = new Map();
+        (currentCart || []).forEach(c => {
+            const cid = String(c.productId || c.id);
+            cartQtyMap.set(cid, (cartQtyMap.get(cid) || 0) + Number(c.quantity || 0));
+        });
+
+        let addedCount = 0;
+        const skippedItems = [];
+        const adjustedItems = [];
+
+        for (const item of items) {
+            const itemName = item.name || item.productName || 'Sản phẩm';
+            const desiredQty = Math.max(1, Number(item.quantity || 1));
+
+            if (!item.productId) {
+                skippedItems.push(`${itemName} (không còn liên kết sản phẩm)`);
+                continue;
+            }
+
+            try {
+                const res = await ProductService.getById(item.productId);
+                const product = (res && (res.data || res.product || res)) || null;
+
+                if (!product || product.isActive === false || Number(product.stock ?? 0) <= 0) {
+                    skippedItems.push(`${itemName} (đã hết hàng)`);
+                    continue;
+                }
+
+                const inCart = cartQtyMap.get(String(product.id)) || 0;
+                const remainingAllowance = Number(product.stock) - inCart;
+                if (remainingAllowance <= 0) {
+                    skippedItems.push(`${product.name} (trong giỏ đã đạt tối đa tồn kho ${product.stock})`);
+                    continue;
+                }
+
+                const qtyToAdd = Math.min(desiredQty, remainingAllowance);
+                await CartService.addItem(product, qtyToAdd);
+                cartQtyMap.set(String(product.id), inCart + qtyToAdd);
+                addedCount++;
+
+                if (qtyToAdd < desiredQty) {
+                    adjustedItems.push(`${product.name} (thêm ${qtyToAdd}/${desiredQty} do kho còn ${product.stock})`);
+                }
+            } catch (e) {
+                skippedItems.push(`${itemName} (không thể kiểm tra tồn kho)`);
+            }
+        }
+
+        if (typeof updateCartCount === 'function') {
+            await updateCartCount();
+        }
+
+        if (addedCount === 0) {
+            alert(`Không thể mua lại đơn hàng:\n- ${skippedItems.join('\n- ')}`);
+            return;
+        }
+
+        const notices = [];
+        if (adjustedItems.length > 0) {
+            notices.push(`Đã điều chỉnh số lượng theo tồn kho:\n- ${adjustedItems.join('\n- ')}`);
+        }
+        if (skippedItems.length > 0) {
+            notices.push(`Sản phẩm không thể thêm:\n- ${skippedItems.join('\n- ')}`);
+        }
+        if (notices.length > 0) {
+            alert(notices.join('\n\n'));
+        }
+
+        window.location.href = 'giohang.html';
+    } catch (err) {
+        alert(err.message || 'Có lỗi xảy ra khi mua lại đơn hàng.');
     }
 }
 

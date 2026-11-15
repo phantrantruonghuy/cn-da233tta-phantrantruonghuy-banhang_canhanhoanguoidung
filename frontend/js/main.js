@@ -339,13 +339,19 @@ async function addToCart(productId, quantity = 1) {
             return false;
         }
 
+        const requestedQty = Math.max(1, parseInt(quantity, 10) || 1);
+        if (product.stock !== undefined && requestedQty > Number(product.stock)) {
+            showNotification(`Sản phẩm "${product.name}" chỉ còn ${product.stock} sản phẩm trong kho!`, 'warning');
+            return false;
+        }
+
         if (typeof CartService !== 'undefined') {
-            await CartService.addItem(product, quantity);
+            await CartService.addItem(product, requestedQty);
             showNotification(`Đã thêm "${product.name}" vào giỏ hàng!`, 'success');
             return true;
         }
     } catch (err) {
-        showNotification(err.message || 'Không thể thêm vào giỏ hàng', 'error');
+        showNotification(err.message || 'Không thể thêm vào giỏ hàng', err && err.status === 400 ? 'warning' : 'error');
     }
     return false;
 }

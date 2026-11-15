@@ -55,6 +55,9 @@ const CartService = {
                 await this.syncCartCount();
                 return res;
             } catch (err) {
+                if (err && err.status && err.status >= 400 && err.status < 500) {
+                    throw err;
+                }
                 console.warn('[CartService] Lỗi /api/cart/add, lưu vào bộ nhớ tạm:', err.message);
             }
         }
@@ -62,9 +65,19 @@ const CartService = {
         // Lưu giỏ hàng tạm thời (phụ kiện hoặc fallback)
         const items = this._getLocalCart();
         const existingIndex = items.findIndex(item => String(item.id) === String(product.id));
+        const currentQty = existingIndex > -1 ? Number(items[existingIndex].quantity || 0) : 0;
+        const addQty = Math.max(1, Math.floor(Number(quantity) || 1));
+        const nextQty = currentQty + addQty;
+
+        if (product.stock !== undefined && nextQty > Number(product.stock)) {
+            throw new Error(`Sản phẩm "${product.name}" chỉ còn ${product.stock} sản phẩm trong kho${currentQty > 0 ? ` (trong giỏ đã có ${currentQty})` : ''}!`);
+        }
 
         if (existingIndex > -1) {
-            items[existingIndex].quantity = (items[existingIndex].quantity || 1) + quantity;
+            items[existingIndex].quantity = nextQty;
+            if (product.stock !== undefined) {
+                items[existingIndex].stock = Number(product.stock);
+            }
         } else {
             items.push({
                 id: product.id,
@@ -72,7 +85,8 @@ const CartService = {
                 price: Number(product.price || 0),
                 oldPrice: Number(product.oldPrice || product.price || 0),
                 image: product.image,
-                quantity: quantity,
+                quantity: addQty,
+                ...(product.stock !== undefined ? { stock: Number(product.stock) } : {}),
                 ...options
             });
         }
@@ -96,6 +110,9 @@ const CartService = {
             try {
                 await httpClient.put(API_CONFIG.ENDPOINTS.CART_UPDATE(itemId), { quantity });
             } catch (err) {
+                if (err && err.status && err.status >= 400 && err.status < 500) {
+                    throw err;
+                }
                 console.warn('[CartService] Lỗi update /api/cart:', err.message);
             }
         }
@@ -103,6 +120,9 @@ const CartService = {
         const items = this._getLocalCart();
         const item = items.find(i => String(i.id) === String(itemId));
         if (item) {
+            if (item.stock !== undefined && quantity > Number(item.stock)) {
+                throw new Error(`Số lượng vượt quá tồn kho! Sản phẩm "${item.name}" chỉ còn ${item.stock} sản phẩm.`);
+            }
             item.quantity = quantity;
             this._saveLocalCart(items);
         }

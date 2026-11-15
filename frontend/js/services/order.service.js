@@ -34,6 +34,15 @@ const OrderService = {
     },
 
     /**
+     * Khách hàng tự hủy đơn hàng đang ở trạng thái chờ xác nhận
+     * @param {string|number} id - ID đơn hàng
+     * @param {string} reason - Lý do hủy đơn (tùy chọn)
+     */
+    async cancel(id, reason = '') {
+        return await httpClient.patch(API_CONFIG.ENDPOINTS.ORDER_CANCEL(id), { reason });
+    },
+
+    /**
      * Lấy danh sách toàn bộ đơn hàng (Dành cho Quản trị viên)
      */
     async getAll(params = {}) {

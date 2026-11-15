@@ -8,6 +8,7 @@ const { authenticateUser, authenticateAdmin, optionalAuthenticateUser } = requir
 router.post('/', optionalAuthenticateUser, createOrderValidator, validate, orderController.create);
 router.get('/track', orderController.track);
 router.get('/my-orders', authenticateUser, orderController.getMyOrders);
+router.patch('/:id/cancel', authenticateUser, orderController.cancel);
 router.get('/:id', orderController.getById);
 
 module.exports = router;

@@ -117,6 +117,21 @@ function renderProductInfo(product) {
         addCartBtn.disabled = false;
         addCartBtn.className = 'btn btn-primary btn-lg w-100';
         addCartBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> THÊM VÀO GIỎ HÀNG';
+        if (qtyInput && product.stock !== undefined) {
+            const maxStock = Math.max(1, Number(product.stock));
+            qtyInput.max = maxStock;
+            qtyInput.onchange = () => {
+                const val = parseInt(qtyInput.value, 10) || 1;
+                if (val > maxStock) {
+                    qtyInput.value = maxStock;
+                    if (typeof showNotification === 'function') {
+                        showNotification(`Sản phẩm "${product.name}" chỉ còn ${maxStock} sản phẩm trong kho!`, 'warning');
+                    }
+                } else if (val < 1) {
+                    qtyInput.value = 1;
+                }
+            };
+        }
     }
 
     // Giá và khuyến mãi

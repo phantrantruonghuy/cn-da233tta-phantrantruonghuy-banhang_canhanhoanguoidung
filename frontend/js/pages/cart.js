@@ -70,7 +70,12 @@ async function loadCart() {
         if (rightCol && rightCol.classList.contains('col-lg-4')) rightCol.style.display = 'block';
         if (leftCol && leftCol.classList.contains('col-lg-12')) leftCol.classList.replace('col-lg-12', 'col-lg-8');
 
-        cartItemsContainer.innerHTML = items.map(item => `
+        cartItemsContainer.innerHTML = items.map(item => {
+            const hasStock = item.stock !== undefined && item.stock !== null;
+            const maxStock = hasStock ? Number(item.stock) : null;
+            const qty = Number(item.quantity || 1);
+            const isAtMax = hasStock && qty >= maxStock;
+            return `
             <div class="card mb-3 shadow-sm border-0 cart-item">
                 <div class="card-body">
                     <div class="row align-items-center">
@@ -80,17 +85,18 @@ async function loadCart() {
                         <div class="col-md-4 col-8">
                             <h6 class="card-title fw-bold mb-1">${item.name}</h6>
                             <div class="text-danger fw-bold">${formatPrice(item.price)}</div>
+                            ${hasStock ? `<small class="text-muted">Còn ${maxStock} sản phẩm</small>` : ''}
                         </div>
                         <div class="col-md-3 col-6 my-2 my-md-0">
                             <div class="input-group input-group-sm" style="max-width: 120px;">
-                                <button class="btn btn-outline-secondary" type="button" onclick="updateItemQuantity('${item.id}', ${Number(item.quantity || 1) - 1})">-</button>
-                                <input type="number" class="form-control text-center" value="${item.quantity || 1}" min="1" 
+                                <button class="btn btn-outline-secondary" type="button" onclick="updateItemQuantity('${item.id}', ${qty - 1})">-</button>
+                                <input type="number" class="form-control text-center" value="${qty}" min="1" ${hasStock ? `max="${maxStock}"` : ''}
                                        onchange="updateItemQuantity('${item.id}', parseInt(this.value) || 1)">
-                                <button class="btn btn-outline-secondary" type="button" onclick="updateItemQuantity('${item.id}', ${Number(item.quantity || 1) + 1})">+</button>
+                                <button class="btn btn-outline-secondary" type="button" ${isAtMax ? 'disabled' : ''} onclick="updateItemQuantity('${item.id}', ${qty + 1})">+</button>
                             </div>
                         </div>
                         <div class="col-md-2 col-4 text-end">
-                            <span class="fw-bold text-danger">${formatPrice(Number(item.price) * (item.quantity || 1))}</span>
+                            <span class="fw-bold text-danger">${formatPrice(Number(item.price) * qty)}</span>
                         </div>
                         <div class="col-md-1 col-2 text-end">
                             <button class="btn btn-sm btn-outline-danger" onclick="removeItemFromCart('${item.id}')" title="Xóa">
@@ -100,7 +106,8 @@ async function loadCart() {
                     </div>
                 </div>
             </div>
-        `).join('');
+        `;
+        }).join('');
 
         updateSummary(items);
     } catch (err) {
@@ -112,7 +119,11 @@ async function loadCart() {
  * Cập nhật số lượng sản phẩm trong giỏ
  */
 async function updateItemQuantity(itemId, qty) {
-    await CartService.updateQuantity(itemId, qty);
+    try {
+        await CartService.updateQuantity(itemId, qty);
+    } catch (err) {
+        alert(err.message || 'Số lượng vượt quá tồn kho!');
+    }
     loadCart();
 }
 
