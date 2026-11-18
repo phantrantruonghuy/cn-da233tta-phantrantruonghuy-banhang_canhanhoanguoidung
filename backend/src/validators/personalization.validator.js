@@ -11,10 +11,10 @@ const addressValidator = [
         .notEmpty().withMessage('Tỉnh/Thành phố không được để trống')
         .trim(),
     body('district')
-        .notEmpty().withMessage('Quận/Huyện không được để trống')
+        .optional({ values: 'falsy' })
         .trim(),
     body('ward')
-        .notEmpty().withMessage('Phường/Xã không được để trống')
+        .notEmpty().withMessage('Phường/Xã/Đặc khu không được để trống')
         .trim(),
     body('streetAddress')
         .notEmpty().withMessage('Địa chỉ chi tiết không được để trống')

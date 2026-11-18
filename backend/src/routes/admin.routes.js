@@ -9,6 +9,9 @@ const { authenticateAdmin } = require('../middlewares/auth.middleware');
 router.use(authenticateAdmin);
 
 router.get('/stats', adminController.getStats);
+router.get('/revenue', adminController.getRevenue);
+router.get('/notifications', adminController.getNotifications);
+router.patch('/notifications/read', adminController.markNotificationsRead);
 router.get('/customers', adminController.getCustomers);
 router.get('/customers/:id', adminController.getCustomerDetail);
 router.post('/customers', adminController.createCustomer);

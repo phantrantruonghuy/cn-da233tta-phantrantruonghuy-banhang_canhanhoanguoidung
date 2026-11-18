@@ -715,6 +715,14 @@ const AdminService = {
 
     async simulateRecommendations(userId, limit = 6) {
         return await httpClient.get('/admin/recommendations/simulate', { userId, limit });
+    },
+
+    async getNotifications(threshold = 5) {
+        return await httpClient.get('/admin/notifications', { threshold });
+    },
+
+    async markNotificationsRead(ids = []) {
+        return await httpClient.patch('/admin/notifications/read', { ids });
     }
 };
 

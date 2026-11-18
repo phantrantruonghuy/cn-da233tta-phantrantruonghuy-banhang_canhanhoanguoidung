@@ -673,6 +673,36 @@ class AdminController {
             return sendError(res, error.message);
         }
     }
+
+    async getRevenue(req, res, next) {
+        try {
+            const period = req.query.period || 'month';
+            const data = await adminService.getRevenueStats(period);
+            return sendSuccess(res, data);
+        } catch (error) {
+            return sendError(res, error.message);
+        }
+    }
+
+    async getNotifications(req, res, next) {
+        try {
+            const threshold = Number(req.query.threshold) || 5;
+            const data = await adminService.getNotifications(threshold);
+            return sendSuccess(res, data);
+        } catch (error) {
+            return sendError(res, error.message);
+        }
+    }
+
+    async markNotificationsRead(req, res, next) {
+        try {
+            const ids = Array.isArray(req.body?.ids) ? req.body.ids : [];
+            const data = await adminService.markNotificationsRead(ids);
+            return sendSuccess(res, data, 'Đã cập nhật trạng thái đã xem thông báo');
+        } catch (error) {
+            return sendError(res, error.message);
+        }
+    }
 }
 
 module.exports = new AdminController();

@@ -1,5 +1,6 @@
 const { Accessory } = require('../models');
 const { Op } = require('sequelize');
+const { inferAccessoryBrand, inferAccessoryCompatibility } = require('../utils/accessory-compatibility.util');
 
 class AccessoryRepository {
     async findById(id) {
@@ -25,29 +26,44 @@ class AccessoryRepository {
     }
 
     async create(accessoryData) {
-        if (accessoryData.stock !== undefined) {
-            const s = Number(accessoryData.stock);
+        const payload = { ...accessoryData };
+        if (!payload.brand || String(payload.brand).trim().toLowerCase() === 'chính hãng') {
+            payload.brand = inferAccessoryBrand(payload.name, payload.brand);
+        }
+        if (!payload.compatible || !String(payload.compatible).trim()) {
+            payload.compatible = inferAccessoryCompatibility(payload.name, payload.type, payload.brand);
+        }
+        if (payload.stock !== undefined) {
+            const s = Number(payload.stock);
             if (s <= 0) {
-                accessoryData.isActive = false;
-            } else if (accessoryData.isActive === undefined) {
-                accessoryData.isActive = true;
+                payload.isActive = false;
+            } else if (payload.isActive === undefined) {
+                payload.isActive = true;
             }
         }
-        return await Accessory.create(accessoryData);
+        return await Accessory.create(payload);
     }
 
     async update(id, updateData) {
         const accessory = await this.findById(id);
         if (!accessory) return null;
-        if (updateData.stock !== undefined) {
-            const s = Number(updateData.stock);
+        const payload = { ...updateData };
+        if (payload.compatible !== undefined && !String(payload.compatible).trim()) {
+            payload.compatible = inferAccessoryCompatibility(
+                payload.name || accessory.name,
+                payload.type || accessory.type,
+                payload.brand || accessory.brand
+            );
+        }
+        if (payload.stock !== undefined) {
+            const s = Number(payload.stock);
             if (s <= 0) {
-                updateData.isActive = false;
-            } else if (updateData.isActive === undefined && accessory.stock <= 0) {
-                updateData.isActive = true;
+                payload.isActive = false;
+            } else if (payload.isActive === undefined && accessory.stock <= 0) {
+                payload.isActive = true;
             }
         }
-        return await accessory.update(updateData);
+        return await accessory.update(payload);
     }
 
     async delete(id) {

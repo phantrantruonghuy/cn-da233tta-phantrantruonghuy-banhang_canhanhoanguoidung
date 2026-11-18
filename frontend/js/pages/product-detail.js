@@ -250,31 +250,44 @@ async function loadRecommendedAccessories(product) {
 
         const brandLower = String(product.brand || '').toLowerCase();
         const prodNameLower = String(product.name || '').toLowerCase();
-        const isApple = brandLower === 'apple' || prodNameLower.includes('iphone');
-        const isSamsung = brandLower === 'samsung' || prodNameLower.includes('galaxy');
+        const targetBrandKey = (brandLower === 'apple' || prodNameLower.includes('iphone'))
+            ? 'apple'
+            : (brandLower === 'samsung' || prodNameLower.includes('galaxy'))
+                ? 'samsung'
+                : brandLower;
 
-        // Chấm điểm mức độ tương thích của từng phụ kiện với chiếc điện thoại đang xem
+        const brandPatterns = [
+            { key: 'apple', pattern: /\b(apple|iphone|airpods|magsafe|lightning|mfi)\b/i },
+            { key: 'samsung', pattern: /\b(samsung|galaxy|buds\s?3|super fast charging)\b/i },
+            { key: 'xiaomi', pattern: /\b(xiaomi|redmi|poco)\b/i },
+            { key: 'oppo', pattern: /\b(oppo|enco|reno)\b/i },
+            { key: 'vivo', pattern: /\b(vivo|iqoo)\b/i },
+            { key: 'realme', pattern: /\brealme\b/i }
+        ];
+
+        // Chấm điểm mức độ tương thích nghiêm ngặt: Hãng nào tương thích đúng hãng đó + phụ kiện Dùng chung
         const scored = allAccessories.map(acc => {
-            const accText = `${acc.name || ''} ${acc.brand || ''} ${acc.compatible || ''} ${acc.description || ''}`.toLowerCase();
-            let score = 1;
+            const accText = `${acc.name || ''} ${acc.brand || ''} ${acc.compatible || ''}`;
+            const isUniversal = /dùng chung|đa hãng|universal/i.test(String(acc.compatible || ''));
+            const accBrandKeys = brandPatterns.filter(r => r.pattern.test(accText)).map(r => r.key);
 
-            if (isApple) {
-                if (/iphone|apple|magsafe|airpods|lightning/.test(accText)) score += 10;
-                else if (/samsung|galaxy/.test(accText) && !/iphone/.test(accText)) score -= 5;
-            } else if (isSamsung) {
-                if (/samsung|galaxy|type-c|25w|45w/.test(accText)) score += 10;
-                else if (/iphone|magsafe|lightning/.test(accText) && !/samsung/.test(accText)) score -= 5;
-            } else if (brandLower && accText.includes(brandLower)) {
-                score += 10;
-            } else if (!/iphone|magsafe|samsung/.test(accText)) {
-                // Phụ kiện đa năng (Sạc dự phòng, Củ sạc nhanh, Cáp sạc, Tai nghe, Giá đỡ...)
-                score += 5;
+            let score = 0;
+            if (targetBrandKey && accBrandKeys.includes(targetBrandKey)) {
+                score = 20;
+            } else if (accBrandKeys.length > 0 && !isUniversal) {
+                // Phụ kiện độc quyền của hãng khác -> loại bỏ hẳn
+                score = -100;
+            } else if (isUniversal || accBrandKeys.length === 0) {
+                score = 8;
             }
 
             return { acc, score };
-        });
+        }).filter(item => item.score > 0);
 
-        scored.sort((a, b) => b.score - a.score);
+        scored.sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            return Number(b.acc?.rating || 0) - Number(a.acc?.rating || 0);
+        });
         const topAccessories = scored.slice(0, 4).map(item => item.acc);
 
         section.className = 'py-4 bg-light border-top';

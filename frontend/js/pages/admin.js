@@ -309,18 +309,10 @@ async function loadDashboard() {
         // Cập nhật thống kê chi tiết theo từng danh mục (tách biệt)
         const byCat = stats?.byCategory || {};
         const phone = byCat.phone || { count: 0, stock: 0 };
-        const laptop = byCat.laptop || { count: 0, stock: 0 };
-        const tablet = byCat.tablet || { count: 0, stock: 0 };
         const accessory = byCat.accessory || { count: 0, stock: 0 };
 
         if (document.getElementById('catPhoneCount')) document.getElementById('catPhoneCount').textContent = phone.count;
         if (document.getElementById('catPhoneStock')) document.getElementById('catPhoneStock').textContent = `${phone.stock} máy`;
-
-        if (document.getElementById('catLaptopCount')) document.getElementById('catLaptopCount').textContent = laptop.count;
-        if (document.getElementById('catLaptopStock')) document.getElementById('catLaptopStock').textContent = `${laptop.stock} máy`;
-
-        if (document.getElementById('catTabletCount')) document.getElementById('catTabletCount').textContent = tablet.count;
-        if (document.getElementById('catTabletStock')) document.getElementById('catTabletStock').textContent = `${tablet.stock} máy`;
 
         if (document.getElementById('catAccessoryCount')) document.getElementById('catAccessoryCount').textContent = accessory.count;
         if (document.getElementById('catAccessoryStock')) document.getElementById('catAccessoryStock').textContent = `${accessory.stock} món`;
@@ -372,8 +364,6 @@ function renderCategorySummaryTable(byCat) {
 
     const categories = [
         { key: 'phone', name: 'Điện thoại di động', code: 'PHONE', icon: 'fa-mobile-alt', color: 'primary', link: "filterAndShowProducts('phone')", data: byCat?.phone || { count: 0, stock: 0 } },
-        { key: 'laptop', name: 'Máy tính xách tay (Laptop)', code: 'LAPTOP', icon: 'fa-laptop', color: 'info', link: "filterAndShowProducts('laptop')", data: byCat?.laptop || { count: 0, stock: 0 } },
-        { key: 'tablet', name: 'Máy tính bảng (Tablet/iPad)', code: 'TABLET', icon: 'fa-tablet-alt', color: 'success', link: "filterAndShowProducts('tablet')", data: byCat?.tablet || { count: 0, stock: 0 } },
         { key: 'accessory', name: 'Phụ kiện công nghệ', code: 'ACCESSORY', icon: 'fa-headphones', color: 'warning', link: "showSection('accessories')", data: byCat?.accessory || { count: 0, stock: 0 } }
     ];
 
@@ -414,9 +404,7 @@ function renderCategorySummaryTable(byCat) {
 function filterAndShowProducts(cat) {
     showSection('products');
     const catMap = {
-        phone: 'btnFilterCatPhone',
-        laptop: 'btnFilterCatLaptop',
-        tablet: 'btnFilterCatTablet'
+        phone: 'btnFilterCatPhone'
     };
     const btn = document.getElementById(catMap[cat] || 'btnFilterCatAll');
     filterProductsTableByCategory(cat, btn);
@@ -464,24 +452,46 @@ async function loadRecentOrdersTable() {
     }
 }
 
-function initRevenueChart() {
+function formatRevenueAxisTick(val) {
+    const num = Number(val || 0);
+    if (num === 0) return '0đ';
+    if (num >= 1000000000) return `${Number((num / 1000000000).toFixed(1))} Tỷ`;
+    if (num >= 1000000) return `${Number((num / 1000000).toFixed(1))} Tr`;
+    if (num >= 1000) return `${Math.round(num / 1000)} K`;
+    return `${num}đ`;
+}
+
+async function initRevenueChart() {
     const chartCanvas = document.getElementById('revenueChart');
     if (!chartCanvas || typeof Chart === 'undefined') return;
 
-    if (revenueChartInstance) {
-        revenueChartInstance.destroy();
+    const granularity = document.getElementById('statGranularity')?.value || 'month';
+    let labels = [];
+    let data = [];
+    let orderCounts = [];
+
+    try {
+        const res = await AdminService.getRevenue(granularity);
+        const payload = (res && (res.data || res)) || {};
+        labels = Array.isArray(payload.labels) ? payload.labels : [];
+        data = Array.isArray(payload.data) ? payload.data.map(Number) : [];
+        orderCounts = Array.isArray(payload.orderCounts) ? payload.orderCounts.map(Number) : [];
+    } catch (err) {
+        console.warn('[initRevenueChart] Không thể tải dữ liệu doanh thu từ API:', err.message);
     }
 
-    const granularity = document.getElementById('statGranularity')?.value || 'month';
-    let labels = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
-    let data = [150000000, 220000000, 180000000, 290000000, 310000000, 420000000, 390000000, 480000000, 520000000, 610000000, 580000000, 750000000];
+    if (labels.length === 0) {
+        labels = granularity === 'day'
+            ? ['Hôm nay']
+            : granularity === 'year'
+                ? [String(new Date().getFullYear())]
+                : ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+        data = Array(labels.length).fill(0);
+        orderCounts = Array(labels.length).fill(0);
+    }
 
-    if (granularity === 'day') {
-        labels = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
-        data = [28000000, 35000000, 31000000, 46000000, 54000000, 79000000, 68000000];
-    } else if (granularity === 'year') {
-        labels = ['2023', '2024', '2025', '2026'];
-        data = [2400000000, 3650000000, 4890000000, 5450000000];
+    if (revenueChartInstance) {
+        revenueChartInstance.destroy();
     }
 
     const ctx = chartCanvas.getContext('2d');
@@ -490,10 +500,13 @@ function initRevenueChart() {
         data: {
             labels,
             datasets: [{
-                label: 'Doanh thu (VNĐ)',
+                label: 'Doanh thu thực tế (VNĐ)',
                 data,
                 borderColor: '#0066cc',
                 backgroundColor: 'rgba(0, 102, 204, 0.1)',
+                pointBackgroundColor: '#0066cc',
+                pointRadius: 4,
+                pointHoverRadius: 6,
                 tension: 0.3,
                 fill: true
             }]
@@ -502,12 +515,22 @@ function initRevenueChart() {
             responsive: true,
             maintainAspectRatio: false,
             plugins: {
-                legend: { display: false }
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: (context) => {
+                            const amount = Number(context.parsed?.y || 0);
+                            const count = orderCounts[context.dataIndex] || 0;
+                            return `${formatPrice(amount)} (${count} đơn hoàn thành)`;
+                        }
+                    }
+                }
             },
             scales: {
                 y: {
+                    beginAtZero: true,
                     ticks: {
-                        callback: val => (val / 1000000) + ' Tr'
+                        callback: formatRevenueAxisTick
                     }
                 }
             }
@@ -520,7 +543,7 @@ async function initDashboardExtraCharts(byCat) {
 
     try {
         const [ordersRes, productsRes] = await Promise.all([
-            OrderService.getAll().catch(() => ({ data: [] })),
+            OrderService.getAll({ limit: 500 }).catch(() => ({ data: [] })),
             ProductService.getAll({ limit: 100 }).catch(() => ({ data: [] }))
         ]);
 
@@ -595,17 +618,15 @@ async function initDashboardExtraCharts(byCat) {
         if (categoryCanvas) {
             if (categoryChartInstance) categoryChartInstance.destroy();
             const phoneCount = byCat?.phone?.count || products.filter(p => (p.category || 'phone') === 'phone').length || 42;
-            const laptopCount = byCat?.laptop?.count || products.filter(p => (p.category || '') === 'laptop').length || 0;
-            const tabletCount = byCat?.tablet?.count || products.filter(p => (p.category || '') === 'tablet').length || 0;
             const accessoryCount = byCat?.accessory?.count || 22;
 
             categoryChartInstance = new Chart(categoryCanvas.getContext('2d'), {
                 type: 'doughnut',
                 data: {
-                    labels: ['Điện thoại', 'Laptop', 'Tablet', 'Phụ kiện'],
+                    labels: ['Điện thoại', 'Phụ kiện'],
                     datasets: [{
-                        data: [phoneCount, laptopCount, tabletCount, accessoryCount],
-                        backgroundColor: ['#0d6efd', '#0dcaf0', '#198754', '#ffc107']
+                        data: [phoneCount, accessoryCount],
+                        backgroundColor: ['#0d6efd', '#ffc107']
                     }]
                 },
                 options: {
@@ -666,13 +687,9 @@ async function loadProductsTable() {
 
         // Cập nhật số lượng đếm trên các Tab danh mục
         const phoneCount = products.filter(p => (p.category || 'phone') === 'phone').length;
-        const laptopCount = products.filter(p => (p.category || '') === 'laptop').length;
-        const tabletCount = products.filter(p => (p.category || '') === 'tablet').length;
 
         if (document.getElementById('countCatAll')) document.getElementById('countCatAll').textContent = products.length;
         if (document.getElementById('countCatPhone')) document.getElementById('countCatPhone').textContent = phoneCount;
-        if (document.getElementById('countCatLaptop')) document.getElementById('countCatLaptop').textContent = laptopCount;
-        if (document.getElementById('countCatTablet')) document.getElementById('countCatTablet').textContent = tabletCount;
 
         renderProductsTableFiltered();
     } catch (err) {
@@ -777,8 +794,6 @@ function ensureProductCategoryOptions() {
     if (categorySelect && categorySelect.options.length <= 1) {
         categorySelect.innerHTML = `
             <option value="phone">Điện thoại</option>
-            <option value="tablet">Máy tính bảng</option>
-            <option value="laptop">Laptop</option>
         `;
     }
 }
@@ -1091,6 +1106,7 @@ async function saveProduct() {
         if (modal) modal.hide();
 
         loadProductsTable();
+        loadAdminNotifications();
     } catch (err) {
         showNotification(err.message || 'Thao tác sản phẩm thất bại!', 'error');
     }
@@ -1131,6 +1147,63 @@ const ACCESSORY_TYPE_LABELS = {
     other: 'Khác'
 };
 
+function inferAccessoryBrandClient(name = '', currentBrand = '') {
+    const clean = String(currentBrand || '').trim();
+    if (clean && clean.toLowerCase() !== 'chính hãng') return clean;
+    const txt = String(name || '');
+    for (const b of ['Anker', 'Baseus', 'Belkin', 'Ugreen', 'Spigen', 'JCPAL', 'Xmobile']) {
+        if (new RegExp(`\\b${b}\\b`, 'i').test(txt)) return b;
+    }
+    if (/\b(apple|iphone|airpods)\b/i.test(txt)) return 'Apple';
+    if (/\b(samsung|galaxy)\b/i.test(txt)) return 'Samsung';
+    if (/\b(xiaomi|redmi|poco)\b/i.test(txt)) return 'Xiaomi';
+    if (/\b(oppo|enco)\b/i.test(txt)) return 'OPPO';
+    if (/\bvivo\b/i.test(txt)) return 'Vivo';
+    if (/\brealme\b/i.test(txt)) return 'Realme';
+    return clean || 'Chính hãng';
+}
+
+function inferAccessoryCompatibilityClient(name = '', brand = '') {
+    const fullText = `${name || ''} ${brand || ''}`.trim();
+    const specificMatches = [];
+    const iphoneModelMatch = fullText.match(/iPhone\s+\d+(?:\s+Pro\s+Max|\s+Pro|\s+Plus)?/i);
+    if (iphoneModelMatch) specificMatches.push(`Apple (${iphoneModelMatch[0].trim()})`);
+    const galaxyModelMatch = fullText.match(/(?:Samsung\s+)?Galaxy\s+[A-Z]\d+(?:\s+Ultra|\s+Plus|\s+FE)?/i);
+    if (galaxyModelMatch) specificMatches.push(`Samsung (${galaxyModelMatch[0].replace(/^Samsung\s+/i, '').trim()})`);
+    if (specificMatches.length > 0) return specificMatches.join(', ');
+
+    const rules = [
+        { label: 'Apple (iPhone)', pattern: /\b(apple|iphone|airpods|magsafe|lightning|mfi)\b/i },
+        { label: 'Samsung', pattern: /\b(samsung|galaxy|buds\s?3|super fast charging)\b/i },
+        { label: 'Xiaomi', pattern: /\b(xiaomi|redmi|poco)\b/i },
+        { label: 'OPPO', pattern: /\b(oppo|enco|reno)\b/i },
+        { label: 'Vivo', pattern: /\b(vivo|iqoo)\b/i },
+        { label: 'Realme', pattern: /\brealme\b/i }
+    ];
+    const matched = rules.filter(r => r.pattern.test(fullText)).map(r => r.label);
+    if (matched.length > 0) return matched.join(', ');
+    return 'Dùng chung (Apple, Samsung, Xiaomi, OPPO, Vivo, Realme)';
+}
+
+function renderAccessoryCompatibilityBadges(compatibleText) {
+    const raw = String(compatibleText || '').trim();
+    if (!raw) return '<span class="badge bg-light text-muted border">Chưa phân loại</span>';
+    if (/dùng chung|đa hãng|universal/i.test(raw)) {
+        return '<span class="badge bg-success-subtle text-success border border-success-subtle">Dùng chung (Đa hãng)</span>';
+    }
+    const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+    return parts.map(part => {
+        const low = part.toLowerCase();
+        let cls = 'bg-secondary-subtle text-dark border';
+        if (/apple|iphone/.test(low)) cls = 'bg-dark text-white';
+        else if (/samsung|galaxy/.test(low)) cls = 'bg-primary-subtle text-primary border border-primary-subtle';
+        else if (/xiaomi|redmi/.test(low)) cls = 'bg-warning-subtle text-dark border border-warning-subtle';
+        else if (/oppo/.test(low)) cls = 'bg-success-subtle text-success border border-success-subtle';
+        else if (/vivo|realme/.test(low)) cls = 'bg-info-subtle text-info border border-info-subtle';
+        return `<span class="badge ${cls} me-1 mb-1">${escapeAdminNotifHtml(part)}</span>`;
+    }).join('');
+}
+
 async function loadAccessoriesTable() {
     const tbody = document.getElementById('accessoriesTable');
     if (!tbody) return;
@@ -1147,8 +1220,12 @@ async function loadAccessoriesTable() {
         }
 
         tbody.innerHTML = accessories.map((a, idx) => {
-            const brandGuess = a.brand || (/apple|airpods|magsafe/i.test(a.name) ? 'Apple' : /samsung/i.test(a.name) ? 'Samsung' : /xiaomi/i.test(a.name) ? 'Xiaomi' : /anker|baseus|belkin|ugreen/i.test(a.name) ? a.name.split(' ')[0] : 'Chính hãng');
-            const compatibleText = a.compatible || (/iphone/i.test(a.name) ? 'iPhone' : /samsung|galaxy/i.test(a.name) ? 'Samsung' : 'iPhone, Samsung, Xiaomi, OPPO');
+            const brandGuess = inferAccessoryBrandClient(a.name, a.brand);
+            const rawCompatible = String(a.compatible || '').trim();
+            const compatibleText = (!rawCompatible || rawCompatible === 'iPhone, Samsung, Xiaomi, OPPO')
+                ? inferAccessoryCompatibilityClient(a.name, brandGuess)
+                : rawCompatible;
+            const compatibleBadgesHtml = renderAccessoryCompatibilityBadges(compatibleText);
             const displayImg = (a.image && a.image.startsWith('/uploads/')) ? `http://localhost:5000${a.image}` : (a.image || 'https://via.placeholder.com/45x45?text=No+Img');
             const stock = a.stock !== undefined && a.stock !== null ? Number(a.stock) : 30;
             const isOutOfStock = stock <= 0;
@@ -1173,14 +1250,14 @@ async function loadAccessoriesTable() {
             return `
                 <tr class="${isOutOfStock ? 'table-light' : ''}">
                     <td>${idx + 1}</td>
-                    <td><img src="${displayImg}" alt="${a.name}" class="rounded" style="width: 45px; height: 45px; object-fit: contain;" onerror="this.src='https://via.placeholder.com/45x45?text=Error'"></td>
-                    <td class="fw-bold">${a.name}</td>
+                    <td><img src="${displayImg}" alt="${escapeAdminNotifHtml(a.name)}" class="rounded" style="width: 45px; height: 45px; object-fit: contain;" onerror="this.src='https://via.placeholder.com/45x45?text=Error'"></td>
+                    <td class="fw-bold">${escapeAdminNotifHtml(a.name)}</td>
                     <td><span class="badge bg-secondary">${ACCESSORY_TYPE_LABELS[a.type] || a.type || 'Khác'}</span></td>
-                    <td>${brandGuess}</td>
+                    <td><span class="fw-semibold text-dark">${escapeAdminNotifHtml(brandGuess)}</span></td>
                     <td class="text-danger fw-bold">${formatPrice(a.price)}</td>
                     <td>${stockBadgeHtml}</td>
                     <td>${statusBadgeHtml}</td>
-                    <td><small class="text-muted">${compatibleText}</small></td>
+                    <td>${compatibleBadgesHtml}</td>
                     <td>
                         <button class="btn btn-sm ${a.isActive !== false ? 'btn-outline-warning' : 'btn-outline-success'} me-1" onclick="toggleAccessoryActive('${a.id || a._id}', ${a.isActive === false})" title="${a.isActive !== false ? 'Đóng hiển thị trên web' : 'Mở hiển thị trên web'}">
                             <i class="fas ${a.isActive !== false ? 'fa-eye-slash' : 'fa-eye'}"></i>
@@ -1319,9 +1396,64 @@ function showAddAccessoryModal() {
     if (titleEl) titleEl.textContent = 'Thêm phụ kiện';
 
     clearAccessoryImageUpload();
+    if (document.getElementById('accessoryCompatible')) document.getElementById('accessoryCompatible').value = '';
+    syncAccessoryCompatCheckboxesFromInput();
 
     const modalEl = document.getElementById('accessoryModal');
     if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+}
+
+function syncAccessoryCompatCheckboxesFromInput() {
+    const val = String(document.getElementById('accessoryCompatible')?.value || '').toLowerCase();
+    const isUniversal = /dùng chung|đa hãng|universal/.test(val);
+    const universalCb = document.querySelector('.acc-compat-universal-cb');
+    if (universalCb) universalCb.checked = isUniversal;
+
+    document.querySelectorAll('.acc-compat-cb').forEach(cb => {
+        const v = cb.value.toLowerCase();
+        if (isUniversal) {
+            cb.checked = false;
+        } else if (v.includes('apple')) {
+            cb.checked = /apple|iphone/.test(val);
+        } else {
+            cb.checked = val.includes(v);
+        }
+    });
+}
+
+function onAccessoryCompatUniversalChange(universalCb) {
+    const input = document.getElementById('accessoryCompatible');
+    if (!input) return;
+    if (universalCb.checked) {
+        document.querySelectorAll('.acc-compat-cb').forEach(cb => { cb.checked = false; });
+        input.value = universalCb.value;
+    } else {
+        input.value = '';
+    }
+}
+
+function onAccessoryCompatCheckboxChange() {
+    const universalCb = document.querySelector('.acc-compat-universal-cb');
+    if (universalCb) universalCb.checked = false;
+    const selected = Array.from(document.querySelectorAll('.acc-compat-cb:checked')).map(cb => cb.value);
+    const input = document.getElementById('accessoryCompatible');
+    if (input) {
+        input.value = selected.join(', ');
+    }
+}
+
+function autoDetectAccessoryCompatibility() {
+    const name = document.getElementById('accessoryName')?.value?.trim() || '';
+    const brandInput = document.getElementById('accessoryBrand');
+    const compatInput = document.getElementById('accessoryCompatible');
+    const detectedBrand = inferAccessoryBrandClient(name, brandInput?.value || '');
+    if (brandInput && (!brandInput.value.trim() || brandInput.value.trim().toLowerCase() === 'chính hãng')) {
+        brandInput.value = detectedBrand;
+    }
+    if (compatInput) {
+        compatInput.value = inferAccessoryCompatibilityClient(name, detectedBrand);
+        syncAccessoryCompatCheckboxesFromInput();
+    }
 }
 
 async function editAccessory(id) {
@@ -1333,9 +1465,15 @@ async function editAccessory(id) {
         const titleEl = document.getElementById('accessoryModalTitle');
         if (titleEl) titleEl.textContent = 'Chỉnh sửa phụ kiện';
 
+        const resolvedBrand = inferAccessoryBrandClient(a.name, a.brand);
+        const rawCompat = String(a.compatible || '').trim();
+        const resolvedCompat = (!rawCompat || rawCompat === 'iPhone, Samsung, Xiaomi, OPPO')
+            ? inferAccessoryCompatibilityClient(a.name, resolvedBrand)
+            : rawCompat;
+
         if (document.getElementById('accessoryId')) document.getElementById('accessoryId').value = a.id || a._id || '';
         if (document.getElementById('accessoryName')) document.getElementById('accessoryName').value = a.name || '';
-        if (document.getElementById('accessoryBrand')) document.getElementById('accessoryBrand').value = a.brand || 'Chính hãng';
+        if (document.getElementById('accessoryBrand')) document.getElementById('accessoryBrand').value = resolvedBrand;
         if (document.getElementById('accessoryPrice')) document.getElementById('accessoryPrice').value = Number(a.price || 0);
         if (document.getElementById('accessoryOldPrice')) document.getElementById('accessoryOldPrice').value = Number(a.oldPrice || 0);
         if (document.getElementById('accessoryStock')) document.getElementById('accessoryStock').value = a.stock !== undefined ? a.stock : 30;
@@ -1344,7 +1482,8 @@ async function editAccessory(id) {
         }
         if (document.getElementById('accessoryType')) document.getElementById('accessoryType').value = a.type || 'case';
         if (document.getElementById('accessoryRating')) document.getElementById('accessoryRating').value = a.rating || 5;
-        if (document.getElementById('accessoryCompatible')) document.getElementById('accessoryCompatible').value = a.compatible || 'iPhone, Samsung, Xiaomi';
+        if (document.getElementById('accessoryCompatible')) document.getElementById('accessoryCompatible').value = resolvedCompat;
+        syncAccessoryCompatCheckboxesFromInput();
         
         const fileInput = document.getElementById('accessoryImageFile');
         if (fileInput) fileInput.value = '';
@@ -1369,13 +1508,14 @@ async function editAccessory(id) {
 async function saveAccessory() {
     const id = document.getElementById('accessoryId')?.value;
     const name = document.getElementById('accessoryName')?.value?.trim();
-    const brand = document.getElementById('accessoryBrand')?.value?.trim() || 'Chính hãng';
+    const rawBrand = document.getElementById('accessoryBrand')?.value?.trim() || '';
+    const brand = inferAccessoryBrandClient(name, rawBrand);
     const price = Number(document.getElementById('accessoryPrice')?.value);
     const oldPrice = Number(document.getElementById('accessoryOldPrice')?.value) || 0;
     const stock = Number(document.getElementById('accessoryStock')?.value ?? 30);
     const rating = Number(document.getElementById('accessoryRating')?.value) || 5;
     const type = document.getElementById('accessoryType')?.value || 'other';
-    const compatible = document.getElementById('accessoryCompatible')?.value?.trim() || 'iPhone, Samsung, Xiaomi, OPPO';
+    const compatible = document.getElementById('accessoryCompatible')?.value?.trim() || inferAccessoryCompatibilityClient(name, brand);
     let image = document.getElementById('accessoryImage')?.value?.trim();
     const fileInput = document.getElementById('accessoryImageFile');
     const description = document.getElementById('accessoryDescription')?.value?.trim() || '';
@@ -1414,6 +1554,7 @@ async function saveAccessory() {
         if (modal) modal.hide();
 
         loadAccessoriesTable();
+        loadAdminNotifications();
     } catch (err) {
         showNotification(err.message || 'Lỗi thao tác phụ kiện!', 'error');
     }
@@ -1491,6 +1632,8 @@ async function updateOrderStatus(orderId, newStatus) {
         await OrderService.updateStatus(orderId, newStatus);
         showNotification('Cập nhật trạng thái đơn hàng thành công!', 'success');
         loadProductsTable();
+        loadDashboard();
+        loadAdminNotifications();
     } catch (err) {
         showNotification(err.message || 'Cập nhật trạng thái thất bại!', 'error');
         loadOrdersTable();
@@ -2163,6 +2306,7 @@ async function approveReview(id) {
         await ReviewService.updateStatus(id, 'approved');
         showNotification('Đã duyệt đánh giá!', 'success');
         loadReviewsTable();
+        loadAdminNotifications();
     } catch (e) {
         showNotification('Lỗi duyệt đánh giá', 'error');
     }
@@ -2174,6 +2318,7 @@ async function deleteReview(id) {
             await ReviewService.delete(id);
             showNotification('Đã xóa đánh giá!', 'success');
             loadReviewsTable();
+            loadAdminNotifications();
         } catch (e) {
             showNotification('Lỗi xóa đánh giá', 'error');
         }
@@ -3614,10 +3759,218 @@ function renderRecoSimColumn(elementId, products, type) {
     }).join('');
 }
 
+// ==================== 12. CHUÔNG THÔNG BÁO QUẢN TRỊ (ADMIN NOTIFICATIONS) ====================
+let adminNotifState = {
+    notifications: [],
+    counts: { all: 0, order: 0, cancel: 0, review: 0, stock: 0 },
+    unreadCount: 0,
+    activeTab: 'all',
+    isOpen: false
+};
+let adminNotifPollTimer = null;
+
+function escapeAdminNotifHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatAdminRelativeTime(dateInput) {
+    if (!dateInput) return '';
+    const timeMs = new Date(dateInput).getTime();
+    if (Number.isNaN(timeMs)) return '';
+    const diffSec = Math.max(0, Math.floor((Date.now() - timeMs) / 1000));
+    if (diffSec < 60) return 'Vừa xong';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} phút trước`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} giờ trước`;
+    const diffDay = Math.floor(diffHr / 24);
+    return `${diffDay} ngày trước`;
+}
+
+async function loadAdminNotifications() {
+    if (typeof AdminService === 'undefined' || typeof AdminService.getNotifications !== 'function') return;
+    try {
+        const res = await AdminService.getNotifications(5);
+        const data = (res && (res.data || res)) || {};
+        adminNotifState.notifications = Array.isArray(data.notifications) ? data.notifications : [];
+        adminNotifState.counts = data.counts || { all: 0, order: 0, cancel: 0, review: 0, stock: 0 };
+        adminNotifState.unreadCount = Number(data.unreadCount || 0);
+        renderAdminNotifications();
+    } catch (err) {
+        console.warn('[loadAdminNotifications] Lỗi tải thông báo:', err.message);
+    }
+}
+
+function renderAdminNotifications() {
+    const badgeEl = document.getElementById('adminNotifBadge');
+    const pillEl = document.getElementById('adminNotifUnreadPill');
+    const tabsEl = document.getElementById('adminNotifTabs');
+    const listEl = document.getElementById('adminNotifList');
+
+    const unread = adminNotifState.unreadCount;
+    if (badgeEl) {
+        if (unread > 0) {
+            badgeEl.classList.remove('d-none');
+            badgeEl.textContent = unread > 99 ? '99+' : String(unread);
+        } else {
+            badgeEl.classList.add('d-none');
+            badgeEl.textContent = '0';
+        }
+    }
+
+    if (pillEl) {
+        if (unread > 0) {
+            pillEl.className = 'badge rounded-pill bg-danger-subtle text-danger';
+            pillEl.textContent = `${unread} chưa đọc`;
+        } else {
+            pillEl.className = 'badge rounded-pill bg-success-subtle text-success';
+            pillEl.textContent = 'Đã xem hết';
+        }
+    }
+
+    if (tabsEl) {
+        const c = adminNotifState.counts || {};
+        const tabs = [
+            { key: 'all', label: 'Tất cả', count: c.all || 0 },
+            { key: 'order', label: 'Đơn mới', count: c.order || 0 },
+            { key: 'cancel', label: 'Hủy đơn', count: c.cancel || 0 },
+            { key: 'review', label: 'Đánh giá', count: c.review || 0 },
+            { key: 'stock', label: 'Tồn kho', count: c.stock || 0 }
+        ];
+        tabsEl.innerHTML = tabs.map(t => {
+            const isAct = adminNotifState.activeTab === t.key;
+            return `
+                <button type="button" onclick="filterAdminNotifTab('${t.key}', event)"
+                        class="btn btn-sm rounded-pill px-2 py-0 fw-semibold ${isAct ? 'btn-dark text-white' : 'btn-outline-secondary bg-white text-dark'}"
+                        style="font-size: 11px; line-height: 22px;">
+                    ${t.label} (${t.count})
+                </button>
+            `;
+        }).join('');
+    }
+
+    if (!listEl) return;
+    const filtered = adminNotifState.activeTab === 'all'
+        ? adminNotifState.notifications
+        : adminNotifState.notifications.filter(n => n.kind === adminNotifState.activeTab);
+
+    if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-muted small py-4">Không có thông báo nào trong mục này.</div>';
+        return;
+    }
+
+    const iconMeta = {
+        order:  { cls: 'bg-primary-subtle text-primary', icon: 'fa-shopping-cart' },
+        cancel: { cls: 'bg-danger-subtle text-danger', icon: 'fa-ban' },
+        review: { cls: 'bg-warning-subtle text-warning', icon: 'fa-star' },
+        stock:  { cls: 'bg-info-subtle text-info', icon: 'fa-box-open' }
+    };
+
+    listEl.innerHTML = filtered.map(n => {
+        const meta = iconMeta[n.kind] || iconMeta.order;
+        const safeId = escapeAdminNotifHtml(n.id);
+        const safeTarget = escapeAdminNotifHtml(n.targetSection || 'orders');
+        return `
+            <div class="admin-notif-item px-3 py-2 d-flex align-items-start justify-content-between gap-2 ${n.unread ? 'unread' : ''}"
+                 onclick="handleAdminNotifClick('${safeId}', '${safeTarget}')">
+                <div class="d-flex align-items-start gap-2 overflow-hidden">
+                    <span class="admin-notif-icon ${meta.cls}"><i class="fas ${meta.icon}"></i></span>
+                    <div class="overflow-hidden">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="fw-bold text-dark text-truncate" style="font-size: 12.5px;">${escapeAdminNotifHtml(n.title)}</span>
+                            ${n.unread ? '<span class="rounded-circle bg-primary d-inline-block flex-shrink-0" style="width:7px;height:7px;"></span>' : ''}
+                        </div>
+                        <div class="text-muted text-truncate" style="font-size: 12px;" title="${escapeAdminNotifHtml(n.detail)}">${escapeAdminNotifHtml(n.detail)}</div>
+                    </div>
+                </div>
+                <div class="text-end flex-shrink-0">
+                    <div class="text-muted" style="font-size: 11px;">${formatAdminRelativeTime(n.createdAt)}</div>
+                    <div class="text-primary fw-semibold" style="font-size: 11px;">Xem →</div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function toggleAdminNotifications(event) {
+    if (event) event.stopPropagation();
+    const dropdown = document.getElementById('adminNotifDropdown');
+    if (!dropdown) return;
+    adminNotifState.isOpen = !adminNotifState.isOpen;
+    dropdown.classList.toggle('d-none', !adminNotifState.isOpen);
+    if (adminNotifState.isOpen) {
+        loadAdminNotifications();
+    }
+}
+
+function filterAdminNotifTab(tabKey, event) {
+    if (event) event.stopPropagation();
+    adminNotifState.activeTab = tabKey || 'all';
+    renderAdminNotifications();
+}
+
+async function handleAdminNotifClick(notifId, targetSection) {
+    const dropdown = document.getElementById('adminNotifDropdown');
+    adminNotifState.isOpen = false;
+    if (dropdown) dropdown.classList.add('d-none');
+
+    const item = adminNotifState.notifications.find(n => n.id === notifId);
+    if (item && item.unread) {
+        item.unread = false;
+        adminNotifState.unreadCount = Math.max(0, adminNotifState.unreadCount - 1);
+        renderAdminNotifications();
+        AdminService.markNotificationsRead([notifId]).then(res => {
+            const data = (res && (res.data || res)) || null;
+            if (data && Array.isArray(data.notifications)) {
+                adminNotifState.notifications = data.notifications;
+                adminNotifState.counts = data.counts || adminNotifState.counts;
+                adminNotifState.unreadCount = Number(data.unreadCount || 0);
+                renderAdminNotifications();
+            }
+        }).catch(() => {});
+    }
+
+    if (targetSection && typeof showSection === 'function') {
+        showSection(targetSection);
+    }
+}
+
+async function markAllAdminNotificationsRead(event) {
+    if (event) event.stopPropagation();
+    try {
+        const res = await AdminService.markNotificationsRead([]);
+        const data = (res && (res.data || res)) || {};
+        adminNotifState.notifications = Array.isArray(data.notifications) ? data.notifications : adminNotifState.notifications.map(n => ({ ...n, unread: false }));
+        adminNotifState.counts = data.counts || adminNotifState.counts;
+        adminNotifState.unreadCount = Number(data.unreadCount || 0);
+        renderAdminNotifications();
+    } catch (err) {
+        showNotification('Không thể đánh dấu đã xem thông báo', 'error');
+    }
+}
+
 // Khởi chạy khi DOM sẵn sàng
 document.addEventListener('DOMContentLoaded', function() {
     checkAuth();
     showSection('dashboard');
+    loadAdminNotifications();
+
+    if (adminNotifPollTimer) clearInterval(adminNotifPollTimer);
+    adminNotifPollTimer = setInterval(loadAdminNotifications, 30000);
+
+    document.addEventListener('click', function(e) {
+        const wrapper = document.getElementById('adminNotifWrapper');
+        const dropdown = document.getElementById('adminNotifDropdown');
+        if (adminNotifState.isOpen && wrapper && dropdown && !wrapper.contains(e.target)) {
+            adminNotifState.isOpen = false;
+            dropdown.classList.add('d-none');
+        }
+    });
 
     const granularitySelect = document.getElementById('statGranularity');
     if (granularitySelect) {

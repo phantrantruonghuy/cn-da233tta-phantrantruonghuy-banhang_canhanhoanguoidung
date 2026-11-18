@@ -83,13 +83,13 @@
                                 </h5>
                                 
                                 <div class="mb-3">
-                                    <div class="btn-group" role="group">
-                                        <button class="btn btn-outline-primary active" onclick="filterOrders('all')">Tất cả</button>
-                                        <button class="btn btn-outline-primary" onclick="filterOrders('Chờ xác nhận')">Chờ xác nhận</button>
-                                        <button class="btn btn-outline-primary" onclick="filterOrders('Đã xác nhận')">Đã xác nhận</button>
-                                        <button class="btn btn-outline-primary" onclick="filterOrders('Đang giao')">Đang giao</button>
-                                        <button class="btn btn-outline-primary" onclick="filterOrders('Hoàn thành')">Hoàn thành</button>
-                                        <button class="btn btn-outline-primary" onclick="filterOrders('Đã hủy')">Đã hủy</button>
+                                    <div class="btn-group flex-wrap" id="orderFilterGroup" role="group">
+                                        <button type="button" class="btn btn-outline-primary active" data-status="all" onclick="filterOrders('all', this)">Tất cả</button>
+                                        <button type="button" class="btn btn-outline-primary" data-status="pending" onclick="filterOrders('pending', this)">Chờ xác nhận</button>
+                                        <button type="button" class="btn btn-outline-primary" data-status="processing" onclick="filterOrders('processing', this)">Đã xác nhận</button>
+                                        <button type="button" class="btn btn-outline-primary" data-status="shipping" onclick="filterOrders('shipping', this)">Đang giao</button>
+                                        <button type="button" class="btn btn-outline-primary" data-status="completed" onclick="filterOrders('completed', this)">Hoàn thành</button>
+                                        <button type="button" class="btn btn-outline-primary" data-status="cancelled" onclick="filterOrders('cancelled', this)">Đã hủy</button>
                                     </div>
                                 </div>
                                 

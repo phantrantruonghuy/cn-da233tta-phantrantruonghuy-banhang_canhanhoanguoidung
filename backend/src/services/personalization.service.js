@@ -33,7 +33,8 @@ class PersonalizationService {
 
         return await personalizationRepo.createAddress({
             userId,
-            ...addressData
+            ...addressData,
+            district: addressData.district || ''
         });
     }
 
@@ -49,14 +50,27 @@ class PersonalizationService {
     }
 
     async setDefaultAddress(id, userId) {
+        const target = await personalizationRepo.getAddressById(id, userId);
+        if (!target) {
+            throw new Error('Địa chỉ không tồn tại hoặc không thuộc quyền sở hữu');
+        }
         await personalizationRepo.resetDefaultAddresses(userId);
         return await personalizationRepo.updateAddress(id, userId, { isDefault: true });
     }
 
     async deleteAddress(id, userId) {
-        const success = await personalizationRepo.deleteAddress(id, userId);
-        if (!success) {
+        const target = await personalizationRepo.getAddressById(id, userId);
+        if (!target) {
             throw new Error('Địa chỉ không tồn tại hoặc không thể xóa');
+        }
+        await personalizationRepo.deleteAddress(id, userId);
+
+        // Nếu vừa xóa địa chỉ mặc định và vẫn còn địa chỉ khác -> tự động chọn địa chỉ mới nhất làm mặc định
+        if (target.isDefault) {
+            const remaining = await personalizationRepo.getAddresses(userId);
+            if (remaining.length > 0 && !remaining.some(a => a.isDefault)) {
+                await personalizationRepo.updateAddress(remaining[0].id, userId, { isDefault: true });
+            }
         }
         return true;
     }
@@ -727,7 +741,7 @@ class PersonalizationService {
 
         const [allProducts, recommendedAccessories] = await Promise.all([
             personalizationRepo.getAllActiveProducts(),
-            personalizationRepo.getRecommendedAccessories(accessoryTypes, 4)
+            personalizationRepo.getRecommendedAccessories(accessoryTypes, 4, favoriteBrands)
         ]);
 
         const scoredAll = allProducts

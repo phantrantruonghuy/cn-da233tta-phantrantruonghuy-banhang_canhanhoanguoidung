@@ -12,6 +12,7 @@ const {
     Setting
 } = require('../models');
 const { Op } = require('sequelize');
+const { filterAndRankAccessoriesForBrands } = require('../utils/accessory-compatibility.util');
 
 class PersonalizationRepository {
     // ==========================================
@@ -811,15 +812,14 @@ class PersonalizationRepository {
     /**
      * Lấy danh sách phụ kiện gợi ý theo loại phụ kiện trong khảo sát (Câu 6)
      */
-    async getRecommendedAccessories(types = [], limit = 4) {
+    async getRecommendedAccessories(types = [], limit = 4, favoriteBrands = []) {
         const where = { isActive: true, stock: { [Op.gt]: 0 } };
         if (Array.isArray(types) && types.length > 0) {
             where.type = { [Op.in]: types };
         }
         let items = await Accessory.findAll({
             where,
-            order: [['rating', 'DESC'], ['id', 'DESC']],
-            limit
+            order: [['rating', 'DESC'], ['id', 'DESC']]
         });
         if (items.length < limit && Array.isArray(types) && types.length > 0) {
             const existingIds = items.map(a => a.id);
@@ -829,12 +829,15 @@ class PersonalizationRepository {
             }
             const more = await Accessory.findAll({
                 where: fallbackWhere,
-                order: [['rating', 'DESC']],
-                limit: limit - items.length
+                order: [['rating', 'DESC'], ['id', 'DESC']]
             });
             items = [...items, ...more];
         }
-        return items;
+
+        if (Array.isArray(favoriteBrands) && favoriteBrands.length > 0) {
+            return filterAndRankAccessoriesForBrands(items, favoriteBrands, limit);
+        }
+        return items.slice(0, limit);
     }
 }
 

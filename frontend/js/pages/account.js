@@ -5,13 +5,32 @@
 
 const orderStatusMap = {
     'pending': { label: 'Chờ xác nhận', class: 'bg-warning text-dark' },
-    'processing': { label: 'Đang xử lý', class: 'bg-info text-dark' },
+    'processing': { label: 'Đã xác nhận', class: 'bg-info text-dark' },
     'shipping': { label: 'Đang giao hàng', class: 'bg-primary text-white' },
     'completed': { label: 'Đã giao thành công', class: 'bg-success text-white' },
     'cancelled': { label: 'Đã hủy', class: 'bg-danger text-white' }
 };
 
+const orderFilterAliasMap = {
+    'all': 'all',
+    'pending': 'pending',
+    'chờ xác nhận': 'pending',
+    'processing': 'processing',
+    'đã xác nhận': 'processing',
+    'đang xử lý': 'processing',
+    'shipping': 'shipping',
+    'đang giao': 'shipping',
+    'đang giao hàng': 'shipping',
+    'completed': 'completed',
+    'hoàn thành': 'completed',
+    'đã giao thành công': 'completed',
+    'cancelled': 'cancelled',
+    'đã hủy': 'cancelled'
+};
+
 let userOrdersMap = new Map();
+let allUserOrders = [];
+let currentOrderFilter = 'all';
 
 /**
  * Kiểm tra trạng thái đăng nhập và tải dữ liệu cá nhân
@@ -108,62 +127,114 @@ async function loadUserOrders() {
         const res = await OrderService.getMyOrders();
         const orders = (res && (res.data || res.orders || (Array.isArray(res) ? res : []))) || [];
 
-        if (orders.length === 0) {
-            ordersListEl.innerHTML = `
-                <div class="text-center py-5">
-                    <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
-                    <p class="text-muted">Bạn chưa có đơn hàng nào.</p>
-                    <a href="sanpham.html" class="btn btn-outline-primary btn-sm">Mua sắm ngay</a>
-                </div>
-            `;
-            return;
-        }
-
+        allUserOrders = Array.isArray(orders) ? orders : [];
         userOrdersMap.clear();
-        orders.forEach(order => {
+        allUserOrders.forEach(order => {
             if (order && order.id !== undefined) {
                 userOrdersMap.set(Number(order.id), order);
             }
         });
 
-        ordersListEl.innerHTML = orders.map(order => {
-            const st = orderStatusMap[order.status] || { label: order.status || 'Đang xử lý', class: 'bg-secondary text-white' };
-            const orderCode = order.code || order.id || order._id;
-            const canCancel = order.status === 'pending';
-            const canRepurchase = order.status === 'cancelled';
-            return `
-                <div class="card mb-3 shadow-sm border-0">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
-                            <h6 class="fw-bold mb-0">Đơn hàng #${orderCode}</h6>
-                            <span class="badge ${st.class}">${st.label}</span>
-                        </div>
-                        <p class="text-muted small mb-2">Ngày đặt: ${order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</p>
-                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                            <span class="fw-bold text-danger">${formatPrice(order.total || 0)}</span>
-                            <div class="d-flex gap-2">
-                                ${canCancel ? `
-                                    <button class="btn btn-sm btn-outline-danger" onclick="cancelUserOrder(${order.id}, '${orderCode}')">
-                                        <i class="fas fa-times-circle me-1"></i>Hủy đơn
-                                    </button>
-                                ` : ''}
-                                ${canRepurchase ? `
-                                    <button class="btn btn-sm btn-primary" onclick="repurchaseOrder(${order.id})">
-                                        <i class="fas fa-redo me-1"></i>Mua lại
-                                    </button>
-                                ` : ''}
-                                <button class="btn btn-sm btn-outline-primary" onclick="viewOrderDetail('${orderCode}')">
-                                    Xem chi tiết
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        renderUserOrders(currentOrderFilter);
     } catch (err) {
         ordersListEl.innerHTML = '<div class="text-center text-muted py-4">Chưa có lịch sử đơn hàng.</div>';
     }
+}
+
+/**
+ * Lọc danh sách đơn hàng theo trạng thái
+ */
+function filterOrders(status, btnEl) {
+    const normalized = orderFilterAliasMap[String(status || 'all').trim().toLowerCase()] || 'all';
+    currentOrderFilter = normalized;
+
+    const filterGroup = document.getElementById('orderFilterGroup');
+    if (filterGroup) {
+        filterGroup.querySelectorAll('button').forEach(btn => {
+            const btnStatus = btn.getAttribute('data-status');
+            if ((btnEl && btn === btnEl) || (!btnEl && btnStatus === normalized)) {
+                btn.classList.add('active');
+            } else {
+                btn.classList.remove('active');
+            }
+        });
+    }
+
+    renderUserOrders(currentOrderFilter);
+}
+
+/**
+ * Render danh sách đơn hàng theo bộ lọc đang chọn
+ */
+function renderUserOrders(filterStatus = 'all') {
+    const ordersListEl = document.getElementById('ordersList');
+    if (!ordersListEl) return;
+
+    if (!allUserOrders || allUserOrders.length === 0) {
+        ordersListEl.innerHTML = `
+            <div class="text-center py-5">
+                <i class="fas fa-box-open fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Bạn chưa có đơn hàng nào.</p>
+                <a href="sanpham.html" class="btn btn-outline-primary btn-sm">Mua sắm ngay</a>
+            </div>
+        `;
+        return;
+    }
+
+    const filtered = filterStatus === 'all'
+        ? allUserOrders
+        : allUserOrders.filter(o => String(o.status || '').toLowerCase() === filterStatus);
+
+    if (filtered.length === 0) {
+        const statusInfo = orderStatusMap[filterStatus];
+        const statusName = statusInfo ? statusInfo.label : 'này';
+        ordersListEl.innerHTML = `
+            <div class="text-center py-5">
+                <i class="fas fa-filter fa-2x text-muted mb-3"></i>
+                <p class="text-muted mb-2">Không có đơn hàng nào ở trạng thái <strong>${statusName}</strong>.</p>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="filterOrders('all')">
+                    Xem tất cả đơn hàng
+                </button>
+            </div>
+        `;
+        return;
+    }
+
+    ordersListEl.innerHTML = filtered.map(order => {
+        const st = orderStatusMap[order.status] || { label: order.status || 'Đang xử lý', class: 'bg-secondary text-white' };
+        const orderCode = order.code || order.id || order._id;
+        const canCancel = order.status === 'pending';
+        const canRepurchase = order.status === 'cancelled';
+        return `
+            <div class="card mb-3 shadow-sm border-0">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
+                        <h6 class="fw-bold mb-0">Đơn hàng #${orderCode}</h6>
+                        <span class="badge ${st.class}">${st.label}</span>
+                    </div>
+                    <p class="text-muted small mb-2">Ngày đặt: ${order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</p>
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <span class="fw-bold text-danger">${formatPrice(order.total || 0)}</span>
+                        <div class="d-flex gap-2">
+                            ${canCancel ? `
+                                <button class="btn btn-sm btn-outline-danger" onclick="cancelUserOrder(${order.id}, '${orderCode}')">
+                                    <i class="fas fa-times-circle me-1"></i>Hủy đơn
+                                </button>
+                            ` : ''}
+                            ${canRepurchase ? `
+                                <button class="btn btn-sm btn-primary" onclick="repurchaseOrder(${order.id})">
+                                    <i class="fas fa-redo me-1"></i>Mua lại
+                                </button>
+                            ` : ''}
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewOrderDetail('${orderCode}')">
+                                Xem chi tiết
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
 }
 
 /**

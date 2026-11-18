@@ -1,5 +1,6 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/db.config');
+const { inferAccessoryBrand, inferAccessoryCompatibility } = require('../utils/accessory-compatibility.util');
 
 const Accessory = sequelize.define('Accessory', {
     id: {
@@ -40,12 +41,12 @@ const Accessory = sequelize.define('Accessory', {
     brand: {
         type: DataTypes.STRING(100),
         allowNull: true,
-        defaultValue: 'Chính hãng'
+        defaultValue: ''
     },
     compatible: {
         type: DataTypes.STRING(255),
         allowNull: true,
-        defaultValue: 'iPhone, Samsung, Xiaomi, OPPO'
+        defaultValue: ''
     },
     stock: {
         type: DataTypes.INTEGER.UNSIGNED,
@@ -67,13 +68,39 @@ Accessory.afterSync(async () => {
     try {
         const tableInfo = await sequelize.getQueryInterface().describeTable('accessories');
         if (!tableInfo.brand) {
-            await sequelize.query("ALTER TABLE `accessories` ADD COLUMN `brand` VARCHAR(100) NULL DEFAULT 'Chính hãng'");
+            await sequelize.query("ALTER TABLE `accessories` ADD COLUMN `brand` VARCHAR(100) NULL DEFAULT ''");
         }
         if (!tableInfo.compatible) {
-            await sequelize.query("ALTER TABLE `accessories` ADD COLUMN `compatible` VARCHAR(255) NULL DEFAULT 'iPhone, Samsung, Xiaomi, OPPO'");
+            await sequelize.query("ALTER TABLE `accessories` ADD COLUMN `compatible` VARCHAR(255) NULL DEFAULT ''");
         }
         if (!tableInfo.stock) {
             await sequelize.query("ALTER TABLE `accessories` ADD COLUMN `stock` INT UNSIGNED NOT NULL DEFAULT 30");
+        }
+
+        // Chuẩn hóa lại các phụ kiện cũ đang mang giá trị mặc định sai ("Chính hãng" / "iPhone, Samsung, Xiaomi, OPPO")
+        const legacyRows = await Accessory.findAll();
+        for (const row of legacyRows) {
+            const currentBrand = String(row.brand || '').trim();
+            const currentCompatible = String(row.compatible || '').trim();
+            const updates = {};
+
+            if (!currentBrand || currentBrand.toLowerCase() === 'chính hãng') {
+                const inferredBrand = inferAccessoryBrand(row.name, currentBrand);
+                if (inferredBrand && inferredBrand !== currentBrand) {
+                    updates.brand = inferredBrand;
+                }
+            }
+
+            if (!currentCompatible || currentCompatible === 'iPhone, Samsung, Xiaomi, OPPO') {
+                const inferredCompatible = inferAccessoryCompatibility(row.name, row.type, updates.brand || currentBrand);
+                if (inferredCompatible && inferredCompatible !== currentCompatible) {
+                    updates.compatible = inferredCompatible;
+                }
+            }
+
+            if (Object.keys(updates).length > 0) {
+                await row.update(updates);
+            }
         }
     } catch (e) {
         // Bỏ qua nếu cột đã tồn tại hoặc bảng đang khởi tạo

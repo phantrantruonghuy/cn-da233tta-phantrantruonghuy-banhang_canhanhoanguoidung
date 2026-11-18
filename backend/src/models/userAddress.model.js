@@ -28,7 +28,8 @@ const UserAddress = sequelize.define('UserAddress', {
     },
     district: {
         type: DataTypes.STRING(100),
-        allowNull: false
+        allowNull: true,
+        defaultValue: ''
     },
     ward: {
         type: DataTypes.STRING(100),

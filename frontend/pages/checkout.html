@@ -59,57 +59,106 @@
             <div class="col-lg-7">
                 <div class="card shadow-sm border-0 rounded-3 mb-4">
                     <div class="card-body p-4">
-                        <h5 class="card-title mb-4 border-bottom pb-3">
-                            <i class="fas fa-user-circle text-primary"></i> Thông tin người nhận
-                        </h5>
-                        
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 border-bottom pb-3">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-map-marker-alt text-primary me-1"></i> Địa chỉ &amp; Thông tin người nhận
+                            </h5>
+                            <button type="button" id="btnToggleAddAddress" class="btn btn-sm btn-primary d-none" onclick="openNewAddressForm()">
+                                <i class="fas fa-plus me-1"></i> Thêm địa chỉ mới
+                            </button>
+                        </div>
+
+                        <div id="addressContextBanner" class="alert alert-light border small text-muted py-2 px-3 mb-3">
+                            <i class="fas fa-info-circle text-primary me-1"></i>
+                            Đang tải sổ địa chỉ giao hàng của bạn...
+                        </div>
+
+                        <!-- Danh sách địa chỉ đã lưu -->
+                        <div id="savedAddressListWrapper" class="d-none mb-3"></div>
+
                         <form id="checkoutForm">
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold">Họ và tên <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control" id="customerName" required>
+                            <div id="addressFormWrapper">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 id="addressFormTitle" class="fw-bold mb-0 text-dark">Nhập địa chỉ giao hàng đầu tiên</h6>
+                                    <button type="button" id="btnCancelNewAddress" class="btn btn-link btn-sm text-muted p-0 d-none" onclick="cancelNewAddressForm()">
+                                        Đóng
+                                    </button>
                                 </div>
-                                
-                                <div class="col-md-6">
-                                    <label class="form-label fw-bold">Số điện thoại <span class="text-danger">*</span></label>
-                                    <input type="tel" class="form-control" id="customerPhone" required pattern="[0-9]{10}">
+
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="customerName" required>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Số điện thoại <span class="text-danger">*</span></label>
+                                        <input type="tel" class="form-control" id="customerPhone" required pattern="[0-9]{10,11}">
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label fw-bold">Email</label>
+                                        <input type="email" class="form-control" id="customerEmail" placeholder="example@email.com">
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label fw-bold">Địa chỉ nhận hàng <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="customerAddress" placeholder="Số nhà, tên đường" required>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Tỉnh/Thành phố <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="customerCity" required>
+                                            <option value="">-- Chọn Tỉnh/Thành phố --</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Phường/Xã/Đặc khu <span class="text-danger">*</span></label>
+                                        <select class="form-select" id="customerWard" required disabled>
+                                            <option value="">-- Chọn Phường/Xã/Đặc khu --</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2 pt-1">
+                                        <div class="d-flex align-items-center gap-3 small">
+                                            <span class="text-muted fw-semibold">Loại địa chỉ:</span>
+                                            <div class="form-check form-check-inline mb-0">
+                                                <input class="form-check-input" type="radio" name="addressType" id="addrTypeHome" value="home" checked>
+                                                <label class="form-check-label" for="addrTypeHome">Nhà riêng</label>
+                                            </div>
+                                            <div class="form-check form-check-inline mb-0">
+                                                <input class="form-check-input" type="radio" name="addressType" id="addrTypeOffice" value="office">
+                                                <label class="form-check-label" for="addrTypeOffice">Văn phòng</label>
+                                            </div>
+                                            <div class="form-check form-check-inline mb-0">
+                                                <input class="form-check-input" type="radio" name="addressType" id="addrTypeOther" value="other">
+                                                <label class="form-check-label" for="addrTypeOther">Khác</label>
+                                            </div>
+                                        </div>
+
+                                        <div id="defaultCheckboxRow" class="form-check mb-0 d-none">
+                                            <input class="form-check-input" type="checkbox" id="chkSetDefaultAddress">
+                                            <label class="form-check-label small fw-semibold" for="chkSetDefaultAddress">
+                                                Đặt làm địa chỉ mặc định
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <div id="saveNewAddressActions" class="col-12 d-none justify-content-end gap-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="cancelNewAddressForm()">
+                                            Hủy
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-primary" onclick="saveNewAddressFromCheckout()">
+                                            <i class="fas fa-save me-1"></i> Lưu địa chỉ &amp; Chọn giao
+                                        </button>
+                                    </div>
                                 </div>
-                                
-                                <div class="col-12">
-                                    <label class="form-label fw-bold">Email</label>
-                                    <input type="email" class="form-control" id="customerEmail" placeholder="example@email.com">
-                                </div>
-                                
-                                <div class="col-12">
-                                    <label class="form-label fw-bold">Địa chỉ nhận hàng <span class="text-danger">*</span></label>
-                                    <input type="text" class="form-control mb-2" id="customerAddress" placeholder="Số nhà, tên đường" required>
-                                </div>
-                                
-                                <div class="col-md-4">
-                                    <label class="form-label fw-bold">Tỉnh/Thành phố</label>
-                                    <select class="form-select" id="customerCity">
-                                        <option value="TP.HCM">TP. Hồ Chí Minh</option>
-                                        <option value="Hà Nội">Hà Nội</option>
-                                        <option value="Đà Nẵng">Đà Nẵng</option>
-                                        <option value="Cần Thơ">Cần Thơ</option>
-                                        <option value="Khác">Khác</option>
-                                    </select>
-                                </div>
-                                
-                                <div class="col-md-4">
-                                    <label class="form-label fw-bold">Quận/Huyện</label>
-                                    <input type="text" class="form-control" id="customerDistrict">
-                                </div>
-                                
-                                <div class="col-md-4">
-                                    <label class="form-label fw-bold">Phường/Xã</label>
-                                    <input type="text" class="form-control" id="customerWard">
-                                </div>
-                                
-                                <div class="col-12">
-                                    <label class="form-label fw-bold">Ghi chú đơn hàng</label>
-                                    <textarea class="form-control" id="orderNote" rows="3" placeholder="Ghi chú về đơn hàng (tùy chọn)"></textarea>
-                                </div>
+                            </div>
+
+                            <div class="mt-3 pt-3 border-top">
+                                <label class="form-label fw-bold">Ghi chú đơn hàng</label>
+                                <textarea class="form-control" id="orderNote" rows="3" placeholder="Ghi chú về đơn hàng (tùy chọn)"></textarea>
                             </div>
                         </form>
                     </div>
@@ -188,6 +237,13 @@
                                 <h4 class="mb-0 text-danger fw-bold" id="totalAmount">0₫</h4>
                             </div>
                         </div>
+
+                        <div class="mt-3 p-3 bg-light border rounded-3 small">
+                            <div class="fw-bold text-dark mb-1">
+                                <i class="fas fa-location-dot text-primary me-1"></i> Giao đến:
+                            </div>
+                            <div id="deliveryPreviewText" class="text-muted">Chưa chọn địa chỉ giao hàng</div>
+                        </div>
                         
                         <div class="d-grid gap-2 mt-4">
                             <button type="button" class="btn btn-primary btn-lg" onclick="placeOrder()">
@@ -226,6 +282,7 @@
     <script src="../js/settings-loader.js"></script>
     <script src="../js/main.js"></script>
     <script src="../js/auth.js"></script>
+    <script src="../js/data/vn-provinces-2026.js"></script>
     <script src="../js/pages/checkout.js"></script>
     
 </body>

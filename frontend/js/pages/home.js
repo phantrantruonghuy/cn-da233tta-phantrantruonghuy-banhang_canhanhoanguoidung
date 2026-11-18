@@ -402,13 +402,31 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
                 try {
                     const accRes = await ProductService.getAllAccessories();
                     const allAcc = (accRes && (accRes.data || accRes.accessories || (Array.isArray(accRes) ? accRes : []))) || [];
-                    const preferredBrands = (localSurvey?.favoriteBrands || products.map(p => p.brand)).filter(Boolean).map(b => String(b).toLowerCase());
+                    const preferredBrands = (localSurvey?.favoriteBrands || products.map(p => p.brand))
+                        .filter(Boolean)
+                        .map(b => String(b).trim().toLowerCase());
                     if (preferredBrands.length > 0) {
-                        const matched = allAcc.filter(a => {
-                            const txt = `${a.name || ''} ${a.brand || ''} ${a.compatible || ''}`.toLowerCase();
-                            return preferredBrands.some(b => txt.includes(b) || (b === 'apple' && txt.includes('iphone')));
-                        });
-                        accessories = (matched.length >= 4 ? matched : [...matched, ...allAcc.filter(a => !matched.includes(a))]).slice(0, 4);
+                        const brandRules = [
+                            { key: 'apple', pattern: /\b(apple|iphone|airpods|magsafe|lightning|mfi)\b/i },
+                            { key: 'samsung', pattern: /\b(samsung|galaxy|buds\s?3|super fast charging)\b/i },
+                            { key: 'xiaomi', pattern: /\b(xiaomi|redmi|poco)\b/i },
+                            { key: 'oppo', pattern: /\b(oppo|enco|reno)\b/i },
+                            { key: 'vivo', pattern: /\b(vivo|iqoo)\b/i },
+                            { key: 'realme', pattern: /\brealme\b/i }
+                        ];
+                        const targetKeys = preferredBrands.map(b => (b.includes('iphone') || b === 'apple') ? 'apple' : b);
+
+                        const scoredAcc = allAcc.map(a => {
+                            const txt = `${a.name || ''} ${a.brand || ''} ${a.compatible || ''}`;
+                            const isUniversal = /dùng chung|đa hãng|universal/i.test(String(a.compatible || ''));
+                            const accKeys = brandRules.filter(r => r.pattern.test(txt)).map(r => r.key);
+                            if (targetKeys.some(k => accKeys.includes(k))) return { a, score: 20 };
+                            if (accKeys.length > 0 && !isUniversal) return { a, score: -100 };
+                            if (isUniversal || accKeys.length === 0) return { a, score: 8 };
+                            return { a, score: -100 };
+                        }).filter(x => x.score > 0).sort((x, y) => y.score - x.score);
+
+                        accessories = scoredAcc.slice(0, 4).map(x => x.a);
                     } else {
                         accessories = allAcc.slice(0, 4);
                     }

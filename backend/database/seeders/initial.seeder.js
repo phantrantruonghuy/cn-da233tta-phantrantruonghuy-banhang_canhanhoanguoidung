@@ -1016,6 +1016,8 @@ module.exports = {
             {
                 name: 'Tai nghe AirPods Pro 2 MagSafe Type-C',
                 type: 'earphone',
+                brand: 'Apple',
+                compatible: 'Apple (iPhone)',
                 price: 5790000,
                 oldPrice: 6190000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/54/371203/airpods-5-thumb-639246071707969993-600x600.jpg',
@@ -1025,6 +1027,8 @@ module.exports = {
             {
                 name: 'Tai nghe Bluetooth Apple AirPods 4',
                 type: 'earphone',
+                brand: 'Apple',
+                compatible: 'Apple (iPhone)',
                 price: 3490000,
                 oldPrice: 3790000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/54/371206/airpods-5-sac-khong-day-thumb-639246111892574554-600x600.jpg',
@@ -1034,6 +1038,8 @@ module.exports = {
             {
                 name: 'Tai nghe Bluetooth Samsung Galaxy Buds3 Pro',
                 type: 'earphone',
+                brand: 'Samsung',
+                compatible: 'Samsung',
                 price: 4990000,
                 oldPrice: 5490000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/54/344776/tai-nghe-bluetooth-apple-airpods-pro-3-trang-mfhp4-thumb-639177367044323389-600x600.jpg',
@@ -1043,6 +1049,8 @@ module.exports = {
             {
                 name: 'Tai nghe Bluetooth Xiaomi Redmi Buds 5 Pro',
                 type: 'earphone',
+                brand: 'Xiaomi',
+                compatible: 'Xiaomi',
                 price: 1490000,
                 oldPrice: 1990000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/54/367787/tai-nghe-bluetooth-chup-tai-sony-wh1000xm6-imei-thumb2-639155817743796718-600x600.jpg',
@@ -1052,6 +1060,8 @@ module.exports = {
             {
                 name: 'Tai nghe Bluetooth OPPO Enco Air3i',
                 type: 'earphone',
+                brand: 'OPPO',
+                compatible: 'OPPO',
                 price: 790000,
                 oldPrice: 1190000,
                 image: 'https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?auto=format&fit=crop&w=600&q=80',
@@ -1061,24 +1071,30 @@ module.exports = {
             {
                 name: 'Củ sạc nhanh Type-C 20W Apple Chính Hãng',
                 type: 'charger',
+                brand: 'Apple',
+                compatible: 'Apple (iPhone)',
                 price: 520000,
                 oldPrice: 690000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/9499/367413/sac-nhanh-type-c-pd-gan-30w-xmobile-dc06-thumb-639148811981384928-600x600.jpg',
-                description: 'Sạc nhanh chuẩn Power Delivery chính hãng Apple, tương thích hoàn hảo cho iPhone và iPad.',
+                description: 'Sạc nhanh chuẩn Power Delivery chính hãng Apple, tương thích hoàn hảo cho iPhone.',
                 rating: 5
             },
             {
                 name: 'Củ sạc nhanh Samsung 45W Type-C Kèm Cáp',
                 type: 'charger',
+                brand: 'Samsung',
+                compatible: 'Samsung',
                 price: 890000,
                 oldPrice: 1190000,
                 image: 'https://cdn.tgdd.vn/Products/Images/9499/325099/bo-adapter-sac-kem-cap-type-c-type-c-pd-45w-samsung-ep-t4511xb-600x600.jpg',
-                description: 'Công nghệ sạc siêu nhanh Super Fast Charging 2.0 45W chính hãng Samsung cho dòng Galaxy S/Note/Z.',
+                description: 'Công nghệ sạc siêu nhanh Super Fast Charging 2.0 45W chính hãng Samsung cho dòng Galaxy S/Z.',
                 rating: 4.9
             },
             {
                 name: 'Củ sạc nhanh Anker Nano 3 GaN 30W A2147',
                 type: 'charger',
+                brand: 'Anker',
+                compatible: 'Dùng chung (Apple, Samsung, Xiaomi, OPPO, Vivo, Realme)',
                 price: 450000,
                 oldPrice: 550000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/9499/358688/adapter-sac-4-cong-type-c-pd-qc3-0-gan-100w-ugreen-robot-uno-x688-45515b-thumb-638981095953266709-600x600.jpg',
@@ -1088,24 +1104,30 @@ module.exports = {
             {
                 name: 'Củ sạc đa cổng Baseus GaN5 Pro 65W (2 Type-C + 1 USB)',
                 type: 'charger',
+                brand: 'Baseus',
+                compatible: 'Dùng chung (Apple, Samsung, Xiaomi, OPPO, Vivo, Realme)',
                 price: 690000,
                 oldPrice: 890000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/9499/367901/xmobile-cs-65w-aw-kem-cap-day-rut-type-c-va-sac-apple-watch-thumb-639161046979377547-600x600.jpg',
-                description: 'Sạc cùng lúc 3 thiết bị (Laptop, Điện thoại, Tai nghe) với công suất 65W mạnh mẽ.',
+                description: 'Sạc cùng lúc 3 thiết bị với công suất 65W chuẩn PD/QC tương thích đa hãng điện thoại.',
                 rating: 4.8
             },
             {
                 name: 'Cáp sạc Apple Type-C to Type-C Dù 1m Chính Hãng',
                 type: 'cable',
+                brand: 'Apple',
+                compatible: 'Apple (iPhone)',
                 price: 530000,
                 oldPrice: 650000,
                 image: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80',
-                description: 'Vỏ bện dù siêu bền chống rối, hỗ trợ sạc nhanh lên tới 60W và truyền dữ liệu ổn định.',
+                description: 'Vỏ bện dù siêu bền chống rối, hỗ trợ sạc nhanh lên tới 60W và truyền dữ liệu ổn định cho iPhone.',
                 rating: 5
             },
             {
                 name: 'Cáp sạc Anker PowerLine III Flow Type-C to Lightning 0.9m',
                 type: 'cable',
+                brand: 'Anker',
+                compatible: 'Apple (iPhone)',
                 price: 350000,
                 oldPrice: 450000,
                 image: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=600&q=80',
@@ -1115,15 +1137,19 @@ module.exports = {
             {
                 name: 'Cáp sạc nhanh Baseus Crystal Shine Type-C to Type-C 100W 1.2m',
                 type: 'cable',
+                brand: 'Baseus',
+                compatible: 'Dùng chung (Apple, Samsung, Xiaomi, OPPO, Vivo, Realme)',
                 price: 160000,
                 oldPrice: 220000,
                 image: 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=600&q=80',
-                description: 'Hỗ trợ dòng điện sạc nhanh PD 100W cho cả điện thoại và MacBook, đầu bọc hợp kim nhôm bền bỉ.',
+                description: 'Hỗ trợ dòng điện sạc nhanh PD 100W cho các dòng điện thoại Type-C, đầu bọc hợp kim nhôm bền bỉ.',
                 rating: 4.8
             },
             {
                 name: 'Pin sạc dự phòng Samsung 10.000mAh Sạc nhanh 25W Type-C',
                 type: 'powerbank',
+                brand: 'Samsung',
+                compatible: 'Samsung',
                 price: 690000,
                 oldPrice: 990000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/57/365424/pin-sac-du-phong-10000mah-type-c-pd-qc-3-0-55w-ugreen-pb727-kem-cap-type-c-thumb-639118142409470588-600x600.jpg',
@@ -1133,6 +1159,8 @@ module.exports = {
             {
                 name: 'Pin sạc dự phòng MagSafe Anker 321 MagGo 5.000mAh',
                 type: 'powerbank',
+                brand: 'Anker',
+                compatible: 'Apple (iPhone)',
                 price: 750000,
                 oldPrice: 950000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/57/366170/sac-du-phong-5000mah-magnetic-type-c-pd-22-5w-xiaomi-ultrathin-mdy-20-eb-thumb1.-639124585390156468-600x600.jpg',
@@ -1142,6 +1170,8 @@ module.exports = {
             {
                 name: 'Pin sạc dự phòng Xiaomi Redmi 20.000mAh Sạc nhanh 18W',
                 type: 'powerbank',
+                brand: 'Xiaomi',
+                compatible: 'Xiaomi',
                 price: 490000,
                 oldPrice: 650000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/57/364794/sac-du-phong-polymer-10000mah-khong-day-type-c-45w-xmobile-jp387-pro-thumb-639138467326469446-600x600.jpg',
@@ -1151,6 +1181,8 @@ module.exports = {
             {
                 name: 'Ốp lưng MagSafe iPhone 15 Pro Max Nhựa trong Apple Chính Hãng',
                 type: 'case',
+                brand: 'Apple',
+                compatible: 'Apple (iPhone 15 Pro Max)',
                 price: 1190000,
                 oldPrice: 1490000,
                 image: 'https://cdn.tgdd.vn/Products/Images/60/371055/op-lung-magnetic-iphone-18-pro-pc-tpu-skinarma-co-nut-camera-control-magma-3%20(1)-600x600.jpg',
@@ -1160,6 +1192,8 @@ module.exports = {
             {
                 name: 'Ốp lưng chống sốc Samsung Galaxy S24 Ultra Spigen Ultra Hybrid',
                 type: 'case',
+                brand: 'Spigen',
+                compatible: 'Samsung (Galaxy S24 Ultra)',
                 price: 650000,
                 oldPrice: 790000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/60/370639/op-lung-magnetic-iphone-18-pro-pc-tpu-jinya-xpro-120926-011134-593-600x600.jpg',
@@ -1169,6 +1203,8 @@ module.exports = {
             {
                 name: 'Ốp lưng MagSafe iPhone 16 Pro Max Silicone Cao Cấp',
                 type: 'case',
+                brand: 'Apple',
+                compatible: 'Apple (iPhone 16 Pro Max)',
                 price: 1290000,
                 oldPrice: 1490000,
                 image: 'https://cdnv2.tgdd.vn/mwg-static/tgdd/Products/Images/60/369923/op-lung-iphone-18-pro-max-vong-magnetic-xoay-360-co-button-control-jc-pc-tpu-kl5320-ava-060826-065725-173-600x600.jpg',
@@ -1178,6 +1214,8 @@ module.exports = {
             {
                 name: 'Miếng dán kính cường lực iPhone 15 Pro Max JCPAL Full Màn Hình',
                 type: 'screen-protector',
+                brand: 'JCPAL',
+                compatible: 'Apple (iPhone 15 Pro Max)',
                 price: 390000,
                 oldPrice: 490000,
                 image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80',
@@ -1185,8 +1223,10 @@ module.exports = {
                 rating: 4.8
             },
             {
-                name: 'Giá đỡ điện thoại & Tablet hợp kim nhôm xoay 360 độ Ugreen',
+                name: 'Giá đỡ điện thoại hợp kim nhôm xoay 360 độ Ugreen',
                 type: 'holder',
+                brand: 'Ugreen',
+                compatible: 'Dùng chung (Apple, Samsung, Xiaomi, OPPO, Vivo, Realme)',
                 price: 290000,
                 oldPrice: 390000,
                 image: 'https://images.unsplash.com/photo-1586776977607-310e9c725c37?auto=format&fit=crop&w=600&q=80',
@@ -1212,8 +1252,12 @@ module.exports = {
                 where: { name: a.name },
                 defaults: a
             });
-            if (!created && acc.image !== a.image) {
-                await acc.update({ image: a.image });
+            if (!created) {
+                const updates = {};
+                if (acc.image !== a.image) updates.image = a.image;
+                if (!acc.brand || acc.brand === 'Chính hãng') updates.brand = a.brand;
+                if (!acc.compatible || acc.compatible === 'iPhone, Samsung, Xiaomi, OPPO') updates.compatible = a.compatible;
+                if (Object.keys(updates).length > 0) await acc.update(updates);
             }
         }
 
