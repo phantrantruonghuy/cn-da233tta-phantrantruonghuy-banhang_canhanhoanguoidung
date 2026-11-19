@@ -8,6 +8,8 @@ const { authenticateUser, authenticateAdmin, optionalAuthenticateUser } = requir
 router.post('/', optionalAuthenticateUser, createOrderValidator, validate, orderController.create);
 router.get('/track', orderController.track);
 router.get('/my-orders', authenticateUser, orderController.getMyOrders);
+router.get('/:id/payment-status', orderController.getPaymentStatus);
+router.post('/:id/confirm-payment', optionalAuthenticateUser, orderController.confirmQrPayment);
 router.patch('/:id/cancel', authenticateUser, orderController.cancel);
 router.get('/:id', orderController.getById);
 

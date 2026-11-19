@@ -14,6 +14,15 @@ const ORDER_STATUS = {
     CANCELLED: 'cancelled'
 };
 
+const PAYMENT_STATUS = {
+    UNPAID: 'unpaid',
+    PAID: 'paid',
+    REFUNDED: 'refunded'
+};
+
+const QR_PAYMENT_METHODS = ['banking', 'momo'];
+const QR_PAYMENT_TIMEOUT_MS = 15 * 60 * 1000; // 15 phút chờ thanh toán QR
+
 const HTTP_STATUS = {
     OK: 200,
     CREATED: 201,
@@ -44,7 +53,9 @@ const MESSAGES = {
     ORDER: {
         CREATE_SUCCESS: 'Đặt hàng thành công',
         NOT_FOUND: 'Không tìm thấy thông tin đơn hàng',
-        UPDATE_STATUS_SUCCESS: 'Cập nhật trạng thái đơn hàng thành công'
+        UPDATE_STATUS_SUCCESS: 'Cập nhật trạng thái đơn hàng thành công',
+        PAYMENT_SUCCESS: 'Thanh toán chuyển khoản QR thành công. Đơn hàng đã hoàn thành',
+        PAYMENT_EXPIRED: 'Đơn hàng đã quá hạn thanh toán QR (15 phút) và đã tự động hủy'
     },
     REVIEW: {
         CREATE_SUCCESS: 'Gửi đánh giá thành công. Đánh giá sẽ được hiển thị sau khi duyệt',
@@ -61,6 +72,9 @@ const MESSAGES = {
 module.exports = {
     ROLES,
     ORDER_STATUS,
+    PAYMENT_STATUS,
+    QR_PAYMENT_METHODS,
+    QR_PAYMENT_TIMEOUT_MS,
     HTTP_STATUS,
     MESSAGES
 };

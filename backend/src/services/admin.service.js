@@ -95,6 +95,9 @@ class AdminService {
      */
     async getNotifications(lowStockThreshold = 5) {
         const threshold = Math.max(1, Number(lowStockThreshold) || 5);
+        if (typeof orderRepository.expireStaleQrOrders === 'function') {
+            await orderRepository.expireStaleQrOrders().catch(() => {});
+        }
 
         const [
             pendingOrders,
@@ -108,7 +111,7 @@ class AdminService {
                 where: { status: ORDER_STATUS.PENDING },
                 order: [['createdAt', 'DESC']],
                 limit: 20,
-                attributes: ['id', 'code', 'customerName', 'total', 'createdAt']
+                attributes: ['id', 'code', 'customerName', 'total', 'paymentMethod', 'paymentStatus', 'createdAt']
             }).catch(() => []),
             Order.findAll({
                 where: {
@@ -144,11 +147,13 @@ class AdminService {
 
         pendingOrders.forEach(o => {
             const id = `order:${o.id}`;
+            const isQrPending = ['banking', 'momo'].includes(String(o.paymentMethod || '').toLowerCase()) && o.paymentStatus !== 'paid';
+            const statusHint = isQrPending ? `Chờ thanh toán QR ${(o.paymentMethod || '').toUpperCase()}` : 'Chờ xác nhận';
             notifications.push({
                 id,
                 kind: 'order',
                 title: `Đơn hàng mới #${o.code || o.id}`,
-                detail: `Khách: ${o.customerName || 'Khách hàng'} • ${Number(o.total || 0).toLocaleString('vi-VN')}₫ (Chờ xác nhận)`,
+                detail: `Khách: ${o.customerName || 'Khách hàng'} • ${Number(o.total || 0).toLocaleString('vi-VN')}₫ (${statusHint})`,
                 targetSection: 'orders',
                 createdAt: o.createdAt,
                 unread: !readIds.has(id)

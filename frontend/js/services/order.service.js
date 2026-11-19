@@ -56,6 +56,18 @@ const OrderService = {
      */
     async updateStatus(id, status) {
         return await httpClient.patch(API_CONFIG.ENDPOINTS.ADMIN_ORDER_STATUS(id), { status });
+    },
+
+    async getPaymentStatus(idOrCode) {
+        return await httpClient.get(API_CONFIG.ENDPOINTS.ORDER_PAYMENT_STATUS(encodeURIComponent(idOrCode)));
+    },
+
+    async confirmPayment(idOrCode, payload = {}) {
+        return await httpClient.post(API_CONFIG.ENDPOINTS.ORDER_CONFIRM_PAYMENT(encodeURIComponent(idOrCode)), payload);
+    },
+
+    async adminConfirmPayment(id, payload = {}) {
+        return await httpClient.patch(API_CONFIG.ENDPOINTS.ADMIN_ORDER_CONFIRM_PAYMENT(id), payload);
     }
 };
 

@@ -1588,23 +1588,39 @@ async function loadOrdersTable() {
     const tbody = document.getElementById('ordersTable');
     if (!tbody) return;
 
-    tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
 
     try {
         const res = await OrderService.getAll();
         const orders = (res && (res.data || res.orders || (Array.isArray(res) ? res : []))) || [];
 
         if (orders.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Chưa có đơn hàng nào trong hệ thống.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Chưa có đơn hàng nào trong hệ thống.</td></tr>';
             return;
         }
 
-        tbody.innerHTML = orders.map(o => `
+        const payStatusBadgeMap = {
+            paid: '<span class="badge bg-success">Đã thanh toán</span>',
+            refunded: '<span class="badge bg-secondary">Đã hoàn tiền</span>',
+            unpaid: '<span class="badge bg-warning text-dark">Chưa thanh toán</span>'
+        };
+
+        tbody.innerHTML = orders.map(o => {
+            const method = String(o.paymentMethod || 'cod').toLowerCase();
+            const isQr = method === 'banking' || method === 'momo';
+            const payBadge = payStatusBadgeMap[o.paymentStatus || 'unpaid'] || payStatusBadgeMap.unpaid;
+            const canConfirmQr = isQr && o.paymentStatus !== 'paid' && o.status !== 'cancelled';
+
+            return `
             <tr>
                 <td><strong>#${o.code || o.id || o._id}</strong></td>
                 <td class="fw-bold">${o.customer?.name || o.customerName || 'Khách hàng'}</td>
                 <td>${o.customer?.phone || o.customerPhone || '-'}</td>
                 <td class="text-danger fw-bold">${formatPrice(o.total || 0)}</td>
+                <td>
+                    <div class="small fw-semibold text-uppercase">${method}</div>
+                    <div>${payBadge}</div>
+                </td>
                 <td>
                     <select class="form-select form-select-sm" style="min-width: 140px;" onchange="updateOrderStatus('${o.id || o._id}', this.value)">
                         <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Chờ xác nhận</option>
@@ -1616,15 +1632,45 @@ async function loadOrdersTable() {
                 </td>
                 <td>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('vi-VN') : 'Mới tạo'}</td>
                 <td>
-                    <button class="btn btn-sm btn-outline-primary" onclick="viewOrder('${o.id || o._id}')" title="Xem & chỉnh sửa đơn hàng">
-                        <i class="fas fa-eye"></i>
-                    </button>
+                    <div class="d-flex gap-1">
+                        ${canConfirmQr ? `
+                            <button class="btn btn-sm btn-success" onclick="confirmAdminQrOrder('${o.id || o._id}')" title="Xác nhận đã nhận tiền QR & Hoàn thành đơn">
+                                <i class="fas fa-check-double"></i>
+                            </button>
+                        ` : ''}
+                        <button class="btn btn-sm btn-outline-primary" onclick="viewOrder('${o.id || o._id}')" title="Xem & chỉnh sửa đơn hàng">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
     } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-danger py-4">Không thể kết nối danh sách đơn hàng.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Không thể kết nối danh sách đơn hàng.</td></tr>';
     }
+}
+
+async function confirmAdminQrOrder(orderId) {
+    if (!window.confirm('Xác nhận đã nhận đủ tiền chuyển khoản QR và chuyển đơn hàng sang Hoàn thành?')) return;
+    try {
+        await OrderService.adminConfirmPayment(orderId);
+        showNotification('Đã xác nhận thanh toán QR & hoàn thành đơn hàng!', 'success');
+        loadOrdersTable();
+        loadDashboard();
+        loadAdminNotifications();
+    } catch (err) {
+        showNotification(err.message || 'Không thể xác nhận thanh toán!', 'error');
+    }
+}
+
+async function confirmAdminQrOrderFromModal() {
+    const id = document.getElementById('orderIndex')?.value;
+    if (!id) return;
+    await confirmAdminQrOrder(id);
+    const modalEl = document.getElementById('orderModal');
+    const modal = bootstrap.Modal.getInstance(modalEl);
+    if (modal) modal.hide();
 }
 
 async function updateOrderStatus(orderId, newStatus) {
@@ -1654,6 +1700,14 @@ async function viewOrder(orderId) {
         if (document.getElementById('orderPhone')) document.getElementById('orderPhone').value = order.customer?.phone || order.customerPhone || '';
         if (document.getElementById('orderAddress')) document.getElementById('orderAddress').value = order.customer?.address || order.customerAddress || '';
         if (document.getElementById('orderStatus')) document.getElementById('orderStatus').value = order.status || 'pending';
+        if (document.getElementById('orderPaymentStatus')) document.getElementById('orderPaymentStatus').value = order.paymentStatus || 'unpaid';
+        if (document.getElementById('orderPaymentMethodBadge')) document.getElementById('orderPaymentMethodBadge').textContent = String(order.paymentMethod || 'cod').toUpperCase();
+        const confirmBtn = document.getElementById('btnAdminConfirmQrModal');
+        if (confirmBtn) {
+            const method = String(order.paymentMethod || '').toLowerCase();
+            const showConfirm = (method === 'banking' || method === 'momo') && order.paymentStatus !== 'paid' && order.status !== 'cancelled';
+            confirmBtn.classList.toggle('d-none', !showConfirm);
+        }
         if (document.getElementById('orderTotal')) document.getElementById('orderTotal').value = Number(order.total || 0);
         if (document.getElementById('orderNote')) document.getElementById('orderNote').value = order.note || '';
 
@@ -1706,11 +1760,12 @@ async function saveOrder() {
     const customerPhone = document.getElementById('orderPhone')?.value?.trim();
     const customerAddress = document.getElementById('orderAddress')?.value?.trim();
     const status = document.getElementById('orderStatus')?.value || 'pending';
+    const paymentStatus = document.getElementById('orderPaymentStatus')?.value || 'unpaid';
     const total = Number(document.getElementById('orderTotal')?.value || 0);
     const note = document.getElementById('orderNote')?.value?.trim() || '';
 
     try {
-        await OrderService.update(id, { customerName, customerPhone, customerAddress, status, total, note });
+        await OrderService.update(id, { customerName, customerPhone, customerAddress, status, paymentStatus, total, note });
         showNotification('Cập nhật đơn hàng thành công!', 'success');
         const modalEl = document.getElementById('orderModal');
         const modal = bootstrap.Modal.getInstance(modalEl);
@@ -2209,25 +2264,45 @@ async function viewCustomerActivity(customerId) {
                 <!-- 4. ĐƠN HÀNG ĐÃ MUA & ĐÁNH GIÁ SAO -->
                 <div class="col-12">
                     <div class="card border-0 shadow-sm">
-                        <div class="card-header bg-light fw-bold">
-                            <i class="fas fa-shopping-bag text-success me-2"></i>4. Lịch sử Mua hàng (${orders.length} đơn) & Đánh giá (${reviews.length} đánh giá)
+                        <div class="card-header bg-light fw-bold d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <span>
+                                <i class="fas fa-shopping-bag text-success me-2"></i>4. Lịch sử Mua hàng (${orders.length} đơn) & Đánh giá (${reviews.length} đánh giá)
+                            </span>
+                            <span class="small fw-normal text-muted">
+                                Hợp lệ: <strong class="text-success">${orders.filter(o => o.status !== 'cancelled').length}</strong> •
+                                Đã hủy: <strong class="text-danger">${orders.filter(o => o.status === 'cancelled').length}</strong>
+                            </span>
                         </div>
                         <div class="card-body">
                             <div class="row">
                                 <div class="col-md-6 border-end">
-                                    <h6 class="fw-bold mb-2">Sản phẩm đã mua:</h6>
+                                    <h6 class="fw-bold mb-2">Sản phẩm đã đặt mua:</h6>
                                     ${orders.length === 0
                                         ? '<p class="text-muted small mb-0">Chưa có đơn hàng nào.</p>'
                                         : `<ul class="list-group list-group-flush small">
-                                            ${orders.map(o => `
-                                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
-                                                    <div>
+                                            ${orders.map(o => {
+                                                const stBadgeMap = {
+                                                    completed: { label: 'Hoàn thành', cls: 'bg-success' },
+                                                    shipping: { label: 'Đang giao', cls: 'bg-primary' },
+                                                    processing: { label: 'Đang xử lý', cls: 'bg-info text-dark' },
+                                                    pending: { label: 'Chờ xác nhận', cls: 'bg-warning text-dark' },
+                                                    cancelled: { label: 'Đã hủy (Không tính vào CF)', cls: 'bg-danger' }
+                                                };
+                                                const stInfo = stBadgeMap[o.status] || { label: o.status || 'Chờ xác nhận', cls: 'bg-secondary' };
+                                                const isCancelled = o.status === 'cancelled';
+                                                return `
+                                                <li class="list-group-item px-0 d-flex justify-content-between align-items-center gap-2 ${isCancelled ? 'opacity-75' : ''}">
+                                                    <div class="${isCancelled ? 'text-decoration-line-through text-muted' : ''}">
                                                         <strong>#${o.code || o.id}</strong>:
                                                         ${(o.items || []).map(i => `${i.name || i.productName} (x${i.quantity || 1})`).join(', ')}
                                                     </div>
-                                                    <span class="text-danger fw-bold">${formatPrice(o.total || 0)}</span>
+                                                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                                        <span class="badge ${stInfo.cls}" style="font-size: 10px;">${stInfo.label}</span>
+                                                        <span class="text-danger fw-bold">${formatPrice(o.total || 0)}</span>
+                                                    </div>
                                                 </li>
-                                            `).join('')}
+                                                `;
+                                            }).join('')}
                                         </ul>`
                                     }
                                 </div>
@@ -3202,7 +3277,7 @@ function applyCollabFilterAndRender() {
                 `;
             }).join('');
         } else {
-            sharedProdsHtml = '<div class="text-muted small py-2"><i class="fas fa-circle-xmark me-1 text-secondary"></i>Chưa có sản phẩm tương tác chung trực tiếp</div>';
+            sharedProdsHtml = '<div class="text-muted small py-2"><i class="fas fa-circle-xmark me-1 text-secondary"></i>Chưa có sản phẩm cùng mua chung</div>';
         }
 
         // Render danh sách gợi ý chéo cho nhau (Cross-recommendations)
@@ -3210,7 +3285,7 @@ function applyCollabFilterAndRender() {
             if (!recs || recs.length === 0) {
                 return '<div class="text-muted small py-2">Đã sở hữu các sản phẩm tương đồng hoặc chưa có sản phẩm gợi ý chéo</div>';
             }
-            return recs.slice(0, 4).map(prod => {
+            return recs.map(prod => {
                 const imgUrl = (prod.image && prod.image.startsWith('/uploads/'))
                     ? `http://localhost:5000${prod.image}`
                     : (prod.image || 'https://placehold.co/38x38?text=SP');
@@ -3228,14 +3303,6 @@ function applyCollabFilterAndRender() {
                 `;
             }).join('');
         };
-
-        const sharedCatsText = (pair.sharedCategories && pair.sharedCategories.length > 0)
-            ? pair.sharedCategories.join(', ')
-            : 'Điện thoại';
-
-        const sharedBrandsText = (pair.sharedBrands && pair.sharedBrands.length > 0)
-            ? pair.sharedBrands.join(', ')
-            : 'apple';
 
         return `
             <div class="card border-0 shadow-sm collab-pair-card" style="border-radius: 14px; overflow: hidden; border: 1px solid #e2e8f0;">
@@ -3294,7 +3361,7 @@ function applyCollabFilterAndRender() {
                                 </div>
                                 <!-- Danh sách sản phẩm của A -->
                                 <div class="mb-2 fw-bold text-secondary small d-flex align-items-center gap-1">
-                                    <i class="fas fa-boxes-stacked me-1"></i>SẢN PHẨM ĐÃ MUA / TƯƠNG TÁC
+                                    <i class="fas fa-boxes-stacked me-1"></i>SẢN PHẨM ĐÃ MUA
                                 </div>
                                 <div class="d-flex flex-column gap-2" style="max-height: 240px; overflow-y: auto;">
                                     ${renderUserProductList(u1.products)}
@@ -3338,7 +3405,7 @@ function applyCollabFilterAndRender() {
                                 </div>
                                 <!-- Danh sách sản phẩm của B -->
                                 <div class="mb-2 fw-bold text-secondary small d-flex align-items-center gap-1">
-                                    <i class="fas fa-boxes-stacked me-1"></i>SẢN PHẨM ĐÃ MUA / TƯƠNG TÁC
+                                    <i class="fas fa-boxes-stacked me-1"></i>SẢN PHẨM ĐÃ MUA
                                 </div>
                                 <div class="d-flex flex-column gap-2" style="max-height: 240px; overflow-y: auto;">
                                     ${renderUserProductList(u2.products)}
@@ -3347,33 +3414,13 @@ function applyCollabFilterAndRender() {
                         </div>
                     </div>
 
-                    <!-- Phần Dưới: Sở Thích Chung & Điểm Giao Thoa & Gợi Ý Chéo -->
-                    <!-- 1. Danh mục & Thương hiệu cùng quan tâm -->
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
-                            <div class="p-2 px-3 rounded-3 border" style="background: #fefce8; border-color: #fef08a !important;">
-                                <small class="fw-bold text-warning-emphasis d-block mb-1">
-                                    <i class="fas fa-tags me-1 text-warning"></i>DANH MỤC CÙNG QUAN TÂM
-                                </small>
-                                <div class="fw-semibold text-dark small">${sharedCatsText}</div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-2 px-3 rounded-3 border" style="background: #f0fdf4; border-color: #bbf7d0 !important;">
-                                <small class="fw-bold text-success d-block mb-1">
-                                    <i class="fas fa-apple-whole me-1 text-success"></i>THƯƠNG HIỆU CÙNG QUAN TÂM
-                                </small>
-                                <div class="fw-semibold text-dark small">${sharedBrandsText}</div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- 2. Sản phẩm cả 2 cùng mua (Điểm chung tạo ra similarity) -->
+                    <!-- Phần Dưới: Điểm Chung Tạo Similarity & Gợi Ý Chéo (Chỉ 1 tiêu chí Mua hàng) -->
+                    <!-- 1. Sản phẩm cả 2 cùng mua (Điểm chung tạo ra similarity) -->
                     <div class="p-3 bg-white rounded-3 border mb-3 shadow-xs">
                         <div class="fw-bold text-dark small mb-2 d-flex align-items-center gap-1">
                             <i class="fas fa-circle-check text-success me-1"></i>
                             <span>SẢN PHẨM CẢ 2 CÙNG MUA (${pair.sharedItemsCount || 0})</span>
-                            <span class="text-muted fw-normal">&mdash; Điểm chung tạo ra similarity</span>
+                            <span class="text-muted fw-normal">&mdash; Tiêu chí duy nhất tạo ra similarity</span>
                         </div>
                         <div class="d-flex flex-column gap-2">
                             ${sharedProdsHtml}
@@ -3386,7 +3433,7 @@ function applyCollabFilterAndRender() {
                             <div class="p-3 rounded-3 border bg-white shadow-xs h-100">
                                 <div class="small fw-bold text-primary mb-2 d-flex align-items-center gap-1">
                                     <i class="fas fa-wand-magic-sparkles me-1 text-primary"></i>
-                                    <span>GỢI Ý CHO ${u1.name} (Từ món ${u2.name} đã mua/thích)</span>
+                                    <span>GỢI Ý CHO ${u1.name} (Từ món ${u2.name} đã mua)</span>
                                 </div>
                                 <div class="d-flex flex-column gap-2">
                                     ${renderCrossRecList(pair.recommendationsForUser1)}
@@ -3397,7 +3444,7 @@ function applyCollabFilterAndRender() {
                             <div class="p-3 rounded-3 border bg-white shadow-xs h-100">
                                 <div class="small fw-bold mb-2 d-flex align-items-center gap-1" style="color: #7c3aed;">
                                     <i class="fas fa-wand-magic-sparkles me-1"></i>
-                                    <span>GỢI Ý CHO ${u2.name} (Từ món ${u1.name} đã mua/thích)</span>
+                                    <span>GỢI Ý CHO ${u2.name} (Từ món ${u1.name} đã mua)</span>
                                 </div>
                                 <div class="d-flex flex-column gap-2">
                                     ${renderCrossRecList(pair.recommendationsForUser2)}
@@ -3488,7 +3535,7 @@ function openPairCompareModal(pairKey) {
     } else {
         sharedProdsHtml = `
             <div class="alert alert-secondary text-center mb-0">
-                <i class="fas fa-info-circle me-1"></i>Hai tài khoản này hiện chưa có sản phẩm tương tác chung nào trong đơn hàng, giỏ hàng hoặc lịch sử xem.
+                <i class="fas fa-info-circle me-1"></i>Hai tài khoản này hiện chưa có sản phẩm đã mua chung nào.
             </div>
         `;
     }
@@ -3502,7 +3549,7 @@ function openPairCompareModal(pairKey) {
                 <div class="overflow-hidden flex-fill">
                     <div class="fw-bold small text-truncate" title="${p.name}">${p.name}</div>
                     <div class="text-danger small fw-semibold">${formatCurrency(p.price)}</div>
-                    <small class="text-muted" style="font-size: 11px;">#${u2.id} ${u2.name} đã tương tác (${p.sourceAction.label})</small>
+                    <small class="text-muted" style="font-size: 11px;">#${u2.id} ${u2.name} đã mua</small>
                 </div>
             </div>
         `).join('');
@@ -3519,7 +3566,7 @@ function openPairCompareModal(pairKey) {
                 <div class="overflow-hidden flex-fill">
                     <div class="fw-bold small text-truncate" title="${p.name}">${p.name}</div>
                     <div class="text-danger small fw-semibold">${formatCurrency(p.price)}</div>
-                    <small class="text-muted" style="font-size: 11px;">#${u1.id} ${u1.name} đã tương tác (${p.sourceAction.label})</small>
+                    <small class="text-muted" style="font-size: 11px;">#${u1.id} ${u1.name} đã mua</small>
                 </div>
             </div>
         `).join('');
@@ -3556,7 +3603,7 @@ function openPairCompareModal(pairKey) {
         </div>
 
         <div class="mb-4">
-            <h6 class="fw-bold text-dark mb-3"><i class="fas fa-link me-2 text-success"></i>1. Sản Phẩm Tương Tác Chung (${pair.sharedItemsCount} sản phẩm)</h6>
+            <h6 class="fw-bold text-dark mb-3"><i class="fas fa-link me-2 text-success"></i>1. Sản Phẩm Cùng Mua (${pair.sharedItemsCount} sản phẩm)</h6>
             ${sharedProdsHtml}
         </div>
 

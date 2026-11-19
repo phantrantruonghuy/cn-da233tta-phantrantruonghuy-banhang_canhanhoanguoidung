@@ -297,21 +297,47 @@ class AdminController {
 
     async updateOrder(req, res, next) {
         try {
-            const { customerName, customerPhone, customerAddress, status, total, note } = req.body || {};
+            const { customerName, customerPhone, customerAddress, status, paymentStatus, total, note } = req.body || {};
+            const validPaymentStatuses = ['unpaid', 'paid', 'refunded'];
             const extraFields = {
                 ...(customerName !== undefined ? { customerName } : {}),
                 ...(customerPhone !== undefined ? { customerPhone } : {}),
                 ...(customerAddress !== undefined ? { customerAddress } : {}),
+                ...(paymentStatus !== undefined && validPaymentStatuses.includes(paymentStatus) ? { paymentStatus } : {}),
                 ...(total !== undefined ? { total: Number(total) } : {}),
                 ...(note !== undefined ? { note } : {})
             };
-            const updated = await orderRepository.updateStatus(req.params.id, status, extraFields);
+
+            let nextStatus = status;
+            if (paymentStatus === 'paid' && (!nextStatus || nextStatus === 'pending')) {
+                nextStatus = 'completed';
+            }
+
+            const updated = await orderRepository.updateStatus(req.params.id, nextStatus, extraFields);
             if (!updated) {
                 return sendError(res, 'Không tìm thấy đơn hàng', 404);
             }
             return sendSuccess(res, updated, 'Cập nhật đơn hàng thành công');
         } catch (error) {
             return sendError(res, error.message);
+        }
+    }
+
+    async confirmOrderPayment(req, res, next) {
+        try {
+            const orderService = require('../services/order.service');
+            const result = await orderService.confirmQrPayment(req.params.id, {
+                actor: 'admin',
+                userId: req.user?.id,
+                transactionRef: req.body?.transactionRef || ''
+            });
+            return sendSuccess(
+                res,
+                result.order,
+                result.alreadyPaid ? 'Đơn hàng này đã được thanh toán trước đó' : 'Đã xác nhận thanh toán & hoàn thành đơn hàng'
+            );
+        } catch (error) {
+            return sendError(res, error.message, error.statusCode || 400);
         }
     }
 
@@ -541,28 +567,6 @@ class AdminController {
                         }
                     }
 
-                    // Trích xuất danh mục và thương hiệu cùng quan tâm giữa 2 người
-                    const sharedCategoriesSet = new Set();
-                    const sharedBrandsSet = new Set();
-                    sharedProducts.forEach(sp => {
-                        if (sp.category) sharedCategoriesSet.add(sp.category);
-                        if (sp.brand) sharedBrandsSet.add(sp.brand);
-                    });
-                    if (sharedCategoriesSet.size === 0) {
-                        user1Products.forEach(p1 => {
-                            if (p1.category && user2Products.some(p2 => p2.category === p1.category)) {
-                                sharedCategoriesSet.add(p1.category);
-                            }
-                        });
-                    }
-                    if (sharedBrandsSet.size === 0) {
-                        user1Products.forEach(p1 => {
-                            if (p1.brand && user2Products.some(p2 => p2.brand === p1.brand)) {
-                                sharedBrandsSet.add(p1.brand);
-                            }
-                        });
-                    }
-
                     const u1Stats = userOrderStats.get(Number(u1Id)) || { orderCount: 0, totalSpent: 0, purchasedPids: new Set() };
                     const u2Stats = userOrderStats.get(Number(u2Id)) || { orderCount: 0, totalSpent: 0, purchasedPids: new Set() };
 
@@ -596,8 +600,6 @@ class AdminController {
                         similarityPct: Math.round(sim * 1000) / 10,
                         sharedItemsCount: sharedProducts.length,
                         sharedProducts,
-                        sharedCategories: Array.from(sharedCategoriesSet),
-                        sharedBrands: Array.from(sharedBrandsSet),
                         recommendationsForUser1,
                         recommendationsForUser2,
                         mathDetails: {

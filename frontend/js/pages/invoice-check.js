@@ -67,6 +67,29 @@ async function searchOrder(e) {
             statusEl.textContent = st.label;
         }
 
+        const payStatusEl = document.getElementById('resultPaymentStatus');
+        if (payStatusEl) {
+            const payMap = {
+                paid: { label: 'Đã thanh toán', cls: 'bg-success text-white' },
+                refunded: { label: 'Đã hoàn tiền', cls: 'bg-secondary text-white' },
+                unpaid: { label: 'Chưa thanh toán', cls: 'bg-warning text-dark' }
+            };
+            const pSt = payMap[order.paymentStatus || 'unpaid'] || payMap.unpaid;
+            payStatusEl.className = `badge ${pSt.cls}`;
+            payStatusEl.textContent = pSt.label;
+        }
+
+        const qrActionBox = document.getElementById('resultQrPayAction');
+        const btnPayQr = document.getElementById('btnResultPayQr');
+        const method = String(order.paymentMethod || 'cod').toLowerCase();
+        const isUnpaidQr = (method === 'banking' || method === 'momo') && order.status === 'pending' && order.paymentStatus !== 'paid';
+        if (qrActionBox && btnPayQr) {
+            qrActionBox.classList.toggle('d-none', !isUnpaidQr);
+            if (isUnpaidQr) {
+                btnPayQr.href = `order-success.html?code=${encodeURIComponent(order.code || order.id)}`;
+            }
+        }
+
         // Render danh sách sản phẩm
         const itemsContainer = document.getElementById('resultItems');
         const items = order.items || [];

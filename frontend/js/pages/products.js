@@ -7,6 +7,8 @@
 let currentPage = 1;
 const limit = 12;
 let totalProducts = 0;
+let currentAiFilter = 'all';
+let aiRecommendationMeta = null;
 
 /**
  * Thu thập toàn bộ các giá trị bộ lọc từ DOM
@@ -72,6 +74,63 @@ function getActiveFilters() {
     return filters;
 }
 
+async function ensureRecommendationTagsLoaded() {
+    if (aiRecommendationMeta || typeof PersonalizationService === 'undefined' || typeof PersonalizationService.getRecommendationTags !== 'function') {
+        return aiRecommendationMeta;
+    }
+    try {
+        const res = await PersonalizationService.getRecommendationTags();
+        aiRecommendationMeta = (res && (res.data || res)) || null;
+        updateAiFilterCounts();
+    } catch (err) {
+        aiRecommendationMeta = null;
+    }
+    return aiRecommendationMeta;
+}
+
+function updateAiFilterCounts() {
+    const totalHybrid = Number(aiRecommendationMeta?.totalHybridProducts || aiRecommendationMeta?.hybridProducts?.length || 0);
+    const cHybrid = document.getElementById('countAiHybrid');
+    if (cHybrid) cHybrid.textContent = totalHybrid;
+
+    const summaryEl = document.getElementById('hybridWeightsSummary');
+    const w = aiRecommendationMeta?.weights;
+    if (summaryEl && w) {
+        const wCf = Math.round((w.collaborative || 0) * 100);
+        const wCb = Math.round((w.content || 0) * 100);
+        const wPop = Math.round((w.popularity || 0) * 100);
+        summaryEl.textContent = wCf > 0
+            ? `Đang áp dụng Hybrid có trọng số: ${wCf}% Lọc cộng tác + ${wCb}% Lọc nội dung + ${wPop}% Độ phổ biến`
+            : (wCb > 0
+                ? `Đang áp dụng Cold-Start Hybrid: ${wCb}% Lọc nội dung + ${wPop}% Độ phổ biến`
+                : 'Đang áp dụng Độ phổ biến (100%) cho khách chưa đăng nhập');
+    }
+}
+
+function attachRecommendationBadges(product) {
+    if (!product || !aiRecommendationMeta || !aiRecommendationMeta.tagsByProductId) return product;
+    const tag = aiRecommendationMeta.tagsByProductId[String(product.id || product._id)];
+    if (!tag) return product;
+    return {
+        ...product,
+        recommendationSource: tag.primarySource || 'hybrid',
+        recommendationLabel: tag.primaryLabel || 'Kết hợp Hybrid',
+        recommendationSources: tag.sources || [],
+        recommendationLabels: tag.labels || [],
+        hybridScore: tag.hybridScore || null,
+        hybridRank: tag.hybridRank || null
+    };
+}
+
+function setAiProductFilter(filterKey, btnEl) {
+    currentAiFilter = filterKey || 'all';
+    currentPage = 1;
+    document.querySelectorAll('#aiProductFilterGroup button').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-ai-filter') === currentAiFilter);
+    });
+    fetchAndRenderProducts();
+}
+
 /**
  * Gọi REST API tải danh sách sản phẩm và hiển thị
  */
@@ -88,13 +147,37 @@ async function fetchAndRenderProducts() {
     container.style.display = 'none';
 
     try {
+        await ensureRecommendationTagsLoaded();
+
+        if (currentAiFilter === 'hybrid' && aiRecommendationMeta && Array.isArray(aiRecommendationMeta.hybridProducts)) {
+            await (typeof syncUserWishlistIds === 'function' ? syncUserWishlistIds() : Promise.resolve());
+            const aiList = aiRecommendationMeta.hybridProducts.map(attachRecommendationBadges);
+            totalProducts = aiList.length;
+
+            if (countElement) {
+                countElement.textContent = `Đề xuất Kết hợp (Hybrid): ${totalProducts} sản phẩm`;
+            }
+
+            if (aiList.length === 0) {
+                if (emptyState) emptyState.style.display = 'block';
+                container.innerHTML = '';
+                container.style.display = 'none';
+            } else {
+                container.innerHTML = aiList.map(product => renderProductCard(product)).join('');
+                container.style.display = '';
+                if (emptyState) emptyState.style.display = 'none';
+            }
+            renderPagination(0);
+            return;
+        }
+
         const filters = getActiveFilters();
         const [res] = await Promise.all([
             ProductService.getAll(filters),
             typeof syncUserWishlistIds === 'function' ? syncUserWishlistIds() : Promise.resolve()
         ]);
 
-        const list = (res && (res.data || res.products || (Array.isArray(res) ? res : []))) || [];
+        const list = ((res && (res.data || res.products || (Array.isArray(res) ? res : []))) || []).map(attachRecommendationBadges);
         totalProducts = (res && (res.total !== undefined ? res.total : list.length)) || 0;
 
         if (countElement) {
@@ -188,6 +271,10 @@ function changePage(page) {
  * Áp dụng bộ lọc
  */
 function applyFilters() {
+    currentAiFilter = 'all';
+    document.querySelectorAll('#aiProductFilterGroup button').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-ai-filter') === 'all');
+    });
     currentPage = 1;
     fetchAndRenderProducts();
 }
@@ -196,6 +283,10 @@ function applyFilters() {
  * Đặt lại toàn bộ bộ lọc về mặc định
  */
 function resetFilters() {
+    currentAiFilter = 'all';
+    document.querySelectorAll('#aiProductFilterGroup button').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-ai-filter') === 'all');
+    });
     currentPage = 1;
 
     const searchInput = document.getElementById('pageSearchInput') || document.getElementById('searchInput');

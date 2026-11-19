@@ -72,6 +72,36 @@ class OrderController {
             return sendError(res, error.message, error.statusCode || HTTP_STATUS.BAD_REQUEST);
         }
     }
+
+    async getPaymentStatus(req, res, next) {
+        try {
+            const statusPayload = await orderService.getPaymentStatus(req.params.id);
+            return sendSuccess(res, statusPayload);
+        } catch (error) {
+            return sendError(res, error.message, error.statusCode || HTTP_STATUS.NOT_FOUND);
+        }
+    }
+
+    async confirmQrPayment(req, res, next) {
+        try {
+            const userId = req.user ? req.user.id : null;
+            const orderCode = req.body?.orderCode || '';
+            const transactionRef = req.body?.transactionRef || '';
+            const result = await orderService.confirmQrPayment(req.params.id, {
+                actor: 'customer',
+                userId,
+                orderCode,
+                transactionRef
+            });
+            return sendSuccess(
+                res,
+                result.order,
+                result.alreadyPaid ? 'Đơn hàng đã được thanh toán trước đó' : MESSAGES.ORDER.PAYMENT_SUCCESS
+            );
+        } catch (error) {
+            return sendError(res, error.message, error.statusCode || HTTP_STATUS.BAD_REQUEST);
+        }
+    }
 }
 
 module.exports = new OrderController();

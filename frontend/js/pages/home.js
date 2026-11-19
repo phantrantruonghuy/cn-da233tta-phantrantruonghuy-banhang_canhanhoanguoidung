@@ -171,6 +171,31 @@ let currentSurveyStep = 1;
 let onboardingModalInstance = null;
 let currentRecommenderFilter = 'hybrid';
 
+// Tập ID sản phẩm đã hiển thị ở khối Gợi ý cá nhân hóa (Hybrid / Cộng tác / Nội dung)
+// Dùng để loại trùng ở các danh sách Độ phổ biến / Top 10 / Bán chạy bên dưới và đôn sản phẩm khác lên
+if (typeof window !== 'undefined') {
+    window.personalizedProductIds = window.personalizedProductIds instanceof Set ? window.personalizedProductIds : new Set();
+    if (document.getElementById('personalizedProducts')) {
+        window._resolvePersonalizedReady = null;
+        window.personalizedProductIdsReady = new Promise(resolve => {
+            window._resolvePersonalizedReady = resolve;
+        });
+    }
+}
+
+function updatePersonalizedExclusionSet(products = []) {
+    if (typeof window === 'undefined') return;
+    window.personalizedProductIds = new Set(
+        (Array.isArray(products) ? products : [])
+            .map(p => Number(p?.id || p?._id))
+            .filter(id => Number.isFinite(id) && id > 0)
+    );
+    if (typeof window._resolvePersonalizedReady === 'function') {
+        window._resolvePersonalizedReady(window.personalizedProductIds);
+        window._resolvePersonalizedReady = null;
+    }
+}
+
 function getSurveyStorageKey() {
     try {
         const user = typeof AuthService !== 'undefined' ? AuthService.getCurrentUser() : null;
@@ -231,6 +256,9 @@ function renderPersonalizedProductCard(product) {
     const detailUrl = `${getCardPagePath('chitiet.html')}?id=${product.id || product._id}`;
     const matchScore = product.matchScore ? Number(product.matchScore) : null;
     const reasons = Array.isArray(product.matchReasons) ? product.matchReasons : [];
+    const filterBadgeHtml = typeof renderRecommendationFilterBadges === 'function'
+        ? renderRecommendationFilterBadges(product, { showAllSources: false })
+        : '';
 
     return `
         <div class="col-md-3 col-sm-6 col-6">
@@ -242,6 +270,7 @@ function renderPersonalizedProductCard(product) {
                 </a>
                 <div class="card-body d-flex flex-column justify-content-between pt-2">
                     <div>
+                        ${filterBadgeHtml}
                         ${reasons.length > 0 ? `<div class="mb-2">${reasons.map(r => `<span class="match-reason-tag">${r}</span>`).join('')}</div>` : ''}
                         <h6 class="card-title mb-1">
                             <a href="${detailUrl}" class="text-decoration-none text-dark fw-bold line-clamp-2">${product.name}</a>
@@ -330,17 +359,16 @@ function renderActiveSurveySummary(survey) {
 async function switchRecommenderFilter(filterType, btnEl) {
     currentRecommenderFilter = filterType || 'hybrid';
 
-    if (btnEl) {
-        document.querySelectorAll('#recommenderFilterTabs .recommender-tab').forEach(b => b.classList.remove('active'));
-        btnEl.classList.add('active');
-    }
+    document.querySelectorAll('#recommenderFilterTabs .recommender-tab, #recommenderQuickTabs button').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-filter') === currentRecommenderFilter);
+    });
 
     const subtitleEl = document.getElementById('personalizedSubtitle');
     const descriptions = {
-        hybrid: 'Kết hợp thông minh cả 3 bộ lọc: Cộng tác + Hồ sơ nội dung + Độ phổ biến',
-        content: 'Lọc theo Nội dung (Content-based): Khớp với 6 câu hỏi khảo sát sở thích & các dòng máy bạn đã xem',
-        collaborative: 'Lọc Cộng tác (Collaborative): Đề xuất từ những khách hàng có cùng gu điện thoại giống bạn',
-        popularity: 'Lọc Độ phổ biến (Popularity-based): Top sản phẩm Hot, Bán chạy và được đánh giá 5 sao nhiều nhất'
+        hybrid: 'Kết hợp thông minh cả 3 bộ lọc: Lọc cộng tác + Lọc nội dung + Độ phổ biến',
+        content: 'Lọc theo Nội dung (Content-based): Khớp với hồ sơ sở thích & các dòng máy bạn đã xem',
+        collaborative: 'Lọc Cộng tác (Cosine Similarity): Đề xuất từ những khách hàng có hành vi tương đồng với bạn',
+        popularity: 'Lọc Độ phổ biến (Popularity-based): Top sản phẩm Hot, Bán chạy và được đánh giá cao nhất'
     };
     if (subtitleEl && descriptions[currentRecommenderFilter]) {
         subtitleEl.textContent = descriptions[currentRecommenderFilter];
@@ -373,11 +401,6 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
         } else if (filterType === 'popularity') {
             const res = await PersonalizationService.getPopularRecommendations(8);
             products = (res && (res.data || res.products || res)) || [];
-        } else if (localSurvey && filterType === 'content') {
-            const res = await PersonalizationService.submitOnboardingSurvey(localSurvey, 8);
-            const data = (res && res.data) || res || {};
-            products = data.products || [];
-            accessories = data.accessories || [];
         } else if (isLoggedIn) {
             const res = await PersonalizationService.getRecommendations(filterType, 8);
             products = (res && (res.data || res.products || res)) || [];
@@ -392,8 +415,20 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
         }
 
         if (Array.isArray(products) && products.length > 0) {
+            updatePersonalizedExclusionSet(products);
+            const firstWeights = products[0]?.hybridWeights;
+            const subtitleEl = document.getElementById('personalizedSubtitle');
+            if (subtitleEl && firstWeights && isLoggedIn) {
+                const wCf = Math.round((firstWeights.collaborative || 0) * 100);
+                const wCb = Math.round((firstWeights.content || 0) * 100);
+                const wPop = Math.round((firstWeights.popularity || 0) * 100);
+                subtitleEl.textContent = wCf > 0
+                    ? `Phương pháp Kết hợp (Weighted Hybrid): ${wCf}% Lọc cộng tác + ${wCb}% Lọc nội dung + ${wPop}% Độ phổ biến`
+                    : `Phương pháp Kết hợp (Cold-Start Hybrid): ${wCb}% Lọc nội dung + ${wPop}% Độ phổ biến`;
+            }
             container.innerHTML = products.map(p => renderPersonalizedProductCard(p)).join('');
         } else {
+            updatePersonalizedExclusionSet([]);
             container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có sản phẩm gợi ý phù hợp</div>';
         }
 
@@ -447,8 +482,10 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
         try {
             const res = await ProductService.getHotProducts(8);
             const list = (res && (res.data || res.products || res)) || [];
+            updatePersonalizedExclusionSet(Array.isArray(list) ? list : []);
             container.innerHTML = Array.isArray(list) ? list.map(p => renderPersonalizedProductCard(p)).join('') : '';
         } catch (e) {
+            updatePersonalizedExclusionSet([]);
             container.innerHTML = '<div class="col-12 text-center text-muted py-4">Đang kết nối tới máy chủ gợi ý...</div>';
         }
     }
@@ -780,7 +817,11 @@ async function submitOnboardingSurveyForm() {
 
         const container = document.getElementById('personalizedProducts');
         if (container && products.length > 0) {
+            updatePersonalizedExclusionSet(products);
             container.innerHTML = products.map(p => renderPersonalizedProductCard(p)).join('');
+            if (typeof window.reloadHomeCatalogSections === 'function') {
+                window.reloadHomeCatalogSections();
+            }
         }
 
         const accWrapper = document.getElementById('personalizedAccessoriesWrapper');
@@ -839,6 +880,8 @@ async function initPersonalizationAndSurvey() {
     const surveyTriggerBtn = document.querySelector('button[onclick*="openOnboardingSurveyModal"]');
     const sectionHeading = document.getElementById('personalizedSectionHeading');
     const sectionIcon = document.getElementById('personalizedSectionIcon');
+    const filterLegend = document.getElementById('personalizedFilterLegend');
+    const subtitleEl = document.getElementById('personalizedSubtitle');
 
     // 1. Khi CHƯA đăng nhập:
     // - KHÔNG hiển thị "Gợi ý dành riêng cho bạn"
@@ -854,6 +897,8 @@ async function initPersonalizationAndSurvey() {
         if (surveyTriggerBtn) {
             surveyTriggerBtn.classList.add('d-none');
         }
+        if (filterLegend) filterLegend.classList.add('d-none');
+        if (subtitleEl) subtitleEl.textContent = 'Top sản phẩm bán chạy, đánh giá cao và được quan tâm nhiều nhất';
         renderActiveSurveySummary(null);
         if (onboardingModalInstance) {
             onboardingModalInstance.hide();
@@ -863,10 +908,10 @@ async function initPersonalizationAndSurvey() {
     }
 
     // 2. Khi ĐÃ đăng nhập:
-    // - Hiển thị tiêu đề "Gợi ý dành riêng cho bạn" (icon fa-magic text-primary)
+    // - Hiển thị tiêu đề "Gợi ý thông minh cho bạn (Hybrid AI)"
     // - Hiển thị nút khảo sát và đồng bộ tiến độ X/5 câu từ Database
     if (sectionHeading) {
-        sectionHeading.textContent = 'Gợi ý dành riêng cho bạn';
+        sectionHeading.textContent = 'Gợi ý thông minh cho bạn (Hybrid AI)';
     }
     if (sectionIcon) {
         sectionIcon.className = 'fas fa-magic text-primary me-2';
@@ -874,6 +919,7 @@ async function initPersonalizationAndSurvey() {
     if (surveyTriggerBtn) {
         surveyTriggerBtn.classList.remove('d-none');
     }
+    if (filterLegend) filterLegend.classList.remove('d-none');
 
     const localSurvey = getLocalSurveyData();
     if (localSurvey) {

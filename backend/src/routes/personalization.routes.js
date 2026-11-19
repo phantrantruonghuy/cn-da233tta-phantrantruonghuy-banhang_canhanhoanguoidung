@@ -1,12 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const personalizationController = require('../controllers/personalization.controller');
-const { authenticateUser } = require('../middlewares/auth.middleware');
+const { authenticateUser, optionalAuthenticateUser } = require('../middlewares/auth.middleware');
 const validate = require('../middlewares/validate.middleware');
 const { addressValidator, preferenceValidator } = require('../validators/personalization.validator');
 
-// Endpoint công khai không cần đăng nhập: Lọc độ phổ biến & Gợi ý theo Khảo sát 6 câu hỏi (Cold-Start)
+// Endpoint công khai không cần đăng nhập: Lọc độ phổ biến, nhãn gợi ý & Gợi ý theo Khảo sát 6 câu hỏi (Cold-Start)
 router.get('/recommendations/popular', personalizationController.getPopular);
+router.get('/recommendations/tags', optionalAuthenticateUser, personalizationController.getRecommendationTags);
 router.post('/recommendations/survey', personalizationController.submitSurvey);
 router.post('/cart-signal/:productId', personalizationController.recordCartSignal);
 

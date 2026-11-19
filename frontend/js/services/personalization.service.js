@@ -93,6 +93,10 @@ const PersonalizationService = {
         return await httpClient.get('/personalization/recommendations', { type, limit });
     },
 
+    async getRecommendationTags() {
+        return await httpClient.get('/personalization/recommendations/tags');
+    },
+
     /**
      * Kiểm tra trạng thái Cold-Start / Khảo sát lần đầu
      */

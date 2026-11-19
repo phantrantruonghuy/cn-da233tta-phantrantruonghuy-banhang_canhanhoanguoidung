@@ -1,0 +1,441 @@
+{
+  "generated_at": "2026-11-19 15:53:16",
+  "model_type": "UserBasedCosineCF",
+  "hyperparameters": {
+    "top_k_neighbors": 20,
+    "min_neighbor_rating": 1.0,
+    "min_similarity": 0.0
+  },
+  "training_stats": {
+    "num_users": 4,
+    "num_items": 7,
+    "num_interactions": 12,
+    "density": 0.4286,
+    "sparsity": 0.5714,
+    "total_user_pairs": 6,
+    "positive_similarity_pairs": 3,
+    "mean_positive_similarity": 0.4081,
+    "max_pair_similarity": 0.5547,
+    "mean_interaction_weight": 7.0833
+  },
+  "user_ids": [
+    3,
+    4,
+    9,
+    11
+  ],
+  "user_similarity_matrix": [
+    [
+      1.0,
+      0.0,
+      0.2774,
+      0.0
+    ],
+    [
+      0.0,
+      1.0,
+      0.3922,
+      0.0
+    ],
+    [
+      0.2774,
+      0.3922,
+      1.0,
+      0.5547
+    ],
+    [
+      0.0,
+      0.0,
+      0.5547,
+      1.0
+    ]
+  ],
+  "evaluation": {
+    "evaluation_protocol": "Leave-One-Out Cross-Validation (LOO-CV)",
+    "evaluated_cases_all": 11,
+    "evaluated_cases_strong_intent": 11,
+    "active_catalog_size": 42,
+    "cf_all_interactions": {
+      "n": 11,
+      "mrr": 0.4606,
+      "top_k": {
+        "1": {
+          "hit_rate": 0.3636,
+          "recall": 0.3636,
+          "precision": 0.3636,
+          "ndcg": 0.3636,
+          "hits_count": 4
+        },
+        "3": {
+          "hit_rate": 0.4545,
+          "recall": 0.4545,
+          "precision": 0.1515,
+          "ndcg": 0.421,
+          "hits_count": 5
+        },
+        "5": {
+          "hit_rate": 0.6364,
+          "recall": 0.6364,
+          "precision": 0.1273,
+          "ndcg": 0.4913,
+          "hits_count": 7
+        },
+        "8": {
+          "hit_rate": 0.7273,
+          "recall": 0.7273,
+          "precision": 0.0909,
+          "ndcg": 0.5237,
+          "hits_count": 8
+        }
+      }
+    },
+    "cf_strong_intent_interactions": {
+      "n": 11,
+      "mrr": 0.4606,
+      "top_k": {
+        "1": {
+          "hit_rate": 0.3636,
+          "recall": 0.3636,
+          "precision": 0.3636,
+          "ndcg": 0.3636,
+          "hits_count": 4
+        },
+        "3": {
+          "hit_rate": 0.4545,
+          "recall": 0.4545,
+          "precision": 0.1515,
+          "ndcg": 0.421,
+          "hits_count": 5
+        },
+        "5": {
+          "hit_rate": 0.6364,
+          "recall": 0.6364,
+          "precision": 0.1273,
+          "ndcg": 0.4913,
+          "hits_count": 7
+        },
+        "8": {
+          "hit_rate": 0.7273,
+          "recall": 0.7273,
+          "precision": 0.0909,
+          "ndcg": 0.5237,
+          "hits_count": 8
+        }
+      }
+    },
+    "popularity_baseline_all": {
+      "n": 11,
+      "mrr": 0.3672,
+      "top_k": {
+        "1": {
+          "hit_rate": 0.2727,
+          "recall": 0.2727,
+          "precision": 0.2727,
+          "ndcg": 0.2727,
+          "hits_count": 3
+        },
+        "3": {
+          "hit_rate": 0.4545,
+          "recall": 0.4545,
+          "precision": 0.1515,
+          "ndcg": 0.3755,
+          "hits_count": 5
+        },
+        "5": {
+          "hit_rate": 0.4545,
+          "recall": 0.4545,
+          "precision": 0.0909,
+          "ndcg": 0.3755,
+          "hits_count": 5
+        },
+        "8": {
+          "hit_rate": 0.4545,
+          "recall": 0.4545,
+          "precision": 0.0568,
+          "ndcg": 0.3755,
+          "hits_count": 5
+        }
+      }
+    },
+    "popularity_baseline_strong_intent": {
+      "n": 11,
+      "mrr": 0.3672,
+      "top_k": {
+        "1": {
+          "hit_rate": 0.2727,
+          "recall": 0.2727,
+          "precision": 0.2727,
+          "ndcg": 0.2727,
+          "hits_count": 3
+        },
+        "3": {
+          "hit_rate": 0.4545,
+          "recall": 0.4545,
+          "precision": 0.1515,
+          "ndcg": 0.3755,
+          "hits_count": 5
+        },
+        "5": {
+          "hit_rate": 0.4545,
+          "recall": 0.4545,
+          "precision": 0.0909,
+          "ndcg": 0.3755,
+          "hits_count": 5
+        },
+        "8": {
+          "hit_rate": 0.4545,
+          "recall": 0.4545,
+          "precision": 0.0568,
+          "ndcg": 0.3755,
+          "hits_count": 5
+        }
+      }
+    },
+    "random_baseline": {
+      "n": 11,
+      "mrr": 0.112,
+      "top_k": {
+        "1": {
+          "hit_rate": 0.0265
+        },
+        "3": {
+          "hit_rate": 0.0796
+        },
+        "5": {
+          "hit_rate": 0.1327
+        },
+        "8": {
+          "hit_rate": 0.2124
+        }
+      }
+    },
+    "rating_prediction": {
+      "evaluated_pairs": 8,
+      "rmse": 5.0,
+      "mae": 2.5
+    },
+    "statistical_reliability": {
+      "hr_at_8_bootstrap_95ci": [
+        0.4545,
+        1.0
+      ],
+      "mrr_bootstrap_95ci": [
+        0.2363,
+        0.7121
+      ],
+      "permutation_p_value_vs_random": 0.0005,
+      "statistically_significant_p001": true,
+      "mean_candidate_coverage_per_user": 2.55
+    },
+    "neighbor_k_sensitivity": [
+      {
+        "top_k_neighbors": 1,
+        "hr_at_3": 0.1818,
+        "hr_at_5": 0.3636,
+        "hr_at_8": 0.4545,
+        "ndcg_at_8": 0.251,
+        "mrr": 0.1879
+      },
+      {
+        "top_k_neighbors": 2,
+        "hr_at_3": 0.1818,
+        "hr_at_5": 0.3636,
+        "hr_at_8": 0.4545,
+        "ndcg_at_8": 0.251,
+        "mrr": 0.1879
+      },
+      {
+        "top_k_neighbors": 3,
+        "hr_at_3": 0.4545,
+        "hr_at_5": 0.6364,
+        "hr_at_8": 0.7273,
+        "ndcg_at_8": 0.5237,
+        "mrr": 0.4606
+      },
+      {
+        "top_k_neighbors": 5,
+        "hr_at_3": 0.4545,
+        "hr_at_5": 0.6364,
+        "hr_at_8": 0.7273,
+        "ndcg_at_8": 0.5237,
+        "mrr": 0.4606
+      },
+      {
+        "top_k_neighbors": 10,
+        "hr_at_3": 0.4545,
+        "hr_at_5": 0.6364,
+        "hr_at_8": 0.7273,
+        "ndcg_at_8": 0.5237,
+        "mrr": 0.4606
+      },
+      {
+        "top_k_neighbors": 20,
+        "hr_at_3": 0.4545,
+        "hr_at_5": 0.6364,
+        "hr_at_8": 0.7273,
+        "ndcg_at_8": 0.5237,
+        "mrr": 0.4606
+      }
+    ],
+    "per_user_summary": [
+      {
+        "user_id": 3,
+        "total_interactions": 2,
+        "hits_at_8": 2,
+        "hit_rate_at_8": 1.0,
+        "strong_intent_interactions": 2,
+        "strong_hits_at_8": 2
+      },
+      {
+        "user_id": 9,
+        "total_interactions": 7,
+        "hits_at_8": 4,
+        "hit_rate_at_8": 0.5714,
+        "strong_intent_interactions": 7,
+        "strong_hits_at_8": 4
+      },
+      {
+        "user_id": 11,
+        "total_interactions": 2,
+        "hits_at_8": 2,
+        "hit_rate_at_8": 1.0,
+        "strong_intent_interactions": 2,
+        "strong_hits_at_8": 2
+      }
+    ],
+    "case_details": [
+      {
+        "user_id": 3,
+        "product_id": 9,
+        "product_name": "iPhone 16 Pro Max 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 5,
+        "pop_rank": 2,
+        "predicted_rating": 5.0,
+        "cf_candidates_count": 6,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 3,
+        "product_id": 47,
+        "product_name": "Realme C65 128GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 6,
+        "pop_rank": 25,
+        "predicted_rating": 5.0,
+        "cf_candidates_count": 6,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 9,
+        "product_id": 8,
+        "product_name": "iPhone 15 Pro Max 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": null,
+        "pop_rank": 1,
+        "predicted_rating": null,
+        "cf_candidates_count": 0,
+        "hit_at_8": false
+      },
+      {
+        "user_id": 9,
+        "product_id": 9,
+        "product_name": "iPhone 16 Pro Max 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 1,
+        "pop_rank": 1,
+        "predicted_rating": 5.0,
+        "cf_candidates_count": 1,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 9,
+        "product_id": 15,
+        "product_name": "Samsung Galaxy S24 Ultra 5G 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 1,
+        "pop_rank": 1,
+        "predicted_rating": 5.0,
+        "cf_candidates_count": 1,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 9,
+        "product_id": 31,
+        "product_name": "OPPO Find N3 5G 512GB",
+        "true_weight": 15.0,
+        "is_strong_intent": true,
+        "cf_rank": null,
+        "pop_rank": 27,
+        "predicted_rating": null,
+        "cf_candidates_count": 0,
+        "hit_at_8": false
+      },
+      {
+        "user_id": 9,
+        "product_id": 42,
+        "product_name": "Realme GT 6 5G 512GB",
+        "true_weight": 10.0,
+        "is_strong_intent": true,
+        "cf_rank": null,
+        "pop_rank": 32,
+        "predicted_rating": null,
+        "cf_candidates_count": 0,
+        "hit_at_8": false
+      },
+      {
+        "user_id": 9,
+        "product_id": 45,
+        "product_name": "Realme 11 Pro 5G 256GB",
+        "true_weight": 15.0,
+        "is_strong_intent": true,
+        "cf_rank": 1,
+        "pop_rank": 35,
+        "predicted_rating": 5.0,
+        "cf_candidates_count": 1,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 9,
+        "product_id": 47,
+        "product_name": "Realme C65 128GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 1,
+        "pop_rank": 23,
+        "predicted_rating": 5.0,
+        "cf_candidates_count": 1,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 11,
+        "product_id": 15,
+        "product_name": "Samsung Galaxy S24 Ultra 5G 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 5,
+        "pop_rank": 3,
+        "predicted_rating": 5.0,
+        "cf_candidates_count": 6,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 11,
+        "product_id": 45,
+        "product_name": "Realme 11 Pro 5G 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 2,
+        "pop_rank": 40,
+        "predicted_rating": 15.0,
+        "cf_candidates_count": 6,
+        "hit_at_8": true
+      }
+    ]
+  }
+}

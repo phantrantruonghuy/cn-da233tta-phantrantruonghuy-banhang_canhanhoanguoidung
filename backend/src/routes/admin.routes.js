@@ -21,6 +21,7 @@ router.delete('/customers/:id', adminController.deleteCustomer);
 router.get('/orders', orderController.getAll);
 router.put('/orders/:id', adminController.updateOrder);
 router.patch('/orders/:id/status', orderController.updateStatus);
+router.patch('/orders/:id/confirm-payment', adminController.confirmOrderPayment);
 
 // Quản lý & Giám sát 3 bộ lọc gợi ý (Recommendation Engine: Popularity, Content-based, Collaborative)
 router.get('/recommendations/overview', adminController.getRecommendationOverview);

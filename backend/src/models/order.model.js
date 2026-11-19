@@ -1,6 +1,6 @@
 const { DataTypes } = require('sequelize');
 const sequelize = require('../config/db.config');
-const { ORDER_STATUS } = require('../constants');
+const { ORDER_STATUS, QR_PAYMENT_METHODS, QR_PAYMENT_TIMEOUT_MS } = require('../constants');
 
 const Order = sequelize.define('Order', {
     id: {
@@ -102,6 +102,20 @@ Order.prototype.toJSON = function () {
         phone: values.customerPhone || '',
         email: values.customerEmail || '',
         address: values.customerAddress || ''
+    };
+    const isQrPayment = QR_PAYMENT_METHODS.includes(String(values.paymentMethod || '').toLowerCase());
+    const createdTime = values.createdAt ? new Date(values.createdAt).getTime() : null;
+    const expiresAt = isQrPayment && createdTime && !Number.isNaN(createdTime)
+        ? new Date(createdTime + QR_PAYMENT_TIMEOUT_MS).toISOString()
+        : null;
+    const isAwaitingPayment = isQrPayment && values.status === ORDER_STATUS.PENDING && values.paymentStatus === 'unpaid';
+    const remainingMs = isAwaitingPayment && expiresAt ? Math.max(0, new Date(expiresAt).getTime() - Date.now()) : 0;
+    values.paymentInfo = {
+        isQrPayment,
+        isPaid: values.paymentStatus === 'paid',
+        expiresAt,
+        remainingSeconds: Math.ceil(remainingMs / 1000),
+        isExpired: Boolean(isAwaitingPayment && expiresAt && Date.now() > new Date(expiresAt).getTime())
     };
     if (Array.isArray(values.items)) {
         values.items = values.items.map(item => (typeof item.toJSON === 'function' ? item.toJSON() : item));

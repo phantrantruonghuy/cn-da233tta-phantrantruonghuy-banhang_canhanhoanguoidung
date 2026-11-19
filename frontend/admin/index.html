@@ -543,6 +543,7 @@
                                         <th>Khách hàng</th>
                                         <th>SĐT</th>
                                         <th>Tổng tiền</th>
+                                        <th>Thanh toán</th>
                                         <th>Trạng thái</th>
                                         <th>Ngày đặt</th>
                                         <th>Thao tác</th>
@@ -550,7 +551,7 @@
                                 </thead>
                                 <tbody id="ordersTable">
                                     <tr>
-                                        <td colspan="7" class="text-center text-muted">Chưa có đơn hàng nào</td>
+                                        <td colspan="8" class="text-center text-muted">Chưa có đơn hàng nào</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -834,11 +835,11 @@
                                 </div>
                                 <div>
                                     <h6 class="mb-1 fw-bold text-white d-flex align-items-center gap-2">
-                                        <i class="fas fa-heart text-danger"></i>
-                                        <span>Lọc Cộng Tác — Các cặp khách hàng có sản phẩm tương tác chung</span>
+                                        <i class="fas fa-bag-shopping text-warning"></i>
+                                        <span>Lọc Cộng Tác — Tiêu chí duy nhất: Sở thích mua hàng giống nhau</span>
                                     </h6>
                                     <small class="text-white-50" style="font-size: 0.88rem; line-height: 1.5; display: block;">
-                                        Chỉ ghép cặp khi 2 khách hàng có sản phẩm cùng tương tác. Gợi ý chéo lấy từ tất cả sản phẩm bên kia đã mua mà bên này chưa biết — đúng tinh thần "ai mua sản phẩm thì gợi ý cho nhau".
+                                        Chỉ ghép cặp khi 2 khách hàng có sản phẩm đã mua chung (Cosine Similarity). Gợi ý chéo lấy từ những sản phẩm bên kia đã mua mà người còn lại chưa mua.
                                     </small>
                                 </div>
                             </div>
@@ -1372,8 +1373,8 @@
                             <input type="text" class="form-control" id="orderAddress" required>
                         </div>
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Trạng thái <span class="text-danger">*</span></label>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Trạng thái đơn <span class="text-danger">*</span></label>
                                 <select class="form-control" id="orderStatus" required>
                                     <option value="pending">Chờ xác nhận</option>
                                     <option value="processing">Đang xử lý</option>
@@ -1382,7 +1383,15 @@
                                     <option value="cancelled">Đã hủy</option>
                                 </select>
                             </div>
-                            <div class="col-md-6 mb-3">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Thanh toán (<span id="orderPaymentMethodBadge">COD</span>)</label>
+                                <select class="form-control" id="orderPaymentStatus">
+                                    <option value="unpaid">Chưa thanh toán</option>
+                                    <option value="paid">Đã thanh toán</option>
+                                    <option value="refunded">Đã hoàn tiền</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
                                 <label class="form-label">Tổng tiền <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control" id="orderTotal" required min="0" step="1000">
                                 <small class="text-muted">Giá trị phải lớn hơn 0</small>
@@ -1396,6 +1405,9 @@
                     </form>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" id="btnAdminConfirmQrModal" class="btn btn-success me-auto d-none" onclick="confirmAdminQrOrderFromModal()">
+                        <i class="fas fa-qrcode me-1"></i> Xác nhận đã nhận tiền QR → Hoàn thành
+                    </button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
                     <button type="button" class="btn btn-primary" onclick="saveOrder()">
                         <i class="fas fa-save"></i> Cập nhật

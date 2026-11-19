@@ -54,12 +54,15 @@ const API_CONFIG = {
         ORDER_DETAIL: (id) => `/orders/${id}`,
         ORDER_TRACK: '/orders/track',
         MY_ORDERS: '/orders/my-orders',
+        ORDER_PAYMENT_STATUS: (id) => `/orders/${id}/payment-status`,
+        ORDER_CONFIRM_PAYMENT: (id) => `/orders/${id}/confirm-payment`,
         ORDER_CANCEL: (id) => `/orders/${id}/cancel`,
 
         ADMIN_STATS: '/admin/stats',
         ADMIN_REVENUE: '/admin/revenue',
         ADMIN_ORDERS: '/admin/orders',
         ADMIN_ORDER_STATUS: (id) => `/admin/orders/${id}/status`,
+        ADMIN_ORDER_CONFIRM_PAYMENT: (id) => `/admin/orders/${id}/confirm-payment`,
         ADMIN_CUSTOMERS: '/admin/customers',
 
         REVIEWS: '/reviews',
@@ -631,6 +634,18 @@ const OrderService = {
 
     async update(id, orderData) {
         return await httpClient.put(`/admin/orders/${id}`, orderData);
+    },
+
+    async getPaymentStatus(idOrCode) {
+        return await httpClient.get(API_CONFIG.ENDPOINTS.ORDER_PAYMENT_STATUS(encodeURIComponent(idOrCode)));
+    },
+
+    async confirmPayment(idOrCode, payload = {}) {
+        return await httpClient.post(API_CONFIG.ENDPOINTS.ORDER_CONFIRM_PAYMENT(encodeURIComponent(idOrCode)), payload);
+    },
+
+    async adminConfirmPayment(id, payload = {}) {
+        return await httpClient.patch(API_CONFIG.ENDPOINTS.ADMIN_ORDER_CONFIRM_PAYMENT(id), payload);
     }
 };
 
@@ -772,6 +787,9 @@ const PersonalizationService = {
     },
     async getRecommendations(type = 'hybrid', limit = 8) {
         return await httpClient.get('/personalization/recommendations', { type, limit });
+    },
+    async getRecommendationTags() {
+        return await httpClient.get('/personalization/recommendations/tags');
     },
     async getOnboardingStatus() {
         return await httpClient.get('/personalization/onboarding-status');

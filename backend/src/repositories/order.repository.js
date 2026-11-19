@@ -1,5 +1,6 @@
 const { Order, OrderItem, Product, Accessory, sequelize } = require('../models');
 const { Op } = require('sequelize');
+const { ORDER_STATUS, PAYMENT_STATUS, QR_PAYMENT_METHODS, QR_PAYMENT_TIMEOUT_MS } = require('../constants');
 
 class OrderRepository {
     async findById(id) {
@@ -13,6 +14,16 @@ class OrderRepository {
             where: { code },
             include: [{ model: OrderItem, as: 'items' }]
         });
+    }
+
+    async findByIdOrCode(idOrCode) {
+        const raw = String(idOrCode ?? '').trim();
+        if (!raw) return null;
+        if (/^\d+$/.test(raw)) {
+            const byId = await this.findById(Number(raw));
+            if (byId) return byId;
+        }
+        return await this.findByCode(raw);
     }
 
     async findByCodeOrPhone(keyword) {
@@ -203,10 +214,15 @@ class OrderRepository {
                 await this._adjustStockForItems(order.items || [], 'deduct', transaction);
             }
 
-            await order.update({
+            const updatePayload = {
                 ...extraFields,
                 status: nextStatus
-            }, { transaction });
+            };
+            if (previousStatus !== 'cancelled' && nextStatus === 'cancelled' && order.paymentStatus === PAYMENT_STATUS.PAID && extraFields.paymentStatus === undefined) {
+                updatePayload.paymentStatus = PAYMENT_STATUS.REFUNDED;
+            }
+
+            await order.update(updatePayload, { transaction });
 
             await transaction.commit();
             return await this.findById(order.id);
@@ -214,6 +230,66 @@ class OrderRepository {
             await transaction.rollback();
             throw error;
         }
+    }
+
+    async confirmPayment(id, { paymentStatus = PAYMENT_STATUS.PAID, status = ORDER_STATUS.COMPLETED, note } = {}) {
+        const transaction = await sequelize.transaction();
+        try {
+            const queryOpts = {
+                include: [{ model: OrderItem, as: 'items' }],
+                transaction
+            };
+            if (transaction && transaction.LOCK) {
+                queryOpts.lock = transaction.LOCK.UPDATE;
+            }
+
+            const order = await Order.findByPk(id, queryOpts);
+            if (!order) {
+                await transaction.rollback();
+                return null;
+            }
+
+            if (order.status === ORDER_STATUS.CANCELLED) {
+                await this._adjustStockForItems(order.items || [], 'deduct', transaction);
+            }
+
+            const updatePayload = {
+                paymentStatus,
+                status
+            };
+            if (note !== undefined) {
+                updatePayload.note = note;
+            }
+
+            await order.update(updatePayload, { transaction });
+            await transaction.commit();
+            return await this.findById(order.id);
+        } catch (error) {
+            await transaction.rollback();
+            throw error;
+        }
+    }
+
+    async expireStaleQrOrders(timeoutMs = QR_PAYMENT_TIMEOUT_MS) {
+        const cutoff = new Date(Date.now() - Number(timeoutMs || QR_PAYMENT_TIMEOUT_MS));
+        const staleOrders = await Order.findAll({
+            where: {
+                paymentMethod: { [Op.in]: QR_PAYMENT_METHODS },
+                status: ORDER_STATUS.PENDING,
+                paymentStatus: PAYMENT_STATUS.UNPAID,
+                createdAt: { [Op.lt]: cutoff }
+            },
+            attributes: ['id', 'note']
+        });
+
+        let expiredCount = 0;
+        for (const stale of staleOrders) {
+            const timeoutNote = 'Hệ thống tự động hủy đơn do quá hạn thanh toán QR (15 phút)';
+            const updatedNote = stale.note ? `${stale.note} | ${timeoutNote}` : timeoutNote;
+            await this.updateStatus(stale.id, ORDER_STATUS.CANCELLED, { note: updatedNote });
+            expiredCount += 1;
+        }
+        return expiredCount;
     }
 
     async count() {

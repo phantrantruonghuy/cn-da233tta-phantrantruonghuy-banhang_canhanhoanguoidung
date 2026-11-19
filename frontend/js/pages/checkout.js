@@ -462,10 +462,10 @@ async function handleCheckout(e) {
         total
     };
 
-    const submitBtn = document.querySelector('button[onclick="placeOrder()"]') || document.querySelector('#checkoutForm button[type="submit"]');
+    const submitBtn = document.getElementById('btnPlaceOrder') || document.querySelector('button[onclick="placeOrder()"]') || document.querySelector('#checkoutForm button[type="submit"]');
     if (submitBtn) {
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang xử lý đơn hàng...';
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang tạo đơn hàng...';
     }
 
     try {
@@ -495,17 +495,33 @@ async function handleCheckout(e) {
         sessionStorage.removeItem('tgdd_cart_discount');
         await CartService.clearCart();
 
-        // Chuyển hướng tới trang thông báo thành công
+        // Chuyển hướng tới trang chi tiết đơn / thanh toán QR
         window.location.href = `order-success.html?code=${encodeURIComponent(orderCode)}`;
     } catch (err) {
         alert(err.message || 'Đặt hàng thất bại. Vui lòng thử lại!');
         if (submitBtn) {
             submitBtn.disabled = false;
-            submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Đặt hàng';
+            updatePaymentMethodUI();
         }
     }
 
     return false;
+}
+
+function updatePaymentMethodUI() {
+    const method = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'cod';
+    const isQr = method === 'banking' || method === 'momo';
+    const hintEl = document.getElementById('qrPaymentPreviewHint');
+    const submitBtn = document.getElementById('btnPlaceOrder');
+
+    if (hintEl) {
+        hintEl.classList.toggle('d-none', !isQr);
+    }
+    if (submitBtn && !submitBtn.disabled) {
+        submitBtn.innerHTML = isQr
+            ? '<i class="fas fa-qrcode me-1"></i> Đặt hàng & Thanh toán QR'
+            : '<i class="fas fa-check-circle"></i> Đặt hàng';
+    }
 }
 
 /**
@@ -518,6 +534,11 @@ function placeOrder() {
 document.addEventListener('DOMContentLoaded', function() {
     initVietnamAddressSelectors();
     loadCheckoutCart();
+    updatePaymentMethodUI();
+
+    document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
+        radio.addEventListener('change', updatePaymentMethodUI);
+    });
 
     const checkoutForm = document.getElementById('checkoutForm');
     if (checkoutForm) {

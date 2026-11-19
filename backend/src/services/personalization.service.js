@@ -160,14 +160,17 @@ class PersonalizationService {
         let score = 20; // Điểm cơ sở
         const matchReasons = [];
 
-        // Câu 1: Thương hiệu yêu thích (favoriteBrands)
+        // Câu 1: Thương hiệu yêu thích từ Khảo sát (favoriteBrands) vs Hãng từng mua trong lịch sử (historyBrands)
         const favoriteBrands = Array.isArray(criteria.favoriteBrands) ? criteria.favoriteBrands : [];
-        if (favoriteBrands.length > 0) {
-            const matchedBrand = favoriteBrands.some(b => String(b).toLowerCase() === String(p.brand || '').toLowerCase());
-            if (matchedBrand) {
-                score += 22;
-                matchReasons.push(`Đúng hãng ${p.brand}`);
-            }
+        const historyBrands = Array.isArray(criteria.historyBrands) ? criteria.historyBrands : [];
+        const pBrandLower = String(p.brand || '').toLowerCase();
+        const matchedSurveyBrand = favoriteBrands.some(b => String(b).toLowerCase() === pBrandLower);
+        if (matchedSurveyBrand) {
+            score += 22;
+            matchReasons.push(`Đúng hãng ${p.brand}`);
+        } else if (historyBrands.some(b => String(b).toLowerCase() === pBrandLower)) {
+            score += 10;
+            matchReasons.push(`Cùng hãng đã mua (${p.brand})`);
         }
 
         // Câu 2: Khoảng ngân sách (minBudget, maxBudget)
@@ -180,6 +183,8 @@ class PersonalizationService {
                 matchReasons.push('Đúng tầm ngân sách');
             } else if (price >= minBudget * 0.75 && price <= (effectiveMax === Infinity ? Infinity : effectiveMax * 1.25)) {
                 score += 7;
+            } else if ((effectiveMax !== Infinity && price > effectiveMax * 1.35) || (minBudget > 0 && price < minBudget * 0.45)) {
+                score -= 10;
             }
         }
 
@@ -246,7 +251,7 @@ class PersonalizationService {
         if (p.hot) score += 2;
         if (p.bestSelling) score += 2;
 
-        const matchPercent = Math.min(99, Math.max(60, Math.round(score)));
+        const matchPercent = Math.min(99, Math.max(40, Math.round(score)));
         return {
             ...p,
             specs,
@@ -352,14 +357,19 @@ class PersonalizationService {
             prefBrands = [];
         }
 
-        let targetBrands = [...prefBrands];
+        const surveyBrands = [...prefBrands];
+        let historyOnlyBrands = [];
         let minBudget = Number(pref?.minBudget || 0);
         let maxBudget = Number(pref?.maxBudget || 0);
 
         if (interactedProducts.length > 0) {
-            // Trích xuất hãng từ hành vi tích cực (Đã mua, Đánh giá tốt 5 sao, Xem nhiều >= 50s, Thả tim/Lưu)
-            const historyBrands = interactedProducts.map(p => p.brand).filter(Boolean);
-            targetBrands = [...new Set([...targetBrands, ...historyBrands])];
+            // Tách hãng từ lịch sử mua/xem tích cực (ưu tiên xếp sau hãng khảo sát chính thức)
+            const surveyBrandSet = new Set(surveyBrands.map(b => String(b).toLowerCase()));
+            historyOnlyBrands = [...new Set(
+                interactedProducts
+                    .map(p => p.brand)
+                    .filter(b => b && !surveyBrandSet.has(String(b).toLowerCase()))
+            )];
 
             if (minBudget === 0 && maxBudget === 0) {
                 const avgPrice = interactedProducts.reduce((sum, p) => sum + Number(p.price || 0), 0) / interactedProducts.length;
@@ -370,8 +380,11 @@ class PersonalizationService {
             }
         }
 
+        const primaryBrandsForSplit = surveyBrands.length > 0 ? surveyBrands : historyOnlyBrands;
+
         const criteria = {
-            favoriteBrands: targetBrands,
+            favoriteBrands: surveyBrands,
+            historyBrands: historyOnlyBrands,
             minBudget,
             maxBudget,
             usageNeeds: surveyData.usageNeeds || [],
@@ -393,7 +406,11 @@ class PersonalizationService {
         });
 
         scoredProducts.sort((a, b) => b._rankScore - a._rankScore);
-        return this.applyBrandExplorationSplit(scoredProducts, targetBrands, limit);
+        return this.applyBrandExplorationSplit(scoredProducts, primaryBrandsForSplit, limit).map(p => ({
+            ...p,
+            recommendationSource: 'content',
+            recommendationLabel: 'Lọc nội dung'
+        }));
     }
 
     /**
@@ -403,15 +420,15 @@ class PersonalizationService {
      * sau đó dự đoán điểm quan tâm cho các sản phẩm mà người dùng hiện tại chưa mua/xem.
      */
     async recommendByCollaborative(userId, limit = 8) {
-        const interactedIds = await personalizationRepo.getUserInteractedProductIds(userId);
+        const purchasedIds = await personalizationRepo.getUserPurchasedProductIds(userId);
         
-        // Nếu user mới toanh chưa có tương tác nào -> Tự động chuyển tiếp sang Lọc nội dung / Độ phổ biến
-        if (interactedIds.length === 0) {
+        // Nếu user mới chưa có lịch sử mua hàng -> Tự động chuyển tiếp sang Lọc nội dung / Độ phổ biến
+        if (purchasedIds.length === 0) {
             return await this.recommendByContent(userId, limit);
         }
 
-        // Bước 1 & 2: Tìm người dùng tương đồng bằng Cosine Similarity và tính điểm dự đoán cho sản phẩm ứng viên
-        let candidates = await personalizationRepo.getCollaborativeRecommendationsByCosine(userId, interactedIds, limit);
+        // Bước 1 & 2: Tìm người dùng có sở thích mua giống nhau bằng Cosine Similarity và gợi ý sản phẩm đối phương đã mua mà user chưa mua
+        let candidates = await personalizationRepo.getCollaborativeRecommendationsByCosine(userId, purchasedIds, limit);
 
         // Nếu ma trận thưa (chưa đủ dữ liệu cộng tác), bổ sung thêm bằng Lọc nội dung để đủ 8 sản phẩm
         if (candidates.length < limit) {
@@ -430,61 +447,223 @@ class PersonalizationService {
     }
 
     /**
+     * BỘ LỌC KẾT HỢP CÓ TRỌNG SỐ (Weighted Hybrid Filtering)
+     * Kết hợp đồng thời 3 mô hình thành 1 điểm tổng hợp duy nhất:
+     * - Khi có dữ liệu Lọc cộng tác: 45% Collaborative (Cosine) + 35% Content-Based + 20% Popularity
+     * - Khi Cold-start (chưa có láng giềng cộng tác): 70% Content-Based + 30% Popularity
+     * - Khi khách vãng lai chưa có hồ sơ: 100% Popularity
+     */
+    async recommendByHybrid(userId = null, limit = 8) {
+        const maxLimit = limit === null || limit === 'all' ? 200 : Math.min(Number(limit) || 8, 200);
+        const poolLimit = 100;
+
+        let purchasedIds = [];
+        let collabPure = [];
+        let contentList = [];
+
+        const popList = await this.recommendByPopularity(poolLimit);
+
+        if (userId) {
+            purchasedIds = await personalizationRepo.getUserPurchasedProductIds(userId);
+            const [cPure, cContent] = await Promise.all([
+                purchasedIds.length > 0
+                    ? personalizationRepo.getCollaborativeRecommendationsByCosine(userId, purchasedIds, poolLimit)
+                    : Promise.resolve([]),
+                this.recommendByContent(userId, poolLimit)
+            ]);
+            collabPure = cPure || [];
+            contentList = cContent || [];
+        }
+
+        const hasCollab = collabPure.length > 0;
+        const hasContent = contentList.length > 0;
+
+        const weights = hasCollab
+            ? { collaborative: 0.35, content: 0.45, popularity: 0.20 }
+            : (hasContent
+                ? { collaborative: 0.0, content: 0.70, popularity: 0.30 }
+                : { collaborative: 0.0, content: 0.0, popularity: 1.0 });
+
+        const maxCollabScore = collabPure.reduce((mx, p) => Math.max(mx, Number(p.collaborativeScore || 0)), 0);
+        const maxPopScore = popList.reduce((mx, p) => Math.max(mx, Number(p.popularityScore || 0)), 0);
+
+        const candidateMap = new Map();
+        const ensureEntry = (prod) => {
+            const pid = Number(prod.id);
+            if (!candidateMap.has(pid)) {
+                candidateMap.set(pid, {
+                    product: prod,
+                    cfNorm: 0,
+                    cbNorm: 0,
+                    popNorm: 0,
+                    cosineSimilarity: null,
+                    collaborativeScore: null,
+                    contentMatchScore: null,
+                    popularityScore: null,
+                    reasons: []
+                });
+            }
+            return candidateMap.get(pid);
+        };
+
+        collabPure.forEach(p => {
+            const entry = ensureEntry(p);
+            const rawCf = Number(p.collaborativeScore || 0);
+            const normScore = maxCollabScore > 0 ? (rawCf / maxCollabScore) : 0;
+            const cosSim = Number(p.cosineSimilarity || 0);
+            entry.cfNorm = Math.min(1, Math.max(0, 0.50 * normScore + 0.50 * cosSim));
+            entry.cosineSimilarity = cosSim;
+            entry.collaborativeScore = rawCf;
+            if (Array.isArray(p.matchReasons)) entry.reasons.push(...p.matchReasons);
+        });
+
+        contentList.forEach(p => {
+            const entry = ensureEntry(p);
+            const mScore = Number(p.matchScore || 40);
+            entry.cbNorm = Math.min(1, Math.max(0, (mScore - 40) / 59));
+            entry.contentMatchScore = mScore;
+            if (Array.isArray(p.matchReasons)) entry.reasons.push(...p.matchReasons);
+        });
+
+        popList.forEach(p => {
+            const entry = ensureEntry(p);
+            const pScore = Number(p.popularityScore || 0);
+            entry.popNorm = maxPopScore > 0 ? Math.min(1, Math.max(0, pScore / maxPopScore)) : 0;
+            entry.popularityScore = pScore;
+        });
+
+        const purchasedSet = new Set(purchasedIds.map(Number));
+        const labelMap = {
+            collaborative: 'Lọc cộng tác',
+            content: 'Lọc nội dung',
+            popularity: 'Độ phổ biến'
+        };
+
+        const ranked = Array.from(candidateMap.values()).map(entry => {
+            const pid = Number(entry.product.id);
+            const rawWeighted =
+                weights.collaborative * entry.cfNorm +
+                weights.content * entry.cbNorm +
+                weights.popularity * entry.popNorm;
+
+            const seenPenalty = purchasedSet.has(pid) ? 0.08 : 0;
+            const finalScore = Math.max(0, rawWeighted - seenPenalty);
+            const hybridScore = Math.min(99, Math.max(50, Math.round(50 + finalScore * 49)));
+
+            const sources = [];
+            if (entry.cfNorm > 0 && weights.collaborative > 0) sources.push('collaborative');
+            if (entry.cbNorm > 0 && weights.content > 0) sources.push('content');
+            if (entry.popNorm > 0 && weights.popularity > 0) sources.push('popularity');
+            if (sources.length === 0) sources.push('popularity');
+
+            const sourceLabels = sources.map(s => labelMap[s]);
+            const uniqueReasons = Array.from(new Set(entry.reasons.filter(Boolean))).slice(0, 2);
+            if (uniqueReasons.length === 0) {
+                uniqueReasons.push(`Kết hợp ${sourceLabels.join(' + ')}`);
+            }
+
+            return {
+                ...entry.product,
+                recommendationSource: 'hybrid',
+                recommendationLabel: 'Kết hợp Hybrid',
+                recommendationSources: sources,
+                recommendationLabels: sourceLabels,
+                hybridScore,
+                matchScore: hybridScore,
+                matchReasons: uniqueReasons,
+                hybridWeights: weights,
+                hybridBreakdown: {
+                    collaborative: {
+                        normalized: Number(entry.cfNorm.toFixed(3)),
+                        weight: weights.collaborative,
+                        cosineSimilarity: entry.cosineSimilarity,
+                        collaborativeScore: entry.collaborativeScore
+                    },
+                    content: {
+                        normalized: Number(entry.cbNorm.toFixed(3)),
+                        weight: weights.content,
+                        contentMatchScore: entry.contentMatchScore
+                    },
+                    popularity: {
+                        normalized: Number(entry.popNorm.toFixed(3)),
+                        weight: weights.popularity,
+                        popularityScore: entry.popularityScore
+                    },
+                    rawWeightedScore: Number(finalScore.toFixed(4))
+                },
+                _sortKey: finalScore
+            };
+        });
+
+        ranked.sort((a, b) => b._sortKey - a._sortKey);
+        return ranked.slice(0, maxLimit).map((item, idx) => {
+            const { _sortKey, ...clean } = item;
+            return {
+                ...clean,
+                hybridRank: idx + 1
+            };
+        });
+    }
+
+    /**
      * TỔNG HỢP GỢI Ý CÁ NHÂN HÓA (Recommendation Router & Hybrid Filtering)
      * Cho phép truyền query: ?type=popularity | content | collaborative | hybrid
      */
     async getRecommendations(userId, type = 'hybrid', limit = 8) {
-        limit = Math.min(Number(limit) || 8, 20);
+        const effectiveLimit = limit === 'all' ? 200 : Math.min(Number(limit) || 8, 200);
 
-        switch (type.toLowerCase()) {
+        switch (String(type || 'hybrid').toLowerCase()) {
             case 'popularity':
-                return await this.recommendByPopularity(limit);
+                return await this.recommendByPopularity(effectiveLimit);
 
             case 'content':
-                return await this.recommendByContent(userId, limit);
+                return await this.recommendByContent(userId, effectiveLimit);
 
             case 'collaborative':
-                return await this.recommendByCollaborative(userId, limit);
+                return await this.recommendByCollaborative(userId, effectiveLimit);
 
             case 'hybrid':
-            default: {
-                // HYBRID: Kết hợp cả 3 bộ lọc theo tỷ lệ: Cộng tác + Nội dung + Độ phổ biến
-                const [collabList, contentList, popList] = await Promise.all([
-                    this.recommendByCollaborative(userId, limit),
-                    this.recommendByContent(userId, limit),
-                    this.recommendByPopularity(limit)
-                ]);
-
-                const combined = [];
-                const seenIds = new Set();
-
-                // 1. Ưu tiên Lọc cộng tác trước
-                collabList.forEach(p => {
-                    if (!seenIds.has(p.id)) {
-                        seenIds.add(p.id);
-                        combined.push(p);
-                    }
-                });
-
-                // 2. Bổ sung Lọc nội dung
-                contentList.forEach(p => {
-                    if (!seenIds.has(p.id)) {
-                        seenIds.add(p.id);
-                        combined.push(p);
-                    }
-                });
-
-                // 3. Bổ sung Lọc độ phổ biến nếu còn thiếu
-                popList.forEach(p => {
-                    if (!seenIds.has(p.id)) {
-                        seenIds.add(p.id);
-                        combined.push(p);
-                    }
-                });
-
-                return combined.slice(0, limit);
-            }
+            default:
+                return await this.recommendByHybrid(userId, effectiveLimit);
         }
+    }
+
+    /**
+     * Lấy bản đồ nhãn Hybrid & nguồn bộ lọc cho toàn bộ sản phẩm (Trang Sản phẩm hiển thị FULL)
+     */
+    async getProductRecommendationTags(userId = null) {
+        const hybridList = await this.recommendByHybrid(userId, 200);
+        const tagsByProductId = {};
+
+        hybridList.forEach(item => {
+            const pid = String(item.id);
+            tagsByProductId[pid] = {
+                productId: Number(item.id),
+                primarySource: 'hybrid',
+                primaryLabel: 'Kết hợp Hybrid',
+                sources: item.recommendationSources || ['popularity'],
+                labels: item.recommendationLabels || ['Độ phổ biến'],
+                hybridScore: item.hybridScore || item.matchScore || null,
+                hybridRank: item.hybridRank || null,
+                hybridWeights: item.hybridWeights || null,
+                hybridBreakdown: item.hybridBreakdown || null,
+                matchReasons: item.matchReasons || []
+            };
+        });
+
+        const weights = hybridList[0]?.hybridWeights || {
+            collaborative: 0,
+            content: 0,
+            popularity: 1
+        };
+
+        return {
+            mode: 'weighted_hybrid',
+            weights,
+            totalHybridProducts: hybridList.length,
+            tagsByProductId,
+            hybridProducts: hybridList
+        };
     }
 
     // ==========================================
@@ -748,7 +927,11 @@ class PersonalizationService {
             .map(p => this.scoreProductByCriteria(p, criteria))
             .sort((a, b) => b.matchScore - a.matchScore);
 
-        const scoredProducts = this.applyBrandExplorationSplit(scoredAll, favoriteBrands, limit);
+        const scoredProducts = this.applyBrandExplorationSplit(scoredAll, favoriteBrands, limit).map(p => ({
+            ...p,
+            recommendationSource: 'content',
+            recommendationLabel: 'Lọc nội dung'
+        }));
 
         return {
             products: scoredProducts,

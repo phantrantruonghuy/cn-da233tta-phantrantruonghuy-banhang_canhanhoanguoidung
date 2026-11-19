@@ -203,19 +203,39 @@ function renderUserOrders(filterStatus = 'all') {
     ordersListEl.innerHTML = filtered.map(order => {
         const st = orderStatusMap[order.status] || { label: order.status || 'Đang xử lý', class: 'bg-secondary text-white' };
         const orderCode = order.code || order.id || order._id;
-        const canCancel = order.status === 'pending';
+        const method = String(order.paymentMethod || 'cod').toLowerCase();
+        const isQrMethod = method === 'banking' || method === 'momo';
+        const isUnpaidQrPending = isQrMethod && order.status === 'pending' && order.paymentStatus !== 'paid';
+        const payBadgeMap = {
+            paid: { label: 'Đã thanh toán', cls: 'bg-success bg-opacity-10 text-success border border-success' },
+            refunded: { label: 'Đã hoàn tiền', cls: 'bg-secondary bg-opacity-10 text-secondary border border-secondary' },
+            unpaid: { label: isQrMethod ? 'Chờ thanh toán QR' : 'Chưa thanh toán', cls: 'bg-warning bg-opacity-25 text-dark border border-warning' }
+        };
+        const payBadge = payBadgeMap[order.paymentStatus || 'unpaid'] || payBadgeMap.unpaid;
+        const canCancel = order.status === 'pending' && order.paymentStatus !== 'paid';
         const canRepurchase = order.status === 'cancelled';
         return `
             <div class="card mb-3 shadow-sm border-0">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap mb-2">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                         <h6 class="fw-bold mb-0">Đơn hàng #${orderCode}</h6>
-                        <span class="badge ${st.class}">${st.label}</span>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span class="badge ${payBadge.cls}">${payBadge.label}</span>
+                            <span class="badge ${st.class}">${st.label}</span>
+                        </div>
                     </div>
-                    <p class="text-muted small mb-2">Ngày đặt: ${order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</p>
+                    <p class="text-muted small mb-2">
+                        Ngày đặt: ${order.createdAt ? new Date(order.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}
+                        • Phương thức: <strong>${method.toUpperCase()}</strong>
+                    </p>
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                         <span class="fw-bold text-danger">${formatPrice(order.total || 0)}</span>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex flex-wrap gap-2">
+                            ${isUnpaidQrPending ? `
+                                <a class="btn btn-sm btn-success" href="order-success.html?code=${encodeURIComponent(orderCode)}">
+                                    <i class="fas fa-qrcode me-1"></i>Thanh toán QR ngay
+                                </a>
+                            ` : ''}
                             ${canCancel ? `
                                 <button class="btn btn-sm btn-outline-danger" onclick="cancelUserOrder(${order.id}, '${orderCode}')">
                                     <i class="fas fa-times-circle me-1"></i>Hủy đơn
@@ -422,13 +442,22 @@ async function viewOrderDetail(orderCode) {
         const res = await OrderService.track(orderCode);
         const order = (res && (res.data || res.order || res)) || {};
 
+        const payLabel = order.paymentStatus === 'paid'
+            ? '<span class="badge bg-success">Đã thanh toán</span>'
+            : (order.paymentStatus === 'refunded'
+                ? '<span class="badge bg-secondary">Đã hoàn tiền</span>'
+                : '<span class="badge bg-warning text-dark">Chưa thanh toán</span>');
+        const stInfo = orderStatusMap[order.status] || { label: order.status || 'Đang xử lý', class: 'bg-secondary text-white' };
+
         content.innerHTML = `
             <div class="mb-3">
                 <h6><strong>Mã đơn hàng:</strong> #${orderCode}</h6>
                 <p class="mb-1"><strong>Khách hàng:</strong> ${order.customer?.name || ''}</p>
                 <p class="mb-1"><strong>Số điện thoại:</strong> ${order.customer?.phone || ''}</p>
                 <p class="mb-1"><strong>Địa chỉ:</strong> ${order.customer?.address || ''}</p>
-                <p class="mb-1"><strong>Thanh toán:</strong> ${(order.paymentMethod || 'COD').toUpperCase()}</p>
+                <p class="mb-1"><strong>Phương thức:</strong> ${(order.paymentMethod || 'COD').toUpperCase()}</p>
+                <p class="mb-1"><strong>Thanh toán:</strong> ${payLabel}</p>
+                <p class="mb-1"><strong>Trạng thái đơn:</strong> <span class="badge ${stInfo.class}">${stInfo.label}</span></p>
             </div>
             <h6>Danh sách sản phẩm:</h6>
             <div class="table-responsive">

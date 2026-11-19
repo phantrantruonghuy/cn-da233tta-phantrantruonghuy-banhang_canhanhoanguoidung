@@ -321,9 +321,20 @@
     <!-- Personalized Recommendations Section (4 Recommender Filters + Onboarding Survey Trigger) -->
     <section class="personalized-section py-5" id="personalizedSection">
         <div class="container">
-            <h3 class="mb-4" id="personalizedSectionTitle">
-                <i class="fas fa-magic text-primary" id="personalizedSectionIcon"></i> <span id="personalizedSectionHeading">Gợi ý dành riêng cho bạn</span>
-            </h3>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h3 class="mb-1" id="personalizedSectionTitle">
+                        <i class="fas fa-magic text-primary" id="personalizedSectionIcon"></i> <span id="personalizedSectionHeading">Gợi ý thông minh cho bạn (Hybrid AI)</span>
+                    </h3>
+                    <small class="text-muted" id="personalizedSubtitle">Kết hợp có trọng số 3 mô hình: Lọc cộng tác (35%) + Lọc nội dung (45%) + Độ phổ biến (20%)</small>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2" id="personalizedFilterLegend">
+                    <span class="badge bg-dark text-warning"><i class="fas fa-layer-group me-1"></i>Hybrid Tổng hợp</span>
+                    <span class="badge bg-success text-white"><i class="fas fa-users me-1"></i>Lọc cộng tác</span>
+                    <span class="badge bg-primary text-white"><i class="fas fa-bullseye me-1"></i>Lọc nội dung</span>
+                    <span class="badge bg-warning text-dark"><i class="fas fa-fire-alt me-1"></i>Độ phổ biến</span>
+                </div>
+            </div>
             <div class="personalized-header-card p-4 rounded-4 shadow-sm mb-4 d-none">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                     <div>
@@ -890,8 +901,8 @@
     <script src="js/components/footer.js"></script>
     <script src="js/settings-loader.js"></script>
     <script src="js/auth.js?v=20261023_logout"></script>
-    <script src="js/main.js"></script>
-    <script src="js/pages/home.js?v=20261023_clean"></script>
+    <script src="js/main.js?v=20261119"></script>
+    <script src="js/pages/home.js?v=20261119"></script>
     
     
     

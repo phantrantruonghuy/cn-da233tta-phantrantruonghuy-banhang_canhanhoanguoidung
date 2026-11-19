@@ -1,13 +1,21 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+import json
+import os
 import pandas as pd
 import numpy as np
 import pymysql
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
+from collaborative_model import UserBasedCosineCF
+
 app = Flask(__name__)
 CORS(app)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+TRAINED_MODEL_PATH = os.path.join(BASE_DIR, 'models', 'cf_cosine_model.pkl')
+EVAL_REPORT_PATH = os.path.join(BASE_DIR, 'models', 'evaluation_report.json')
 
 # 1. Cấu hình kết nối tới Database MySQL của dự án trên XAMPP
 DB_CONFIG = {
@@ -63,36 +71,20 @@ def get_products_dataframe():
     )
     return df
 
-# 3. Dùng Pandas tổng hợp lịch sử tương tác (Xem, Yêu thích, Đánh giá, Mua hàng)
+# 3. Dùng Pandas tổng hợp lịch sử MUA HÀNG cho Lọc cộng tác (1 tiêu chí duy nhất: Orders != cancelled)
 def get_interactions_dataframe():
     conn = get_connection()
     records = []
 
-    # Nguồn 1: Lịch sử click xem sản phẩm (Trọng số: 1.0 - 2.0 điểm)
-    df_views = pd.read_sql("SELECT user_id, product_id, view_count FROM user_browsing_history", conn)
-    for _, r in df_views.iterrows():
-        w = 2.0 if int(r['view_count'] or 1) >= 3 else 1.0
-        records.append({'user_id': int(r['user_id']), 'product_id': int(r['product_id']), 'score': w})
-
-    # Nguồn 2: Thả tim / Yêu thích (Trọng số: 3.0 điểm)
-    df_wish = pd.read_sql("SELECT user_id, product_id FROM user_wishlists", conn)
-    for _, r in df_wish.iterrows():
-        records.append({'user_id': int(r['user_id']), 'product_id': int(r['product_id']), 'score': 3.0})
-
-    # Nguồn 3: Đánh giá sao (Trọng số: 1.0 - 5.0 điểm)
-    df_rev = pd.read_sql("SELECT user_id, product_id, rating FROM reviews WHERE user_id IS NOT NULL AND product_id IS NOT NULL", conn)
-    for _, r in df_rev.iterrows():
-        records.append({'user_id': int(r['user_id']), 'product_id': int(r['product_id']), 'score': float(r['rating'] or 5)})
-
-    # Nguồn 4: Đặt mua hàng (Trọng số: 5.0 điểm)
-        df_ord = pd.read_sql("""
+    df_ord = pd.read_sql("""
         SELECT o.user_id, oi.product_id, oi.quantity
         FROM orders o
         INNER JOIN order_items oi ON o.id = oi.order_id
         WHERE o.user_id IS NOT NULL AND oi.product_id IS NOT NULL AND o.order_status != 'cancelled'
     """, conn)
     for _, r in df_ord.iterrows():
-        records.append({'user_id': int(r['user_id']), 'product_id': int(r['product_id']), 'score': 5.0})
+        qty = min(3, max(1, int(r['quantity'] or 1)))
+        records.append({'user_id': int(r['user_id']), 'product_id': int(r['product_id']), 'score': 5.0 * qty})
 
     conn.close()
     if not records:
@@ -149,42 +141,46 @@ def recommend_content_based(user_id, df_products, df_inter, limit=8):
 # =========================================================================
 # THUẬT TOÁN 3: USER-BASED COLLABORATIVE FILTERING (Cosine Similarity)
 # =========================================================================
+def load_trained_cf_model():
+    if os.path.exists(TRAINED_MODEL_PATH):
+        try:
+            return UserBasedCosineCF.load(TRAINED_MODEL_PATH)
+        except Exception:
+            return None
+    return None
+
+
 def recommend_collaborative(user_id, df_products, df_inter, limit=8):
+    trained_model = load_trained_cf_model()
+    if trained_model is not None and user_id in trained_model.user_to_idx:
+        preds = trained_model.predict_for_user(user_id, limit=limit)
+        if preds:
+            pred_map = {p['product_id']: p for p in preds}
+            top_ids = [p['product_id'] for p in preds]
+            df_top = df_products[df_products['id'].isin(top_ids)].copy()
+            df_top['collaborative_cosine_score'] = df_top['id'].map(lambda pid: pred_map[int(pid)]['collaborative_score'])
+            df_top['predicted_rating'] = df_top['id'].map(lambda pid: pred_map[int(pid)]['predicted_rating'])
+            df_top['cosine_similarity'] = df_top['id'].map(lambda pid: pred_map[int(pid)]['cosine_similarity'])
+            df_top = df_top.sort_values(by=['collaborative_cosine_score', 'predicted_rating'], ascending=False)
+            return df_top[['id', 'name', 'brand', 'price', 'ram', 'storage', 'rating', 'image', 'collaborative_cosine_score', 'predicted_rating', 'cosine_similarity']].to_dict(orient='records')
+
     if df_inter.empty or user_id not in df_inter['user_id'].values:
         return recommend_popularity(df_products, limit)
 
-    # Xây dựng ma trận User - Item
-    matrix = df_inter.pivot(index='user_id', columns='product_id', values='score').fillna(0)
-
-    # Tính độ tương đồng Cosine giữa các User
-    user_cosine = cosine_similarity(matrix)
-    user_sim_df = pd.DataFrame(user_cosine, index=matrix.index, columns=matrix.index)
-
-    # Lấy độ tương đồng của user_id với những người dùng khác
-    similar_users = user_sim_df[user_id].drop(index=user_id, errors='ignore')
-    similar_users = similar_users[similar_users > 0]
-
-    if similar_users.empty:
+    inter_renamed = df_inter.rename(columns={'score': 'weight'})
+    cf_model = UserBasedCosineCF(top_k_neighbors=20, min_neighbor_rating=1.0).fit(inter_renamed)
+    preds = cf_model.predict_for_user(user_id, limit=limit)
+    if not preds:
         return recommend_content_based(user_id, df_products, df_inter, limit)
 
-    # Dự đoán điểm quan tâm sản phẩm từ các người dùng tương đồng
-    other_ratings = matrix.loc[similar_users.index]
-    predicted_scores = similar_users.values.dot(other_ratings.values) / (similar_users.sum() + 1e-9)
-    pred_series = pd.Series(predicted_scores, index=matrix.columns)
-
-    # Loại trừ sản phẩm user đã tương tác
-    seen_pids = set(df_inter[df_inter['user_id'] == user_id]['product_id'])
-    pred_series = pred_series.drop(labels=list(seen_pids), errors='ignore')
-    pred_series = pred_series[pred_series > 0].sort_values(ascending=False)
-
-    if pred_series.empty:
-        return recommend_content_based(user_id, df_products, df_inter, limit)
-
-    top_ids = pred_series.head(limit).index.tolist()
+    pred_map = {p['product_id']: p for p in preds}
+    top_ids = [p['product_id'] for p in preds]
     df_top = df_products[df_products['id'].isin(top_ids)].copy()
-    df_top['collaborative_cosine_score'] = df_top['id'].map(pred_series).round(4)
-    df_top = df_top.sort_values(by='collaborative_cosine_score', ascending=False)
-    return df_top[['id', 'name', 'brand', 'price', 'ram', 'storage', 'rating', 'image', 'collaborative_cosine_score']].to_dict(orient='records')
+    df_top['collaborative_cosine_score'] = df_top['id'].map(lambda pid: pred_map[int(pid)]['collaborative_score'])
+    df_top['predicted_rating'] = df_top['id'].map(lambda pid: pred_map[int(pid)]['predicted_rating'])
+    df_top['cosine_similarity'] = df_top['id'].map(lambda pid: pred_map[int(pid)]['cosine_similarity'])
+    df_top = df_top.sort_values(by=['collaborative_cosine_score', 'predicted_rating'], ascending=False)
+    return df_top[['id', 'name', 'brand', 'price', 'ram', 'storage', 'rating', 'image', 'collaborative_cosine_score', 'predicted_rating', 'cosine_similarity']].to_dict(orient='records')
 
 # =========================================================================
 # API ENDPOINT CHO FRONTEND / BACKEND GỌI TỚI
@@ -205,18 +201,49 @@ def get_recommendations():
     elif algo == 'collaborative':
         results = recommend_collaborative(user_id, df_products, df_inter, limit)
     else:
-        # Hybrid kết hợp cả 3 thuật toán
-        cf = recommend_collaborative(user_id, df_products, df_inter, limit)
-        cb = recommend_content_based(user_id, df_products, df_inter, limit)
-        pop = recommend_popularity(df_products, limit)
-        seen = set()
-        results = []
-        for item in (cf + cb + pop):
-            if item['id'] not in seen:
-                seen.add(item['id'])
-                results.append(item)
-            if len(results) >= limit:
-                break
+        # Weighted Hybrid kết hợp đồng thời cả 3 thuật toán: 35% CF + 45% CB + 20% Popularity
+        pool_size = max(len(df_products), limit)
+        cf_list = recommend_collaborative(user_id, df_products, df_inter, pool_size)
+        cb_list = recommend_content_based(user_id, df_products, df_inter, pool_size)
+        pop_list = recommend_popularity(df_products, pool_size)
+
+        cf_map = {int(it['id']): it for it in cf_list if 'collaborative_cosine_score' in it}
+        cb_map = {int(it['id']): it for it in cb_list if 'tfidf_cosine_score' in it}
+        pop_map = {int(it['id']): it for it in pop_list}
+
+        max_cf = max((float(v.get('collaborative_cosine_score') or 0) for v in cf_map.values()), default=0.0)
+        max_cb = max((float(v.get('tfidf_cosine_score') or 0) for v in cb_map.values()), default=0.0)
+        max_pop = max((float(v.get('popularity_score') or 0) for v in pop_map.values()), default=0.0)
+
+        w_cf, w_cb, w_pop = (0.35, 0.45, 0.20) if cf_map else ((0.0, 0.70, 0.30) if cb_map else (0.0, 0.0, 1.0))
+
+        all_items = {}
+        for lst in (cf_list, cb_list, pop_list):
+            for it in lst:
+                all_items[int(it['id'])] = it
+
+        fused = []
+        for pid, base_item in all_items.items():
+            s_cf = (float(cf_map[pid]['collaborative_cosine_score']) / max_cf) if (pid in cf_map and max_cf > 0) else 0.0
+            s_cb = (float(cb_map[pid]['tfidf_cosine_score']) / max_cb) if (pid in cb_map and max_cb > 0) else 0.0
+            s_pop = (float(pop_map[pid]['popularity_score']) / max_pop) if (pid in pop_map and max_pop > 0) else 0.0
+
+            hybrid_score = w_cf * s_cf + w_cb * s_cb + w_pop * s_pop
+            sources = []
+            if s_cf > 0 and w_cf > 0: sources.append('collaborative')
+            if s_cb > 0 and w_cb > 0: sources.append('content')
+            if s_pop > 0 and w_pop > 0: sources.append('popularity')
+
+            fused.append({
+                **base_item,
+                'recommendation_source': 'hybrid',
+                'contributing_sources': sources,
+                'hybrid_score': round(hybrid_score, 4),
+                'hybrid_weights': {'collaborative': w_cf, 'content': w_cb, 'popularity': w_pop}
+            })
+
+        fused.sort(key=lambda x: x['hybrid_score'], reverse=True)
+        results = fused[:limit]
 
     return jsonify({
         'status': 'success',
@@ -224,6 +251,39 @@ def get_recommendations():
         'user_id': user_id,
         'total_interactions_recorded': len(df_inter),
         'recommendations': results
+    })
+
+
+@app.route('/api/model/metrics', methods=['GET'])
+def get_model_metrics():
+    if not os.path.exists(EVAL_REPORT_PATH):
+        return jsonify({
+            'status': 'error',
+            'message': 'Chưa có báo cáo huấn luyện. Hãy chạy python train_collaborative.py'
+        }), 404
+    with open(EVAL_REPORT_PATH, 'r', encoding='utf-8') as f:
+        report = json.load(f)
+    return jsonify({
+        'status': 'success',
+        'model_loaded': os.path.exists(TRAINED_MODEL_PATH),
+        'report': report
+    })
+
+
+@app.route('/api/model/similarity', methods=['GET'])
+def get_model_similarity():
+    model = load_trained_cf_model()
+    if model is None:
+        return jsonify({
+            'status': 'error',
+            'message': 'Chưa có mô hình đã huấn luyện. Hãy chạy python train_collaborative.py'
+        }), 404
+    return jsonify({
+        'status': 'success',
+        'trained_at': model.trained_at,
+        'training_stats': model.training_stats,
+        'user_ids': model.user_ids,
+        'similarity_matrix': model.user_similarity_matrix.round(4).tolist()
     })
 
 if __name__ == '__main__':

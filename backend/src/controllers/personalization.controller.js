@@ -136,6 +136,16 @@ class PersonalizationController {
         }
     }
 
+    async getRecommendationTags(req, res, next) {
+        try {
+            const userId = req.user ? req.user.id : null;
+            const data = await personalizationService.getProductRecommendationTags(userId);
+            return successResponse(res, data, 'Lấy nhãn phân loại bộ lọc gợi ý thành công');
+        } catch (error) {
+            next(error);
+        }
+    }
+
     async recordCartSignal(req, res, next) {
         try {
             const productId = req.params.productId || req.body?.productId;

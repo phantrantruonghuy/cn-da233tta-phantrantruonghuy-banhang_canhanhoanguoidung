@@ -292,6 +292,30 @@
                         </div>
                     </div>
 
+                    <!-- Unified Hybrid AI Bar -->
+                    <div class="card shadow-sm border-0 rounded-3 mb-4">
+                        <div class="card-body py-3 px-4">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                <div>
+                                    <div class="small fw-bold text-dark">
+                                        <i class="fas fa-layer-group text-primary me-1"></i> Phương pháp Kết hợp (Weighted Hybrid AI)
+                                    </div>
+                                    <small class="text-muted" id="hybridWeightsSummary">
+                                        Tổng hợp đồng thời Lọc cộng tác + Lọc nội dung + Độ phổ biến trên từng sản phẩm
+                                    </small>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2" id="aiProductFilterGroup">
+                                    <button type="button" class="btn btn-sm btn-dark active" data-ai-filter="all" onclick="setAiProductFilter('all', this)">
+                                        Tất cả SP (Gắn nhãn Hybrid)
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary" data-ai-filter="hybrid" onclick="setAiProductFilter('hybrid', this)">
+                                        <i class="fas fa-sparkles me-1"></i>Đề xuất Hybrid cho bạn <span class="badge bg-primary ms-1" id="countAiHybrid">0</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Products Grid -->
                     <div class="row g-4" id="productsList">
                         <!-- Products will be loaded by JavaScript -->

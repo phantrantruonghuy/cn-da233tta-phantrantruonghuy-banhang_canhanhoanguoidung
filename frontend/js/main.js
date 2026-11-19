@@ -167,11 +167,67 @@ async function toggleProductWishlist(productId, btnEl, event) {
     }
 }
 
+function getRecommendationFilterBadgeMeta(source) {
+    const key = String(source || '').toLowerCase();
+    if (key === 'collaborative') {
+        return {
+            label: 'Lọc cộng tác',
+            icon: 'fa-users',
+            cls: 'bg-success text-white',
+            title: 'Gợi ý từ Lọc cộng tác (User-Based Cosine Similarity)'
+        };
+    }
+    if (key === 'content') {
+        return {
+            label: 'Lọc nội dung',
+            icon: 'fa-bullseye',
+            cls: 'bg-primary text-white',
+            title: 'Gợi ý từ Lọc nội dung (Content-Based Filtering)'
+        };
+    }
+    if (key === 'popularity') {
+        return {
+            label: 'Độ phổ biến',
+            icon: 'fa-fire-alt',
+            cls: 'bg-warning text-dark',
+            title: 'Gợi ý từ Lọc độ phổ biến (Popularity-Based)'
+        };
+    }
+    return null;
+}
+
+function renderRecommendationFilterBadges(product, { showAllSources = false } = {}) {
+    if (!product) return '';
+    const rawSources = Array.isArray(product.recommendationSources) && product.recommendationSources.length > 0
+        ? product.recommendationSources
+        : (product.recommendationSource && product.recommendationSource !== 'hybrid' ? [product.recommendationSource] : []);
+
+    const isHybrid = product.recommendationSource === 'hybrid' || rawSources.length > 1 || Boolean(product.hybridScore);
+    if (!isHybrid && rawSources.length === 0) return '';
+
+    const parts = [];
+    if (isHybrid) {
+        const scoreTag = product.hybridScore ? ` ${product.hybridScore}%` : '';
+        parts.push(`<span class="badge bg-dark text-warning me-1 mb-1" title="Phương pháp Kết hợp có trọng số (Weighted Hybrid)" style="font-size: 0.72rem;"><i class="fas fa-layer-group me-1"></i>Hybrid${scoreTag}</span>`);
+    }
+
+    const sourcesToShow = showAllSources ? rawSources : rawSources;
+    sourcesToShow.forEach(src => {
+        const meta = getRecommendationFilterBadgeMeta(src);
+        if (meta) {
+            parts.push(`<span class="badge ${meta.cls} me-1 mb-1" title="${meta.title}" style="font-size: 0.70rem;"><i class="fas ${meta.icon} me-1"></i>${meta.label}</span>`);
+        }
+    });
+
+    return parts.length > 0 ? `<div class="mb-2 d-flex flex-wrap align-items-center">${parts.join('')}</div>` : '';
+}
+
 function renderProductCard(product) {
     if (!product) return '';
     const pid = product.id || product._id;
     const detailUrl = `${getCardPagePath('chitiet.html')}?id=${pid}`;
     const isLiked = window.userWishlistIds instanceof Set && window.userWishlistIds.has(Number(pid));
+    const filterBadgesHtml = renderRecommendationFilterBadges(product, { showAllSources: true });
 
     return `
         <div class="col-md-3 col-sm-6 col-6">
@@ -191,6 +247,7 @@ function renderProductCard(product) {
                 </a>
                 <div class="card-body d-flex flex-column justify-content-between">
                     <div>
+                        ${filterBadgesHtml}
                         <h6 class="card-title">
                             <a href="${detailUrl}" class="text-decoration-none text-dark fw-bold line-clamp-2">${product.name}</a>
                         </h6>
@@ -403,14 +460,50 @@ function updateCartCount() {
 
 // ==================== 4. HOME PAGE REST LOADERS ====================
 
+async function getExcludedPersonalizedIds() {
+    if (window.personalizedProductIdsReady) {
+        try {
+            await Promise.race([
+                window.personalizedProductIdsReady,
+                new Promise(resolve => setTimeout(resolve, 4000))
+            ]);
+        } catch (e) {
+            // ignore
+        }
+    }
+    return window.personalizedProductIds instanceof Set ? window.personalizedProductIds : new Set();
+}
+
+function deduplicateAndPromoteProducts(list = [], excludedSet = new Set(), targetCount = 8) {
+    const picked = [];
+    const seen = new Set();
+    for (const item of (Array.isArray(list) ? list : [])) {
+        const pid = Number(item?.id || item?._id);
+        if (!pid || excludedSet.has(pid) || seen.has(pid)) continue;
+        seen.add(pid);
+        picked.push(item);
+        if (picked.length >= targetCount) break;
+    }
+    return picked;
+}
+
 async function loadHotProducts() {
     const container = document.getElementById('hotProducts');
     if (!container) return;
 
     try {
         container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
-        const res = await ProductService.getHotProducts(8);
-        const list = (res && (res.data || res.products || res)) || [];
+        const [res, excludedIds] = await Promise.all([
+            ProductService.getHotProducts(24),
+            getExcludedPersonalizedIds()
+        ]);
+        const rawList = (res && (res.data || res.products || res)) || [];
+        let list = deduplicateAndPromoteProducts(rawList, excludedIds, 8);
+        if (list.length < 8) {
+            const fallbackRes = await ProductService.getAll({ limit: 42, sort: 'rating-desc' }).catch(() => null);
+            const fallbackList = (fallbackRes && (fallbackRes.data || fallbackRes.products || fallbackRes)) || [];
+            list = deduplicateAndPromoteProducts([...list, ...fallbackList], excludedIds, 8);
+        }
         if (Array.isArray(list) && list.length > 0) {
             container.innerHTML = list.map(p => renderProductCardWithoutBadges(p)).join('');
         } else {
@@ -427,8 +520,15 @@ async function loadDiscountProducts() {
 
     try {
         container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-success" role="status"></div></div>';
-        const res = await ProductService.getDiscountProducts(8);
-        const list = (res && (res.data || res.products || res)) || [];
+        const [res, excludedIds] = await Promise.all([
+            ProductService.getDiscountProducts(24),
+            getExcludedPersonalizedIds()
+        ]);
+        const rawList = (res && (res.data || res.products || res)) || [];
+        let list = deduplicateAndPromoteProducts(rawList, excludedIds, 8);
+        if (list.length === 0) {
+            list = Array.isArray(rawList) ? rawList.slice(0, 8) : [];
+        }
         if (Array.isArray(list) && list.length > 0) {
             container.innerHTML = list.map(p => renderProductCard(p)).join('');
         } else {
@@ -445,8 +545,17 @@ async function loadBestSellingProducts() {
 
     try {
         container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-warning" role="status"></div></div>';
-        const res = await ProductService.getBestSellingProducts(8);
-        const list = (res && (res.data || res.products || res)) || [];
+        const [res, excludedIds] = await Promise.all([
+            ProductService.getBestSellingProducts(24),
+            getExcludedPersonalizedIds()
+        ]);
+        const rawList = (res && (res.data || res.products || res)) || [];
+        let list = deduplicateAndPromoteProducts(rawList, excludedIds, 8);
+        if (list.length < 8) {
+            const fallbackRes = await ProductService.getAll({ limit: 42, sort: 'rating-desc' }).catch(() => null);
+            const fallbackList = (fallbackRes && (fallbackRes.data || fallbackRes.products || fallbackRes)) || [];
+            list = deduplicateAndPromoteProducts([...list, ...fallbackList], excludedIds, 8);
+        }
         if (Array.isArray(list) && list.length > 0) {
             container.innerHTML = list.map(p => renderProductCardWithoutBadges(p)).join('');
         } else {
@@ -455,6 +564,14 @@ async function loadBestSellingProducts() {
     } catch (err) {
         container.innerHTML = '<div class="col-12 text-center text-muted py-4">Đang kết nối tới máy chủ...</div>';
     }
+}
+
+if (typeof window !== 'undefined') {
+    window.reloadHomeCatalogSections = function () {
+        loadHotProducts();
+        loadDiscountProducts();
+        loadBestSellingProducts();
+    };
 }
 
 async function loadHomeAccessories() {

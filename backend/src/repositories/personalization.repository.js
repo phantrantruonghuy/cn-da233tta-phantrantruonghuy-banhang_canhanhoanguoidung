@@ -376,6 +376,8 @@ class PersonalizationRepository {
             return {
                 ...p,
                 popularityScore,
+                recommendationSource: 'popularity',
+                recommendationLabel: 'Độ phổ biến',
                 popularityBreakdown: {
                     views: totalViews,
                     viewScore,
@@ -442,7 +444,10 @@ class PersonalizationRepository {
                 attributes: ['productId']
             }),
             Order.findAll({
-                where: { userId },
+                where: {
+                    userId,
+                    status: { [Op.ne]: 'cancelled' }
+                },
                 include: [{ model: OrderItem, as: 'items', attributes: ['productId'] }]
             }),
             Review.findAll({
@@ -541,36 +546,40 @@ class PersonalizationRepository {
     }
 
     /**
+     * Lấy danh sách ID sản phẩm mà người dùng đã từng ĐẶT MUA (đơn khác cancelled)
+     * Dùng riêng cho Lọc cộng tác 1 tiêu chí duy nhất (Purchase-only)
+     */
+    async getUserPurchasedProductIds(userId) {
+        if (!userId) return [];
+        const orders = await Order.findAll({
+            where: {
+                userId,
+                status: { [Op.ne]: 'cancelled' }
+            },
+            include: [{ model: OrderItem, as: 'items', attributes: ['productId'] }]
+        });
+        const purchasedSet = new Set();
+        orders.forEach(o => {
+            (o.items || []).forEach(item => {
+                if (item.productId) purchasedSet.add(Number(item.productId));
+            });
+        });
+        return Array.from(purchasedSet);
+    }
+
+    /**
      * BỘ LỌC 3: LỌC CỘNG TÁC (User-Based Collaborative Filtering + Cosine Similarity)
-     * Xây dựng vector hành vi mua sắm cho từng User từ 4 nguồn:
-     * - Mua hàng (Order/OrderItem): 5.0 điểm
-     * - Đánh giá sản phẩm (Review): 1.0 - 5.0 điểm thực tế
-     * - Yêu thích / Thả tim (UserWishlist): 2.0 điểm
-     * - Xem sản phẩm (UserBrowsingHistory): 1.0 điểm (xem lâu >= 50s: 2.0 điểm)
+     * Chỉ dùng 1 tiêu chí duy nhất: LỊCH SỬ MUA HÀNG (Order/OrderItem khác 'cancelled')
+     * để tìm những người dùng có sở thích mua giống nhau và gợi ý sản phẩm đối phương đã mua mà người kia chưa mua.
      */
     async buildUserItemInteractionMatrix() {
-        const [views, wishlists, orders, reviews] = await Promise.all([
-            UserBrowsingHistory.findAll({
-                attributes: ['userId', 'productId', 'viewCount']
-            }),
-            UserWishlist.findAll({
-                attributes: ['userId', 'productId']
-            }),
-            Order.findAll({
-                where: {
-                    userId: { [Op.ne]: null },
-                    status: { [Op.ne]: 'cancelled' }
-                },
-                include: [{ model: OrderItem, as: 'items', attributes: ['productId', 'quantity'] }]
-            }),
-            Review.findAll({
-                where: {
-                    userId: { [Op.ne]: null },
-                    status: 'approved'
-                },
-                attributes: ['userId', 'productId', 'rating']
-            })
-        ]);
+        const orders = await Order.findAll({
+            where: {
+                userId: { [Op.ne]: null },
+                status: { [Op.ne]: 'cancelled' }
+            },
+            include: [{ model: OrderItem, as: 'items', attributes: ['productId', 'quantity'] }]
+        });
 
         // userMatrix: Map<userId, Map<productId, weight>>
         const userMatrix = new Map();
@@ -585,18 +594,7 @@ class PersonalizationRepository {
             itemMap.set(pId, Number(((itemMap.get(pId) || 0) + weight).toFixed(2)));
         };
 
-        // 1. Xem sản phẩm (View): 1.0 điểm (hoặc 2.0 điểm nếu xem sâu >= 50s)
-        views.forEach(v => {
-            const viewWeight = Number(v.viewCount || 1) >= 3 ? 2.0 : 1.0;
-            addWeight(v.userId, v.productId, viewWeight);
-        });
-
-        // 2. Yêu thích / Thả tim (Wishlist): 2.0 điểm
-        wishlists.forEach(w => {
-            addWeight(w.userId, w.productId, 2.0);
-        });
-
-        // 3. Mua hàng (Purchase): 5.0 điểm * số lượng
+        // Tiêu chí duy nhất: Mua hàng (Purchase): 5.0 điểm * số lượng (tối đa 3/đơn)
         orders.forEach(o => {
             (o.items || []).forEach(item => {
                 if (item.productId) {
@@ -604,12 +602,6 @@ class PersonalizationRepository {
                     addWeight(o.userId, item.productId, 5.0 * qty);
                 }
             });
-        });
-
-        // 4. Đánh giá thực tế (Rating): 1.0 đến 5.0 điểm
-        reviews.forEach(r => {
-            const actualRating = Math.min(5.0, Math.max(1.0, Number(r.rating || 5.0)));
-            addWeight(r.userId, r.productId, actualRating);
         });
 
         return userMatrix;
@@ -701,8 +693,8 @@ class PersonalizationRepository {
             if (!neighborVector) return;
 
             for (const [prodId, ratingV] of neighborVector.entries()) {
-                // Bỏ qua các sản phẩm mà targetUser đã tương tác/mua rồi và chỉ xét tương tác tích cực (ratingV >= 2.0)
-                if (excludeSet.has(prodId) || ratingV < 2.0) continue;
+                // Bỏ qua các sản phẩm mà targetUser đã tương tác/mua rồi và xét mọi tương tác hợp lệ từ láng giềng (>= 1.0)
+                if (excludeSet.has(prodId) || ratingV < 1.0) continue;
 
                 if (!candidateScores.has(prodId)) {
                     candidateScores.set(prodId, { weightedSum: 0, simSum: 0, maxSim: 0 });
@@ -748,13 +740,15 @@ class PersonalizationRepository {
                 const prod = productMap.get(c.productId);
                 if (!prod) return null;
                 const pJson = typeof prod.toJSON === 'function' ? prod.toJSON() : { ...prod };
-                const simPercent = Math.min(99, Math.max(65, Math.round(c.cosineSimilarity * 100)));
+                const simPercent = Math.min(99, Math.max(1, Math.round(c.cosineSimilarity * 100)));
                 return {
                     ...pJson,
                     cosineSimilarity: c.cosineSimilarity,
                     collaborativeScore: c.collaborativeScore,
                     matchScore: simPercent,
-                    matchReasons: [`Người dùng tương đồng (${simPercent}%) đã mua & yêu thích`]
+                    recommendationSource: 'collaborative',
+                    recommendationLabel: 'Lọc cộng tác',
+                    matchReasons: [`Khách hàng có sở thích mua giống bạn (${simPercent}%) đã mua`]
                 };
             })
             .filter(Boolean);

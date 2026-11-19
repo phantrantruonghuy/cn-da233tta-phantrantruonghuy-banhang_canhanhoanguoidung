@@ -185,11 +185,14 @@
                         <label class="d-flex align-items-center gap-3 p-3 border rounded-3 mb-3 w-100" for="banking" style="cursor: pointer;">
                             <input class="form-check-input m-0 flex-shrink-0" type="radio" name="paymentMethod" id="banking" value="banking">
                             <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px;">
-                                <i class="fas fa-university"></i>
+                                <i class="fas fa-qrcode"></i>
                             </div>
                             <div class="flex-grow-1">
-                                <strong class="d-block text-dark">Chuyển khoản ngân hàng</strong>
-                                <p class="text-muted small mb-0 mt-1">Chuyển khoản qua Internet Banking</p>
+                                <div class="d-flex align-items-center gap-2">
+                                    <strong class="text-dark">Chuyển khoản ngân hàng (VietQR)</strong>
+                                    <span class="badge bg-primary bg-opacity-10 text-primary">QR 24/7</span>
+                                </div>
+                                <p class="text-muted small mb-0 mt-1">Quét mã VietQR / Napas 247 để thanh toán &amp; hoàn tất đơn hàng ngay</p>
                             </div>
                         </label>
                         
@@ -199,10 +202,22 @@
                                 <img src="https://cdn.haitrieu.com/wp-content/uploads/2022/10/Logo-MoMo-Circle.png" alt="MoMo" style="width: 32px; height: 32px; object-fit: contain;">
                             </div>
                             <div class="flex-grow-1">
-                                <strong class="d-block text-dark">Ví MoMo</strong>
-                                <p class="text-muted small mb-0 mt-1">Thanh toán qua ví điện tử MoMo</p>
+                                <div class="d-flex align-items-center gap-2">
+                                    <strong class="text-dark">Ví MoMo (Quét mã QR)</strong>
+                                    <span class="badge bg-danger bg-opacity-10 text-danger">Nhanh</span>
+                                </div>
+                                <p class="text-muted small mb-0 mt-1">Quét mã QR MoMo / VietQR để chuyển khoản tức thì</p>
                             </div>
                         </label>
+
+                        <div id="qrPaymentPreviewHint" class="alert alert-info border-0 bg-primary bg-opacity-10 text-dark small mt-3 mb-0 d-none">
+                            <div class="d-flex align-items-start gap-2">
+                                <i class="fas fa-qrcode text-primary mt-1"></i>
+                                <div>
+                                    <strong>Thanh toán bằng mã QR:</strong> Sau khi bấm <strong>Đặt hàng &amp; Thanh toán QR</strong>, hệ thống sẽ giữ chỗ sản phẩm trong <strong>15 phút</strong> và hiển thị mã QR chuyển khoản (<strong>PHAN TRAN TRUONG HUY</strong>). Khi chuyển khoản thành công, đơn hàng tự động chuyển sang trạng thái <strong>Hoàn thành</strong>.
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -246,7 +261,7 @@
                         </div>
                         
                         <div class="d-grid gap-2 mt-4">
-                            <button type="button" class="btn btn-primary btn-lg" onclick="placeOrder()">
+                            <button type="button" id="btnPlaceOrder" class="btn btn-primary btn-lg" onclick="placeOrder()">
                                 <i class="fas fa-check-circle"></i> Đặt hàng
                             </button>
                             <a href="giohang.html" class="btn btn-outline-secondary">
