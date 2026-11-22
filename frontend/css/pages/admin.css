@@ -785,7 +785,8 @@
                 font-size: 14px;
                 padding: 10px 16px;
             }
-        }            /* Form improvements */
+
+            /* Form improvements */
             .mb-3 {
                 margin-bottom: 1rem !important;
             }
@@ -811,6 +812,7 @@
             .chart-container {
                 margin-bottom: 15px;
             }
+        }
 
         /* Touch-friendly improvements */
         @media (max-width: 768px) {
@@ -1054,4 +1056,37 @@
             justify-content: center;
             font-size: 13px;
             flex-shrink: 0;
+        }
+
+        /* Thẻ gợi ý chéo 2 cột song song trong tab Lọc cộng tác */
+        .cross-rec-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .cross-rec-body {
+            max-height: 320px;
+            overflow-y: auto;
+        }
+
+        .cross-rec-item {
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+
+        .cross-rec-item:hover {
+            border-color: #93c5fd !important;
+            background-color: #f8fafc !important;
+        }
+
+        .cross-rec-empty {
+            min-height: 170px;
+            border: 1px dashed #cbd5e1 !important;
+        }
+
+        .cross-rec-badge-purple {
+            background-color: #f3e8ff;
+            color: #7c3aed;
+            border: 1px solid #d8b4fe;
         }

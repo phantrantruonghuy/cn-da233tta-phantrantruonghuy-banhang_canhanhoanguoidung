@@ -3280,28 +3280,81 @@ function applyCollabFilterAndRender() {
             sharedProdsHtml = '<div class="text-muted small py-2"><i class="fas fa-circle-xmark me-1 text-secondary"></i>Chưa có sản phẩm cùng mua chung</div>';
         }
 
-        // Render danh sách gợi ý chéo cho nhau (Cross-recommendations)
-        const renderCrossRecList = (recs) => {
-            if (!recs || recs.length === 0) {
-                return '<div class="text-muted small py-2">Đã sở hữu các sản phẩm tương đồng hoặc chưa có sản phẩm gợi ý chéo</div>';
+        // Chuẩn hóa URL ảnh sản phẩm cho thẻ đối chiếu Lọc cộng tác
+        const resolveCollabImg = (image, size = 38) => {
+            if (image && image.startsWith('/uploads/')) {
+                return `http://localhost:5000${image}`;
             }
-            return recs.map(prod => {
-                const imgUrl = (prod.image && prod.image.startsWith('/uploads/'))
-                    ? `http://localhost:5000${prod.image}`
-                    : (prod.image || 'https://placehold.co/38x38?text=SP');
-                return `
-                    <div class="d-flex align-items-center gap-2 p-1 px-2 bg-light rounded-2 border">
-                        <img src="${imgUrl}" class="rounded border object-fit-cover" style="width: 38px; height: 38px; min-width: 38px;" alt="${prod.name}" onerror="this.src='https://placehold.co/38x38?text=SP'">
-                        <div class="overflow-hidden flex-fill">
-                            <div class="fw-bold text-dark text-truncate small" title="${prod.name}">${prod.name}</div>
-                            <small class="text-danger fw-bold">${formatPrice(prod.price || 0)}</small>
+            return image || `https://placehold.co/${size}x${size}?text=SP`;
+        };
+
+        // Render 1 cột gợi ý chéo (dùng chung cho Tài khoản A & B)
+        const renderCrossRecColumn = ({ targetUser, sourceUser, recs, accentColor, badgeClass, dotColor, pairKey }) => {
+            const items = Array.isArray(recs) ? recs : [];
+            const listHtml = items.length > 0
+                ? items.map((prod, prodIdx) => {
+                    const imgUrl = resolveCollabImg(prod.image, 38);
+                    return `
+                        <div class="cross-rec-item d-flex align-items-center gap-2 p-2 bg-light rounded-2 border">
+                            <img src="${imgUrl}" class="rounded border object-fit-cover" style="width: 38px; height: 38px; min-width: 38px;" alt="${prod.name}" onerror="this.src='https://placehold.co/38x38?text=SP'">
+                            <div class="overflow-hidden flex-fill">
+                                <div class="fw-bold text-dark text-truncate small" title="${prod.name}">${prodIdx + 1}. ${prod.name}</div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <small class="text-danger fw-bold">${formatPrice(prod.price || 0)}</small>
+                                    ${prod.brand ? `<small class="text-muted">&bull; ${prod.brand}</small>` : ''}
+                                </div>
+                            </div>
+                            <span class="badge ${badgeClass} px-2 py-1 flex-shrink-0" style="font-size: 10px;">
+                                <i class="fas fa-gift me-1"></i>Gợi ý
+                            </span>
                         </div>
-                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 10px;">
-                            <i class="fas fa-gift me-1"></i>Gợi ý
-                        </span>
+                    `;
+                }).join('')
+                : `
+                    <div class="cross-rec-empty flex-fill d-flex flex-column align-items-center justify-content-center text-center p-4 rounded-2 bg-light bg-opacity-50">
+                        <div class="rounded-circle bg-white border d-flex align-items-center justify-content-center mb-2 text-success" style="width: 36px; height: 36px;">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <div class="fw-bold text-dark small mb-1">Chưa có sản phẩm gợi ý chéo</div>
+                        <div class="text-muted" style="font-size: 12px; max-width: 280px;">
+                            <strong>${targetUser.name}</strong> đã sở hữu toàn bộ các sản phẩm tương đồng mà <strong>${sourceUser.name}</strong> đã mua.
+                        </div>
                     </div>
                 `;
-            }).join('');
+
+            return `
+                <div class="col-md-6 d-flex">
+                    <div class="cross-rec-card rounded-3 border bg-white shadow-xs w-100 d-flex flex-column overflow-hidden">
+                        <div class="cross-rec-header px-3 py-2 bg-light bg-opacity-75 border-bottom d-flex align-items-center justify-content-between gap-2">
+                            <div class="overflow-hidden">
+                                <div class="small fw-bold d-flex align-items-center gap-2 text-truncate" style="color: ${accentColor};">
+                                    <span class="cross-rec-dot flex-shrink-0" style="background: ${dotColor};"></span>
+                                    <span class="text-truncate">GỢI Ý CHO ${targetUser.name}</span>
+                                </div>
+                                <div class="text-muted text-truncate" style="font-size: 11px;">
+                                    Từ món ${sourceUser.name} đã mua mà ${targetUser.name} chưa mua
+                                </div>
+                            </div>
+                            <span class="badge ${badgeClass} rounded-pill px-2 py-1 flex-shrink-0">
+                                ${items.length} SP
+                            </span>
+                        </div>
+                        <div class="cross-rec-body p-3 flex-fill d-flex flex-column gap-2">
+                            ${listHtml}
+                        </div>
+                        <div class="cross-rec-footer px-3 py-2 bg-light bg-opacity-50 border-top d-flex align-items-center justify-content-between gap-2">
+                            <small class="text-muted" style="font-size: 11px;">
+                                <i class="fas fa-wand-magic-sparkles me-1"></i>Lọc cộng tác (Mua hàng)
+                            </small>
+                            ${pairKey ? `
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 fw-semibold" style="font-size: 11px;" onclick="openPairCompareModal('${pairKey}')">
+                                    <i class="fas fa-magnifying-glass-chart me-1"></i>Đối chiếu
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
         };
 
         return `
@@ -3427,30 +3480,26 @@ function applyCollabFilterAndRender() {
                         </div>
                     </div>
 
-                    <!-- 3. GỢI Ý CHÉO CHO NHAU (CROSS RECOMMENDATIONS - ĐÚNG BẢN CHẤT LỌC CỘNG TÁC) -->
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <div class="p-3 rounded-3 border bg-white shadow-xs h-100">
-                                <div class="small fw-bold text-primary mb-2 d-flex align-items-center gap-1">
-                                    <i class="fas fa-wand-magic-sparkles me-1 text-primary"></i>
-                                    <span>GỢI Ý CHO ${u1.name} (Từ món ${u2.name} đã mua)</span>
-                                </div>
-                                <div class="d-flex flex-column gap-2">
-                                    ${renderCrossRecList(pair.recommendationsForUser1)}
-                                </div>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="p-3 rounded-3 border bg-white shadow-xs h-100">
-                                <div class="small fw-bold mb-2 d-flex align-items-center gap-1" style="color: #7c3aed;">
-                                    <i class="fas fa-wand-magic-sparkles me-1"></i>
-                                    <span>GỢI Ý CHO ${u2.name} (Từ món ${u1.name} đã mua)</span>
-                                </div>
-                                <div class="d-flex flex-column gap-2">
-                                    ${renderCrossRecList(pair.recommendationsForUser2)}
-                                </div>
-                            </div>
-                        </div>
+                    <!-- 3. GỢI Ý CHÉO CHO NHAU (CROSS RECOMMENDATIONS - CHIA 2 CỘT SONG SONG) -->
+                    <div class="row g-3 align-items-stretch">
+                        ${renderCrossRecColumn({
+                            targetUser: u1,
+                            sourceUser: u2,
+                            recs: pair.recommendationsForUser1,
+                            accentColor: '#2563eb',
+                            badgeClass: 'bg-primary-subtle text-primary border border-primary-subtle',
+                            dotColor: '#2563eb',
+                            pairKey: pair.pairKey
+                        })}
+                        ${renderCrossRecColumn({
+                            targetUser: u2,
+                            sourceUser: u1,
+                            recs: pair.recommendationsForUser2,
+                            accentColor: '#7c3aed',
+                            badgeClass: 'cross-rec-badge-purple',
+                            dotColor: '#7c3aed',
+                            pairKey: pair.pairKey
+                        })}
                     </div>
                 </div>
             </div>

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-19 15:53:16",
+  "generated_at": "2026-11-22 22:48:45",
   "model_type": "UserBasedCosineCF",
   "hyperparameters": {
     "top_k_neighbors": 20,
@@ -7,274 +7,286 @@
     "min_similarity": 0.0
   },
   "training_stats": {
-    "num_users": 4,
-    "num_items": 7,
-    "num_interactions": 12,
-    "density": 0.4286,
-    "sparsity": 0.5714,
-    "total_user_pairs": 6,
-    "positive_similarity_pairs": 3,
-    "mean_positive_similarity": 0.4081,
+    "num_users": 5,
+    "num_items": 9,
+    "num_interactions": 16,
+    "density": 0.3556,
+    "sparsity": 0.6444,
+    "total_user_pairs": 10,
+    "positive_similarity_pairs": 6,
+    "mean_positive_similarity": 0.3546,
     "max_pair_similarity": 0.5547,
-    "mean_interaction_weight": 7.0833
+    "mean_interaction_weight": 6.5625
   },
   "user_ids": [
     3,
     4,
     9,
-    11
+    11,
+    12
   ],
   "user_similarity_matrix": [
     [
       1.0,
       0.0,
       0.2774,
-      0.0
+      0.0,
+      0.3536
     ],
     [
       0.0,
       1.0,
       0.3922,
+      0.0,
       0.0
     ],
     [
       0.2774,
       0.3922,
       1.0,
-      0.5547
+      0.5547,
+      0.1961
     ],
     [
       0.0,
       0.0,
       0.5547,
+      1.0,
+      0.3536
+    ],
+    [
+      0.3536,
+      0.0,
+      0.1961,
+      0.3536,
       1.0
     ]
   ],
   "evaluation": {
     "evaluation_protocol": "Leave-One-Out Cross-Validation (LOO-CV)",
-    "evaluated_cases_all": 11,
-    "evaluated_cases_strong_intent": 11,
+    "evaluated_cases_all": 15,
+    "evaluated_cases_strong_intent": 15,
     "active_catalog_size": 42,
     "cf_all_interactions": {
-      "n": 11,
-      "mrr": 0.4606,
+      "n": 15,
+      "mrr": 0.2594,
       "top_k": {
         "1": {
-          "hit_rate": 0.3636,
-          "recall": 0.3636,
-          "precision": 0.3636,
-          "ndcg": 0.3636,
-          "hits_count": 4
+          "hit_rate": 0.1333,
+          "recall": 0.1333,
+          "precision": 0.1333,
+          "ndcg": 0.1333,
+          "hits_count": 2
         },
         "3": {
-          "hit_rate": 0.4545,
-          "recall": 0.4545,
-          "precision": 0.1515,
-          "ndcg": 0.421,
+          "hit_rate": 0.3333,
+          "recall": 0.3333,
+          "precision": 0.1111,
+          "ndcg": 0.2333,
           "hits_count": 5
         },
         "5": {
-          "hit_rate": 0.6364,
-          "recall": 0.6364,
-          "precision": 0.1273,
-          "ndcg": 0.4913,
-          "hits_count": 7
+          "hit_rate": 0.5333,
+          "recall": 0.5333,
+          "precision": 0.1067,
+          "ndcg": 0.3107,
+          "hits_count": 8
         },
         "8": {
-          "hit_rate": 0.7273,
-          "recall": 0.7273,
-          "precision": 0.0909,
-          "ndcg": 0.5237,
-          "hits_count": 8
+          "hit_rate": 0.6667,
+          "recall": 0.6667,
+          "precision": 0.0833,
+          "ndcg": 0.3555,
+          "hits_count": 10
         }
       }
     },
     "cf_strong_intent_interactions": {
-      "n": 11,
-      "mrr": 0.4606,
+      "n": 15,
+      "mrr": 0.2594,
       "top_k": {
         "1": {
-          "hit_rate": 0.3636,
-          "recall": 0.3636,
-          "precision": 0.3636,
-          "ndcg": 0.3636,
-          "hits_count": 4
+          "hit_rate": 0.1333,
+          "recall": 0.1333,
+          "precision": 0.1333,
+          "ndcg": 0.1333,
+          "hits_count": 2
         },
         "3": {
-          "hit_rate": 0.4545,
-          "recall": 0.4545,
-          "precision": 0.1515,
-          "ndcg": 0.421,
+          "hit_rate": 0.3333,
+          "recall": 0.3333,
+          "precision": 0.1111,
+          "ndcg": 0.2333,
           "hits_count": 5
         },
         "5": {
-          "hit_rate": 0.6364,
-          "recall": 0.6364,
-          "precision": 0.1273,
-          "ndcg": 0.4913,
-          "hits_count": 7
+          "hit_rate": 0.5333,
+          "recall": 0.5333,
+          "precision": 0.1067,
+          "ndcg": 0.3107,
+          "hits_count": 8
         },
         "8": {
-          "hit_rate": 0.7273,
-          "recall": 0.7273,
-          "precision": 0.0909,
-          "ndcg": 0.5237,
-          "hits_count": 8
+          "hit_rate": 0.6667,
+          "recall": 0.6667,
+          "precision": 0.0833,
+          "ndcg": 0.3555,
+          "hits_count": 10
         }
       }
     },
     "popularity_baseline_all": {
-      "n": 11,
-      "mrr": 0.3672,
+      "n": 15,
+      "mrr": 0.3417,
       "top_k": {
         "1": {
-          "hit_rate": 0.2727,
-          "recall": 0.2727,
-          "precision": 0.2727,
-          "ndcg": 0.2727,
+          "hit_rate": 0.2,
+          "recall": 0.2,
+          "precision": 0.2,
+          "ndcg": 0.2,
           "hits_count": 3
         },
         "3": {
-          "hit_rate": 0.4545,
-          "recall": 0.4545,
-          "precision": 0.1515,
-          "ndcg": 0.3755,
-          "hits_count": 5
+          "hit_rate": 0.4667,
+          "recall": 0.4667,
+          "precision": 0.1556,
+          "ndcg": 0.3595,
+          "hits_count": 7
         },
         "5": {
-          "hit_rate": 0.4545,
-          "recall": 0.4545,
-          "precision": 0.0909,
-          "ndcg": 0.3755,
-          "hits_count": 5
+          "hit_rate": 0.4667,
+          "recall": 0.4667,
+          "precision": 0.0933,
+          "ndcg": 0.3595,
+          "hits_count": 7
         },
         "8": {
-          "hit_rate": 0.4545,
-          "recall": 0.4545,
-          "precision": 0.0568,
-          "ndcg": 0.3755,
-          "hits_count": 5
+          "hit_rate": 0.4667,
+          "recall": 0.4667,
+          "precision": 0.0583,
+          "ndcg": 0.3595,
+          "hits_count": 7
         }
       }
     },
     "popularity_baseline_strong_intent": {
-      "n": 11,
-      "mrr": 0.3672,
+      "n": 15,
+      "mrr": 0.3417,
       "top_k": {
         "1": {
-          "hit_rate": 0.2727,
-          "recall": 0.2727,
-          "precision": 0.2727,
-          "ndcg": 0.2727,
+          "hit_rate": 0.2,
+          "recall": 0.2,
+          "precision": 0.2,
+          "ndcg": 0.2,
           "hits_count": 3
         },
         "3": {
-          "hit_rate": 0.4545,
-          "recall": 0.4545,
-          "precision": 0.1515,
-          "ndcg": 0.3755,
-          "hits_count": 5
+          "hit_rate": 0.4667,
+          "recall": 0.4667,
+          "precision": 0.1556,
+          "ndcg": 0.3595,
+          "hits_count": 7
         },
         "5": {
-          "hit_rate": 0.4545,
-          "recall": 0.4545,
-          "precision": 0.0909,
-          "ndcg": 0.3755,
-          "hits_count": 5
+          "hit_rate": 0.4667,
+          "recall": 0.4667,
+          "precision": 0.0933,
+          "ndcg": 0.3595,
+          "hits_count": 7
         },
         "8": {
-          "hit_rate": 0.4545,
-          "recall": 0.4545,
-          "precision": 0.0568,
-          "ndcg": 0.3755,
-          "hits_count": 5
+          "hit_rate": 0.4667,
+          "recall": 0.4667,
+          "precision": 0.0583,
+          "ndcg": 0.3595,
+          "hits_count": 7
         }
       }
     },
     "random_baseline": {
-      "n": 11,
-      "mrr": 0.112,
+      "n": 15,
+      "mrr": 0.1112,
       "top_k": {
         "1": {
-          "hit_rate": 0.0265
+          "hit_rate": 0.0263
         },
         "3": {
-          "hit_rate": 0.0796
+          "hit_rate": 0.0789
         },
         "5": {
-          "hit_rate": 0.1327
+          "hit_rate": 0.1315
         },
         "8": {
-          "hit_rate": 0.2124
+          "hit_rate": 0.2104
         }
       }
     },
     "rating_prediction": {
-      "evaluated_pairs": 8,
-      "rmse": 5.0,
-      "mae": 2.5
+      "evaluated_pairs": 10,
+      "rmse": 4.4721,
+      "mae": 2.0
     },
     "statistical_reliability": {
       "hr_at_8_bootstrap_95ci": [
-        0.4545,
-        1.0
+        0.4,
+        0.8667
       ],
       "mrr_bootstrap_95ci": [
-        0.2363,
-        0.7121
+        0.1194,
+        0.4345
       ],
-      "permutation_p_value_vs_random": 0.0005,
+      "permutation_p_value_vs_random": 0.001,
       "statistically_significant_p001": true,
-      "mean_candidate_coverage_per_user": 2.55
+      "mean_candidate_coverage_per_user": 4.53
     },
     "neighbor_k_sensitivity": [
       {
         "top_k_neighbors": 1,
-        "hr_at_3": 0.1818,
-        "hr_at_5": 0.3636,
-        "hr_at_8": 0.4545,
-        "ndcg_at_8": 0.251,
-        "mrr": 0.1879
+        "hr_at_3": 0.0667,
+        "hr_at_5": 0.2,
+        "hr_at_8": 0.2,
+        "ndcg_at_8": 0.1182,
+        "mrr": 0.0933
       },
       {
         "top_k_neighbors": 2,
-        "hr_at_3": 0.1818,
-        "hr_at_5": 0.3636,
-        "hr_at_8": 0.4545,
-        "ndcg_at_8": 0.251,
-        "mrr": 0.1879
+        "hr_at_3": 0.1333,
+        "hr_at_5": 0.3333,
+        "hr_at_8": 0.4667,
+        "ndcg_at_8": 0.2221,
+        "mrr": 0.1483
       },
       {
         "top_k_neighbors": 3,
-        "hr_at_3": 0.4545,
-        "hr_at_5": 0.6364,
-        "hr_at_8": 0.7273,
-        "ndcg_at_8": 0.5237,
-        "mrr": 0.4606
+        "hr_at_3": 0.2,
+        "hr_at_5": 0.4,
+        "hr_at_8": 0.5333,
+        "ndcg_at_8": 0.2888,
+        "mrr": 0.215
       },
       {
         "top_k_neighbors": 5,
-        "hr_at_3": 0.4545,
-        "hr_at_5": 0.6364,
-        "hr_at_8": 0.7273,
-        "ndcg_at_8": 0.5237,
-        "mrr": 0.4606
+        "hr_at_3": 0.3333,
+        "hr_at_5": 0.5333,
+        "hr_at_8": 0.6667,
+        "ndcg_at_8": 0.3555,
+        "mrr": 0.2594
       },
       {
         "top_k_neighbors": 10,
-        "hr_at_3": 0.4545,
-        "hr_at_5": 0.6364,
-        "hr_at_8": 0.7273,
-        "ndcg_at_8": 0.5237,
-        "mrr": 0.4606
+        "hr_at_3": 0.3333,
+        "hr_at_5": 0.5333,
+        "hr_at_8": 0.6667,
+        "ndcg_at_8": 0.3555,
+        "mrr": 0.2594
       },
       {
         "top_k_neighbors": 20,
-        "hr_at_3": 0.4545,
-        "hr_at_5": 0.6364,
-        "hr_at_8": 0.7273,
-        "ndcg_at_8": 0.5237,
-        "mrr": 0.4606
+        "hr_at_3": 0.3333,
+        "hr_at_5": 0.5333,
+        "hr_at_8": 0.6667,
+        "ndcg_at_8": 0.3555,
+        "mrr": 0.2594
       }
     ],
     "per_user_summary": [
@@ -301,6 +313,14 @@
         "hit_rate_at_8": 1.0,
         "strong_intent_interactions": 2,
         "strong_hits_at_8": 2
+      },
+      {
+        "user_id": 12,
+        "total_interactions": 4,
+        "hits_at_8": 2,
+        "hit_rate_at_8": 0.5,
+        "strong_intent_interactions": 4,
+        "strong_hits_at_8": 2
       }
     ],
     "case_details": [
@@ -322,10 +342,10 @@
         "product_name": "Realme C65 128GB",
         "true_weight": 5.0,
         "is_strong_intent": true,
-        "cf_rank": 6,
+        "cf_rank": 8,
         "pop_rank": 25,
         "predicted_rating": 5.0,
-        "cf_candidates_count": 6,
+        "cf_candidates_count": 8,
         "hit_at_8": true
       },
       {
@@ -337,7 +357,7 @@
         "cf_rank": null,
         "pop_rank": 1,
         "predicted_rating": null,
-        "cf_candidates_count": 0,
+        "cf_candidates_count": 2,
         "hit_at_8": false
       },
       {
@@ -349,7 +369,7 @@
         "cf_rank": 1,
         "pop_rank": 1,
         "predicted_rating": 5.0,
-        "cf_candidates_count": 1,
+        "cf_candidates_count": 3,
         "hit_at_8": true
       },
       {
@@ -361,7 +381,7 @@
         "cf_rank": 1,
         "pop_rank": 1,
         "predicted_rating": 5.0,
-        "cf_candidates_count": 1,
+        "cf_candidates_count": 3,
         "hit_at_8": true
       },
       {
@@ -373,7 +393,7 @@
         "cf_rank": null,
         "pop_rank": 27,
         "predicted_rating": null,
-        "cf_candidates_count": 0,
+        "cf_candidates_count": 2,
         "hit_at_8": false
       },
       {
@@ -385,7 +405,7 @@
         "cf_rank": null,
         "pop_rank": 32,
         "predicted_rating": null,
-        "cf_candidates_count": 0,
+        "cf_candidates_count": 2,
         "hit_at_8": false
       },
       {
@@ -394,10 +414,10 @@
         "product_name": "Realme 11 Pro 5G 256GB",
         "true_weight": 15.0,
         "is_strong_intent": true,
-        "cf_rank": 1,
+        "cf_rank": 3,
         "pop_rank": 35,
         "predicted_rating": 5.0,
-        "cf_candidates_count": 1,
+        "cf_candidates_count": 3,
         "hit_at_8": true
       },
       {
@@ -406,10 +426,10 @@
         "product_name": "Realme C65 128GB",
         "true_weight": 5.0,
         "is_strong_intent": true,
-        "cf_rank": 1,
+        "cf_rank": 3,
         "pop_rank": 23,
         "predicted_rating": 5.0,
-        "cf_candidates_count": 1,
+        "cf_candidates_count": 3,
         "hit_at_8": true
       },
       {
@@ -430,11 +450,59 @@
         "product_name": "Realme 11 Pro 5G 256GB",
         "true_weight": 5.0,
         "is_strong_intent": true,
-        "cf_rank": 2,
+        "cf_rank": 3,
         "pop_rank": 40,
         "predicted_rating": 15.0,
+        "cf_candidates_count": 8,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 12,
+        "product_id": 9,
+        "product_name": "iPhone 16 Pro Max 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 5,
+        "pop_rank": 2,
+        "predicted_rating": 5.0,
         "cf_candidates_count": 6,
         "hit_at_8": true
+      },
+      {
+        "user_id": 12,
+        "product_id": 15,
+        "product_name": "Samsung Galaxy S24 Ultra 5G 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": 6,
+        "pop_rank": 2,
+        "predicted_rating": 5.0,
+        "cf_candidates_count": 6,
+        "hit_at_8": true
+      },
+      {
+        "user_id": 12,
+        "product_id": 38,
+        "product_name": "Vivo V30e 5G 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": null,
+        "pop_rank": 21,
+        "predicted_rating": null,
+        "cf_candidates_count": 5,
+        "hit_at_8": false
+      },
+      {
+        "user_id": 12,
+        "product_id": 40,
+        "product_name": "Vivo Y100 256GB",
+        "true_weight": 5.0,
+        "is_strong_intent": true,
+        "cf_rank": null,
+        "pop_rank": 26,
+        "predicted_rating": null,
+        "cf_candidates_count": 5,
+        "hit_at_8": false
       }
     ]
   }
