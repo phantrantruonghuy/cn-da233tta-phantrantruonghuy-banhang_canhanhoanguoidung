@@ -27,7 +27,14 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Static Files (Uploads & Public)
-app.use('/uploads', express.static(path.resolve(__dirname, '.uploads')));
+app.use('/uploads', express.static(path.resolve(__dirname, '.uploads'), {
+    setHeaders: (res, filePath) => {
+        if (String(filePath).toLowerCase().endsWith('.svg')) {
+            res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+        }
+    }
+}));
 app.use('/public', express.static(path.resolve(__dirname, 'public')));
 
 // Root & Health check

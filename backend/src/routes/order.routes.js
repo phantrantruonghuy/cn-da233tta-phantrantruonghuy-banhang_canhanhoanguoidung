@@ -6,6 +6,9 @@ const { createOrderValidator } = require('../validators/order.validator');
 const { authenticateUser, authenticateAdmin, optionalAuthenticateUser } = require('../middlewares/auth.middleware');
 
 router.post('/', optionalAuthenticateUser, createOrderValidator, validate, orderController.create);
+router.post('/webhook/payment', orderController.handlePaymentWebhook);
+router.post('/webhook/sepay', orderController.handlePaymentWebhook);
+router.post('/webhook/casso', orderController.handlePaymentWebhook);
 router.get('/track', orderController.track);
 router.get('/my-orders', authenticateUser, orderController.getMyOrders);
 router.get('/:id/payment-status', orderController.getPaymentStatus);

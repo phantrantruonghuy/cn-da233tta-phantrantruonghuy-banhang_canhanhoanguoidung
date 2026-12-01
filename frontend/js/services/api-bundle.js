@@ -63,6 +63,7 @@ const API_CONFIG = {
         ADMIN_ORDERS: '/admin/orders',
         ADMIN_ORDER_STATUS: (id) => `/admin/orders/${id}/status`,
         ADMIN_ORDER_CONFIRM_PAYMENT: (id) => `/admin/orders/${id}/confirm-payment`,
+        ADMIN_NOTIFICATIONS_STREAM: '/admin/notifications/stream',
         ADMIN_CUSTOMERS: '/admin/customers',
 
         REVIEWS: '/reviews',
@@ -738,6 +739,12 @@ const AdminService = {
 
     async markNotificationsRead(ids = []) {
         return await httpClient.patch('/admin/notifications/read', { ids });
+    },
+
+    getNotificationStreamUrl() {
+        const token = sessionStorage.getItem(API_CONFIG.ADMIN_TOKEN_KEY) || localStorage.getItem(API_CONFIG.ADMIN_TOKEN_KEY);
+        if (!token) return null;
+        return `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ADMIN_NOTIFICATIONS_STREAM}?token=${encodeURIComponent(token)}`;
     }
 };
 

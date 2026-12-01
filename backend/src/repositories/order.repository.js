@@ -1,4 +1,4 @@
-const { Order, OrderItem, Product, Accessory, sequelize } = require('../models');
+const { Order, OrderItem, Product, Accessory, UserNotification, sequelize } = require('../models');
 const { Op } = require('sequelize');
 const { ORDER_STATUS, PAYMENT_STATUS, QR_PAYMENT_METHODS, QR_PAYMENT_TIMEOUT_MS } = require('../constants');
 
@@ -232,7 +232,7 @@ class OrderRepository {
         }
     }
 
-    async confirmPayment(id, { paymentStatus = PAYMENT_STATUS.PAID, status = ORDER_STATUS.COMPLETED, note } = {}) {
+    async confirmPayment(id, { paymentStatus = PAYMENT_STATUS.PAID, status = ORDER_STATUS.PROCESSING, note } = {}) {
         const transaction = await sequelize.transaction();
         try {
             const queryOpts = {
@@ -249,7 +249,7 @@ class OrderRepository {
                 return null;
             }
 
-            if (order.status === ORDER_STATUS.CANCELLED) {
+            if (order.status === ORDER_STATUS.CANCELLED && status !== ORDER_STATUS.CANCELLED) {
                 await this._adjustStockForItems(order.items || [], 'deduct', transaction);
             }
 
@@ -267,6 +267,23 @@ class OrderRepository {
         } catch (error) {
             await transaction.rollback();
             throw error;
+        }
+    }
+
+    async createCustomerNotification({ userId, title, content, type = 'order', link = 'account.html' } = {}) {
+        if (!userId || !UserNotification || typeof UserNotification.create !== 'function') {
+            return null;
+        }
+        try {
+            return await UserNotification.create({
+                userId: Number(userId),
+                title,
+                content,
+                type,
+                link
+            });
+        } catch (err) {
+            return null;
         }
     }
 
@@ -298,7 +315,15 @@ class OrderRepository {
 
     async sumRevenue() {
         return await Order.sum('total', {
-            where: { status: 'completed' }
+            where: {
+                [Op.or]: [
+                    { status: ORDER_STATUS.COMPLETED },
+                    {
+                        paymentStatus: PAYMENT_STATUS.PAID,
+                        status: { [Op.ne]: ORDER_STATUS.CANCELLED }
+                    }
+                ]
+            }
         }) || 0;
     }
 }

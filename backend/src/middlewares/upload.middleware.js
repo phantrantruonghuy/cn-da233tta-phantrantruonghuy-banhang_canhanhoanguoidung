@@ -23,12 +23,21 @@ const storage = multer.diskStorage({
     }
 });
 
-const fileFilter = (req, file, cb) => {
-    const allowedTypes = /jpeg|jpg|png|webp|gif/;
-    const ext = allowedTypes.test(path.extname(file.originalname).toLowerCase());
-    const mime = allowedTypes.test(file.mimetype);
+const ALLOWED_IMAGE_EXTS = new Set(['.jpeg', '.jpg', '.png', '.webp', '.gif', '.svg']);
+const ALLOWED_IMAGE_MIMES = new Set([
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/webp',
+    'image/gif',
+    'image/svg+xml'
+]);
 
-    if (ext && mime) {
+const fileFilter = (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const mime = String(file.mimetype || '').toLowerCase();
+
+    if (ALLOWED_IMAGE_EXTS.has(ext) && ALLOWED_IMAGE_MIMES.has(mime)) {
         cb(null, true);
     } else {
         cb(new Error(MESSAGES.UPLOAD.INVALID_TYPE), false);

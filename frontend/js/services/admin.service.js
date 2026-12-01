@@ -16,6 +16,20 @@ const AdminService = {
      */
     async getRevenue(period = 'month') {
         return await httpClient.get(API_CONFIG.ENDPOINTS.ADMIN_REVENUE, { period });
+    },
+
+    async getNotifications(threshold = 5) {
+        return await httpClient.get('/admin/notifications', { threshold });
+    },
+
+    async markNotificationsRead(ids = []) {
+        return await httpClient.patch('/admin/notifications/read', { ids });
+    },
+
+    getNotificationStreamUrl() {
+        const token = sessionStorage.getItem(API_CONFIG.ADMIN_TOKEN_KEY) || localStorage.getItem(API_CONFIG.ADMIN_TOKEN_KEY);
+        if (!token) return null;
+        return `${API_CONFIG.BASE_URL}${API_CONFIG.ENDPOINTS.ADMIN_NOTIFICATIONS_STREAM}?token=${encodeURIComponent(token)}`;
     }
 };
 

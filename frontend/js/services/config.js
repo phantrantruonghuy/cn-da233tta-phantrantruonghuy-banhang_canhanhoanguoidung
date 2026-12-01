@@ -60,6 +60,7 @@ const API_CONFIG = {
         ADMIN_ORDERS: '/admin/orders',
         ADMIN_ORDER_STATUS: (id) => `/admin/orders/${id}/status`,
         ADMIN_ORDER_CONFIRM_PAYMENT: (id) => `/admin/orders/${id}/confirm-payment`,
+        ADMIN_NOTIFICATIONS_STREAM: '/admin/notifications/stream',
         ADMIN_CUSTOMERS: '/admin/customers',
 
         // Reviews

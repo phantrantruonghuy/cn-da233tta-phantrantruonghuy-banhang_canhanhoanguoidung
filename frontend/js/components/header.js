@@ -25,8 +25,8 @@ function renderHeader() {
           <!-- Logo -->
           <div id="logoContainer">
             <a href="${rootPrefix}index.html" class="logo text-decoration-none d-flex align-items-center">
-              <img src="${rootPrefix}images/banners/08Oct Anis  Free Upload .png" alt="Thế Giới Di Động" class="logo-img me-2" style="height: 80px; width: auto;">
-              <span class="fw-bold fs-4 text-white">Thế Giới Di Động</span>
+              <img src="${rootPrefix}images/banners/08Oct Anis  Free Upload .png" alt="TH Tech" class="logo-img me-2" style="height: 54px; width: auto; max-width: 240px; object-fit: contain;">
+              <span class="fw-bold fs-4 text-white logo-brand-text" data-setting="websiteName">TH Tech</span>
             </a>
           </div>
 

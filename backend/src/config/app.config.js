@@ -14,5 +14,18 @@ module.exports = {
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || '',
     GOOGLE_CALLBACK_URL: process.env.GOOGLE_CALLBACK_URL || 'http://localhost:5000/api/auth/google/callback',
-    ADMIN_GOOGLE_EMAILS: process.env.ADMIN_GOOGLE_EMAILS || 'truonghuyy2005@gmail.com'
+    ADMIN_GOOGLE_EMAILS: process.env.ADMIN_GOOGLE_EMAILS || 'truonghuyy2005@gmail.com',
+    PAYMENT_WEBHOOK_SECRET: process.env.PAYMENT_WEBHOOK_SECRET || '',
+    ALLOW_DEMO_QR_CONFIRM: process.env.ALLOW_DEMO_QR_CONFIRM !== undefined
+        ? String(process.env.ALLOW_DEMO_QR_CONFIRM).toLowerCase() === 'true'
+        : (process.env.NODE_ENV || 'development') !== 'production',
+    isDemoQrConfirmAllowed() {
+        if (process.env.ALLOW_DEMO_QR_CONFIRM !== undefined && String(process.env.ALLOW_DEMO_QR_CONFIRM).trim() !== '') {
+            return String(process.env.ALLOW_DEMO_QR_CONFIRM).trim().toLowerCase() === 'true';
+        }
+        return (process.env.NODE_ENV || 'development') !== 'production';
+    },
+    getPaymentWebhookSecret() {
+        return String(process.env.PAYMENT_WEBHOOK_SECRET || '').trim();
+    }
 };

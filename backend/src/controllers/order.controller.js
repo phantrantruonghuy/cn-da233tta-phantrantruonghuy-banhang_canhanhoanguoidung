@@ -102,6 +102,21 @@ class OrderController {
             return sendError(res, error.message, error.statusCode || HTTP_STATUS.BAD_REQUEST);
         }
     }
+
+    async handlePaymentWebhook(req, res, next) {
+        try {
+            const result = await orderService.handlePaymentWebhook(req.body || {}, req.headers || {});
+            return sendSuccess(
+                res,
+                result,
+                result.processedCount > 0
+                    ? `Đã đối soát và tự động xác nhận ${result.processedCount} đơn hàng thanh toán QR`
+                    : 'Đã tiếp nhận Webhook thanh toán'
+            );
+        } catch (error) {
+            return sendError(res, error.message, error.statusCode || HTTP_STATUS.BAD_REQUEST);
+        }
+    }
 }
 
 module.exports = new OrderController();

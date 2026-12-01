@@ -3,7 +3,7 @@ const productRepository = require('../repositories/product.repository');
 const orderRepository = require('../repositories/order.repository');
 const userRepository = require('../repositories/user.repository');
 const { Product, Accessory, Order, Review, Setting, sequelize } = require('../models');
-const { ROLES, ORDER_STATUS } = require('../constants');
+const { ROLES, ORDER_STATUS, PAYMENT_STATUS, QR_PAYMENT_METHODS } = require('../constants');
 
 const ADMIN_NOTIF_READ_KEY = 'admin_notifications_read_ids';
 
@@ -89,9 +89,10 @@ class AdminService {
     /**
      * Tổng hợp thông báo quản trị cho Admin:
      * 1. Đơn hàng mới chờ xác nhận (pending)
-     * 2. Khách hàng tự hủy đơn (cancelled + note khách hàng)
-     * 3. Đánh giá mới chờ duyệt (pending)
-     * 4. Sản phẩm & Phụ kiện tồn kho thấp (stock <= threshold)
+     * 2. Đơn hàng QR đã thanh toán thành công (paid) & cảnh báo thanh toán QR (thiếu tiền / thanh toán trễ)
+     * 3. Khách hàng tự hủy đơn hoặc quá hạn thanh toán QR tự hủy (cancelled)
+     * 4. Đánh giá mới chờ duyệt (pending)
+     * 5. Sản phẩm & Phụ kiện tồn kho thấp (stock <= threshold)
      */
     async getNotifications(lowStockThreshold = 5) {
         const threshold = Math.max(1, Number(lowStockThreshold) || 5);
@@ -101,6 +102,8 @@ class AdminService {
 
         const [
             pendingOrders,
+            paidQrOrders,
+            paymentWarningOrders,
             cancelledOrders,
             pendingReviews,
             lowStockProducts,
@@ -115,8 +118,29 @@ class AdminService {
             }).catch(() => []),
             Order.findAll({
                 where: {
+                    paymentMethod: { [Op.in]: QR_PAYMENT_METHODS },
+                    paymentStatus: PAYMENT_STATUS.PAID,
+                    status: { [Op.ne]: ORDER_STATUS.CANCELLED }
+                },
+                order: [['updatedAt', 'DESC']],
+                limit: 20,
+                attributes: ['id', 'code', 'customerName', 'total', 'paymentMethod', 'paymentStatus', 'status', 'note', 'updatedAt', 'createdAt']
+            }).catch(() => []),
+            Order.findAll({
+                where: {
+                    note: { [Op.like]: '%CẢNH BÁO%' }
+                },
+                order: [['updatedAt', 'DESC']],
+                limit: 15,
+                attributes: ['id', 'code', 'customerName', 'total', 'paymentMethod', 'paymentStatus', 'status', 'note', 'updatedAt', 'createdAt']
+            }).catch(() => []),
+            Order.findAll({
+                where: {
                     status: ORDER_STATUS.CANCELLED,
-                    note: { [Op.like]: '%Khách hàng%' }
+                    [Op.or]: [
+                        { note: { [Op.like]: '%Khách hàng%' } },
+                        { note: { [Op.like]: '%quá hạn thanh toán QR%' } }
+                    ]
                 },
                 order: [['updatedAt', 'DESC']],
                 limit: 20,
@@ -147,7 +171,7 @@ class AdminService {
 
         pendingOrders.forEach(o => {
             const id = `order:${o.id}`;
-            const isQrPending = ['banking', 'momo'].includes(String(o.paymentMethod || '').toLowerCase()) && o.paymentStatus !== 'paid';
+            const isQrPending = QR_PAYMENT_METHODS.includes(String(o.paymentMethod || '').toLowerCase()) && o.paymentStatus !== PAYMENT_STATUS.PAID;
             const statusHint = isQrPending ? `Chờ thanh toán QR ${(o.paymentMethod || '').toUpperCase()}` : 'Chờ xác nhận';
             notifications.push({
                 id,
@@ -160,14 +184,62 @@ class AdminService {
             });
         });
 
+        const orderStatusLabelMap = {
+            pending: 'Chờ xác nhận',
+            processing: 'Đã xác nhận • Đang xử lý',
+            shipping: 'Đang giao hàng',
+            completed: 'Hoàn thành'
+        };
+
+        paidQrOrders.forEach(o => {
+            const id = `payment:${o.id}`;
+            const methodLabel = String(o.paymentMethod || 'QR').toUpperCase();
+            const noteText = String(o.note || '');
+            const sourceHint = noteText.includes('Webhook')
+                ? 'Webhook tự động'
+                : noteText.includes('Admin xác nhận')
+                    ? 'Admin xác nhận'
+                    : 'Đã đối soát QR';
+            const stLabel = orderStatusLabelMap[o.status] || 'Đang xử lý';
+
+            notifications.push({
+                id,
+                kind: 'payment',
+                severity: 'success',
+                title: `Thanh toán QR thành công #${o.code || o.id}`,
+                detail: `${o.customerName || 'Khách hàng'} • +${Number(o.total || 0).toLocaleString('vi-VN')}₫ (${methodLabel} • ${sourceHint} • ${stLabel})`,
+                targetSection: 'orders',
+                createdAt: o.updatedAt || o.createdAt,
+                unread: !readIds.has(id)
+            });
+        });
+
+        paymentWarningOrders.forEach(o => {
+            const noteText = String(o.note || '').trim();
+            const warnSnippet = noteText.split('|').reverse().find(part => part.includes('CẢNH BÁO'))?.trim() || noteText;
+            const id = `payment_warn:${o.id}:${new Date(o.updatedAt || o.createdAt || 0).getTime()}`;
+            notifications.push({
+                id,
+                kind: 'payment',
+                severity: 'warning',
+                title: `Cảnh báo thanh toán QR #${o.code || o.id}`,
+                detail: `${o.customerName || 'Khách hàng'} • ${warnSnippet}`,
+                targetSection: 'orders',
+                createdAt: o.updatedAt || o.createdAt,
+                unread: !readIds.has(id)
+            });
+        });
+
         cancelledOrders.forEach(o => {
             const id = `cancel:${o.id}`;
             const noteText = String(o.note || '').trim();
-            const cancelSnippet = noteText.split('|').find(part => part.includes('Khách hàng'))?.trim() || 'Khách hàng tự hủy đơn';
+            const isQrTimeout = noteText.includes('quá hạn thanh toán QR');
+            const cancelSnippet = noteText.split('|').find(part => part.includes('Khách hàng') || part.includes('quá hạn thanh toán QR'))?.trim()
+                || (isQrTimeout ? 'Quá hạn thanh toán QR (15 phút)' : 'Khách hàng tự hủy đơn');
             notifications.push({
                 id,
                 kind: 'cancel',
-                title: `Khách hủy đơn #${o.code || o.id}`,
+                title: isQrTimeout ? `Hủy đơn QR quá hạn #${o.code || o.id}` : `Khách hủy đơn #${o.code || o.id}`,
                 detail: `${o.customerName || 'Khách hàng'} • ${cancelSnippet}`,
                 targetSection: 'orders',
                 createdAt: o.updatedAt || o.createdAt,
@@ -227,6 +299,7 @@ class AdminService {
         const counts = {
             all: notifications.length,
             order: notifications.filter(n => n.kind === 'order').length,
+            payment: notifications.filter(n => n.kind === 'payment').length,
             cancel: notifications.filter(n => n.kind === 'cancel').length,
             review: notifications.filter(n => n.kind === 'review').length,
             stock: notifications.filter(n => n.kind === 'stock').length
@@ -254,14 +327,22 @@ class AdminService {
     }
 
     /**
-     * Thống kê doanh thu thực tế từ các đơn hàng Hoàn thành (status = 'completed')
+     * Thống kê doanh thu thực tế từ đơn Hoàn thành hoặc đơn đã thanh toán QR (chưa hủy)
      * @param {'day'|'month'|'year'} period
      */
     async getRevenueStats(period = 'month') {
         const normalizedPeriod = ['day', 'month', 'year'].includes(String(period)) ? String(period) : 'month';
 
         const completedOrders = await Order.findAll({
-            where: { status: ORDER_STATUS.COMPLETED },
+            where: {
+                [Op.or]: [
+                    { status: ORDER_STATUS.COMPLETED },
+                    {
+                        paymentStatus: PAYMENT_STATUS.PAID,
+                        status: { [Op.ne]: ORDER_STATUS.CANCELLED }
+                    }
+                ]
+            },
             attributes: ['id', 'total', 'createdAt'],
             order: [['createdAt', 'ASC']],
             raw: true

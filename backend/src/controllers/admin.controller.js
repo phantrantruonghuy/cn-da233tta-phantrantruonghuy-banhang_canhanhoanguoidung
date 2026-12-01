@@ -1,4 +1,5 @@
 const adminService = require('../services/admin.service');
+const notificationEventService = require('../services/notification-event.service');
 const userRepository = require('../repositories/user.repository');
 const orderRepository = require('../repositories/order.repository');
 const personalizationService = require('../services/personalization.service');
@@ -310,12 +311,25 @@ class AdminController {
 
             let nextStatus = status;
             if (paymentStatus === 'paid' && (!nextStatus || nextStatus === 'pending')) {
-                nextStatus = 'completed';
+                nextStatus = 'processing';
             }
 
+            const previousOrder = await orderRepository.findById(req.params.id);
             const updated = await orderRepository.updateStatus(req.params.id, nextStatus, extraFields);
             if (!updated) {
                 return sendError(res, 'Không tìm thấy đơn hàng', 404);
+            }
+            if (previousOrder && previousOrder.paymentStatus !== 'paid' && updated.paymentStatus === 'paid') {
+                notificationEventService.emitAdminEvent('payment_confirmed', {
+                    orderId: updated.id,
+                    orderCode: updated.code,
+                    customerName: updated.customerName,
+                    total: Number(updated.total || 0),
+                    paymentMethod: updated.paymentMethod,
+                    paymentStatus: updated.paymentStatus,
+                    status: updated.status,
+                    actor: 'admin'
+                });
             }
             return sendSuccess(res, updated, 'Cập nhật đơn hàng thành công');
         } catch (error) {
@@ -334,7 +348,7 @@ class AdminController {
             return sendSuccess(
                 res,
                 result.order,
-                result.alreadyPaid ? 'Đơn hàng này đã được thanh toán trước đó' : 'Đã xác nhận thanh toán & hoàn thành đơn hàng'
+                result.alreadyPaid ? 'Đơn hàng này đã được thanh toán trước đó' : 'Đã xác nhận thanh toán QR & chuyển đơn sang Đang xử lý'
             );
         } catch (error) {
             return sendError(res, error.message, error.statusCode || 400);
@@ -704,6 +718,10 @@ class AdminController {
         } catch (error) {
             return sendError(res, error.message);
         }
+    }
+
+    streamNotifications(req, res) {
+        notificationEventService.addAdminClient(res, req.user || {});
     }
 }
 

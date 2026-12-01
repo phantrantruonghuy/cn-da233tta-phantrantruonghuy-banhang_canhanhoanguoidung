@@ -4,6 +4,70 @@ document.addEventListener('DOMContentLoaded', function() {
     loadAndApplySettings();
 });
 
+function resolveSiteAssetUrl(rawUrl) {
+    const clean = String(rawUrl || '').trim();
+    if (!clean) return '';
+    if (/^(https?:|data:|blob:)/i.test(clean)) return clean;
+
+    if (clean.startsWith('/uploads/')) {
+        const apiBase = (typeof API_CONFIG !== 'undefined' && API_CONFIG.BASE_URL)
+            ? API_CONFIG.BASE_URL
+            : 'http://localhost:5000/api';
+        const origin = apiBase.replace(/\/api\/?$/i, '');
+        return `${origin}${clean}`;
+    }
+
+    const normalized = clean.replace(/^(\.\.\/|\.\/)+/, '');
+    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
+    const isSubdir = pathname.includes('/pages/') || pathname.includes('\\pages\\') ||
+        pathname.includes('/admin/') || pathname.includes('\\admin\\');
+    return isSubdir ? `../${normalized}` : normalized;
+}
+
+function syncBrandTextVisibilityForLogo(img) {
+    if (!img) return;
+    const isWide = (img.naturalWidth > 0 && img.naturalHeight > 0 && (img.naturalWidth / img.naturalHeight) >= 1.8)
+        || String(img.src || '').toLowerCase().includes('horizontal');
+
+    const parentLink = img.closest('a, .logo, #logoContainer');
+    const brandText = parentLink ? parentLink.querySelector('.logo-brand-text, span[data-setting="websiteName"]') : null;
+    if (brandText) {
+        brandText.classList.toggle('d-none', isWide);
+    }
+
+    if (img.classList.contains('logo-img')) {
+        img.style.height = isWide ? '54px' : '52px';
+        img.style.width = 'auto';
+        img.style.maxWidth = isWide ? '240px' : '64px';
+        img.style.objectFit = 'contain';
+        img.classList.toggle('me-2', !isWide);
+    }
+}
+
+function applyWebsiteLogoToDom(rawLogoUrl, websiteName = 'TH Tech') {
+    const resolved = resolveSiteAssetUrl(rawLogoUrl);
+    if (!resolved) return;
+
+    document.querySelectorAll('img.logo-img, #adminSidebarLogo').forEach(img => {
+        img.onload = () => syncBrandTextVisibilityForLogo(img);
+        img.src = resolved;
+        if (websiteName) img.alt = websiteName;
+        if (img.complete && img.naturalWidth > 0) {
+            syncBrandTextVisibilityForLogo(img);
+        }
+    });
+
+    const faviconEl = document.querySelector('link[rel="icon"]');
+    if (faviconEl) {
+        faviconEl.href = resolved;
+        if (resolved.toLowerCase().includes('.svg')) {
+            faviconEl.type = 'image/svg+xml';
+        } else if (resolved.toLowerCase().includes('.png')) {
+            faviconEl.type = 'image/png';
+        }
+    }
+}
+
 async function loadAndApplySettings() {
     // Lấy cài đặt từ Backend Node.js qua SettingService
     let settings = {};
@@ -17,7 +81,8 @@ async function loadAndApplySettings() {
     }
     
     // Giá trị mặc định
-    const websiteName = settings.websiteName || 'Thế Giới Di Động';
+    const websiteName = settings.websiteName || 'TH Tech';
+    const websiteLogo = settings.websiteLogo || '';
     const email = settings.email || 'info@thegioididong.com';
     const hotline = settings.hotline || '1800.6789';
     const address = settings.address || '123 Đường ABC, Quận 1, TP.HCM';
@@ -30,8 +95,17 @@ async function loadAndApplySettings() {
     
     // Cập nhật title
     const pageTitle = document.querySelector('title');
-    if (pageTitle && pageTitle.textContent.includes('Thế Giới Di Động')) {
-        pageTitle.textContent = pageTitle.textContent.replace('Thế Giới Di Động', websiteName);
+    if (pageTitle) {
+        if (pageTitle.textContent.includes('Thế Giới Di Động')) {
+            pageTitle.textContent = pageTitle.textContent.replace('Thế Giới Di Động', websiteName);
+        } else if (pageTitle.textContent.includes('TH Tech')) {
+            pageTitle.textContent = pageTitle.textContent.replace('TH Tech', websiteName);
+        }
+    }
+
+    // Cập nhật logo website (Header, Logo component & Favicon) nếu Admin đã thiết lập
+    if (websiteLogo) {
+        applyWebsiteLogoToDom(websiteLogo, websiteName);
     }
     
     // Cập nhật tên website trong footer và các vị trí khác
@@ -78,6 +152,7 @@ async function loadAndApplySettings() {
     // Lưu settings vào window để các script khác có thể sử dụng
     window.siteSettings = {
         websiteName,
+        websiteLogo,
         email,
         hotline,
         address,

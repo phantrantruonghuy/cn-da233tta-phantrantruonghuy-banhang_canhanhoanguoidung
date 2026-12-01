@@ -1,6 +1,7 @@
 const app = require('./app');
 const config = require('./config/app.config');
 const { sequelize } = require('./models');
+const notificationEventService = require('./services/notification-event.service');
 
 const startServer = async () => {
     try {
@@ -22,6 +23,7 @@ const startServer = async () => {
         // Xử lý đóng server an toàn khi nhận tín hiệu kết thúc
         const handleShutdown = async (signal) => {
             console.log(`\n🛑 Nhận tín hiệu ${signal}. Đang đóng server an toàn...`);
+            notificationEventService.closeAll();
             server.close(async () => {
                 await sequelize.close();
                 console.log('👋 Đã đóng kết nối MySQL và kết thúc tiến trình.');

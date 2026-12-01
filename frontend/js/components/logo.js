@@ -1,14 +1,14 @@
 /**
  * Logo Component
- * Thành phần hiển thị Logo thương hiệu Thế Giới Di Động
+ * Thành phần hiển thị Logo thương hiệu TH Tech
  */
 function createLogo() {
     return `
         <!-- Logo -->
         <div class="logo d-flex align-items-center">
             <a href="index.html" class="text-decoration-none d-flex align-items-center">
-                <img src="images/banners/08Oct Anis  Free Upload .png" alt="Thế Giới Di Động" class="logo-img me-2" style="height: 80px; width: auto;">
-                <span class="fw-bold fs-4 text-white">Thế Giới Di Động</span>
+                <img src="images/banners/08Oct Anis  Free Upload .png" alt="TH Tech" class="logo-img me-2" style="height: 54px; width: auto; max-width: 240px; object-fit: contain;">
+                <span class="fw-bold fs-4 text-white logo-brand-text" data-setting="websiteName">TH Tech</span>
             </a>
         </div>
     `;

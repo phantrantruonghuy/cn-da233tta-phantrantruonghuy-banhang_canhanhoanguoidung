@@ -1,4 +1,7 @@
+const crypto = require('crypto');
 const orderRepository = require('../repositories/order.repository');
+const notificationEventService = require('./notification-event.service');
+const appConfig = require('../config/app.config');
 const { generateOrderVietQr } = require('../utils/vietqr.util');
 const {
     MESSAGES,
@@ -9,6 +12,10 @@ const {
 } = require('../constants');
 
 class OrderService {
+    _isDemoQrConfirmAllowed() {
+        return appConfig.isDemoQrConfirmAllowed();
+    }
+
     async _expireStaleIfSupported() {
         if (typeof orderRepository.expireStaleQrOrders === 'function') {
             try {
@@ -36,16 +43,34 @@ class OrderService {
         const timeoutNote = 'Hệ thống tự động hủy đơn do quá hạn thanh toán QR (15 phút)';
         const updatedNote = order.note ? `${order.note} | ${timeoutNote}` : timeoutNote;
         const cancelled = await orderRepository.updateStatus(order.id, ORDER_STATUS.CANCELLED, { note: updatedNote });
-        return cancelled || order;
+        const result = cancelled || order;
+
+        notificationEventService.emitAdminEvent('order_cancelled', {
+            orderId: result.id,
+            orderCode: result.code,
+            customerName: result.customerName,
+            total: Number(result.total || 0),
+            reason: timeoutNote,
+            source: 'qr_timeout'
+        });
+
+        return result;
     }
 
     async _attachQrPaymentInfo(order) {
         if (!order) return order;
         const plain = typeof order.toJSON === 'function' ? order.toJSON() : { ...order };
         const method = String(plain.paymentMethod || '').toLowerCase();
+        const demoConfirmEnabled = this._isDemoQrConfirmAllowed();
+
         if (!QR_PAYMENT_METHODS.includes(method)) {
+            plain.paymentInfo = {
+                ...(plain.paymentInfo || {}),
+                demoConfirmEnabled
+            };
             return plain;
         }
+
         const qrData = await generateOrderVietQr({
             amount: Number(plain.total || 0),
             orderCode: plain.code || String(plain.id || ''),
@@ -53,6 +78,7 @@ class OrderService {
         });
         plain.paymentInfo = {
             ...(plain.paymentInfo || {}),
+            demoConfirmEnabled,
             qrData
         };
         plain.qrPayment = qrData;
@@ -70,6 +96,7 @@ class OrderService {
         const isAwaitingPayment = isQrPayment && plain.status === ORDER_STATUS.PENDING && plain.paymentStatus === PAYMENT_STATUS.UNPAID;
         const remainingMs = isAwaitingPayment && expiresAt ? Math.max(0, new Date(expiresAt).getTime() - Date.now()) : 0;
         const isExpired = plain.status === ORDER_STATUS.CANCELLED && !isPaid;
+        const demoConfirmEnabled = this._isDemoQrConfirmAllowed();
 
         let qrData = null;
         if (isQrPayment && !isPaid && !isExpired) {
@@ -93,8 +120,103 @@ class OrderService {
             isQrPayment,
             isPaid,
             isExpired,
+            demoConfirmEnabled,
             qrData
         };
+    }
+
+    _verifyWebhookSecret(headers = {}) {
+        const expectedSecret = appConfig.getPaymentWebhookSecret();
+        if (!expectedSecret) {
+            const err = new Error('Chưa cấu hình PAYMENT_WEBHOOK_SECRET trên máy chủ');
+            err.statusCode = 503;
+            throw err;
+        }
+
+        const normalizedHeaders = {};
+        Object.keys(headers || {}).forEach(k => {
+            normalizedHeaders[String(k).toLowerCase()] = headers[k];
+        });
+
+        let provided = '';
+        const authHeader = String(normalizedHeaders['authorization'] || '').trim();
+        if (authHeader) {
+            const match = authHeader.match(/^(?:apikey|bearer)\s+(.+)$/i);
+            provided = match ? match[1].trim() : authHeader;
+        }
+        if (!provided) {
+            provided = String(
+                normalizedHeaders['secure-token'] ||
+                normalizedHeaders['x-webhook-secret'] ||
+                normalizedHeaders['x-api-key'] ||
+                ''
+            ).trim();
+        }
+
+        const expectedBuf = Buffer.from(expectedSecret, 'utf8');
+        const providedBuf = Buffer.from(provided, 'utf8');
+        const isValid = provided.length > 0 &&
+            expectedBuf.length === providedBuf.length &&
+            crypto.timingSafeEqual(expectedBuf, providedBuf);
+
+        if (!isValid) {
+            const err = new Error('Xác thực Webhook thanh toán thất bại (API Key / Secret không hợp lệ)');
+            err.statusCode = 401;
+            throw err;
+        }
+    }
+
+    _normalizeWebhookTransactions(payload = {}) {
+        // Casso format: { error: 0, data: [ { id, tid, description, amount, ... } ] }
+        if (Array.isArray(payload?.data)) {
+            return payload.data.map(item => {
+                const rawAmount = Number(item?.amount ?? item?.transferAmount ?? 0);
+                const transferType = String(item?.transferType || (rawAmount >= 0 ? 'in' : 'out')).toLowerCase();
+                return {
+                    amount: Number.isFinite(rawAmount) ? Math.abs(rawAmount) : 0,
+                    signedAmount: Number.isFinite(rawAmount) ? rawAmount : 0,
+                    transferType,
+                    content: String(item?.description || item?.content || '').trim(),
+                    transactionRef: String(item?.tid || item?.referenceCode || item?.transactionRef || item?.id || '').trim(),
+                    gateway: String(item?.gateway || item?.bankName || 'CASSO').trim(),
+                    explicitOrderCode: String(item?.orderCode || item?.code || '').trim()
+                };
+            });
+        }
+
+        // SePay / Generic format: single transaction object
+        const rawAmount = Number(payload?.transferAmount ?? payload?.amount ?? 0);
+        const transferType = String(payload?.transferType || (rawAmount >= 0 ? 'in' : 'out')).toLowerCase();
+        return [{
+            amount: Number.isFinite(rawAmount) ? Math.abs(rawAmount) : 0,
+            signedAmount: Number.isFinite(rawAmount) ? rawAmount : 0,
+            transferType,
+            content: String(payload?.content || payload?.description || '').trim(),
+            transactionRef: String(payload?.referenceCode || payload?.transactionRef || payload?.tid || payload?.id || '').trim(),
+            gateway: String(payload?.gateway || payload?.bankName || 'SEPAY').trim(),
+            explicitOrderCode: String(payload?.orderCode || payload?.code || '').trim()
+        }];
+    }
+
+    _extractOrderCodeFromTransfer(explicitOrderCode = '', content = '') {
+        const cleanExplicit = String(explicitOrderCode || '').trim();
+        if (/^(?:THT|TGDD)[A-Z0-9]{4,24}$/i.test(cleanExplicit)) {
+            return cleanExplicit.toUpperCase();
+        }
+
+        const rawContent = String(content || '').trim();
+        const directMatch = rawContent.match(/\b((?:THT|TGDD)[A-Z0-9]{4,24})\b/i);
+        if (directMatch) {
+            return directMatch[1].toUpperCase();
+        }
+
+        const compact = rawContent.replace(/[^a-zA-Z0-9]/g, '');
+        const compactMatch = compact.match(/((?:THT|TGDD)\d{6,16})/i);
+        if (compactMatch) {
+            return compactMatch[1].toUpperCase();
+        }
+
+        return '';
     }
 
     async createOrder(orderPayload, userId = null) {
@@ -109,8 +231,8 @@ class OrderService {
         const discount = orderPayload.discount || 0;
         const total = Math.max(0, subtotal - discount + shippingFee);
 
-        // Tạo mã đơn hàng duy nhất
-        const code = `TGDD${Date.now().toString().slice(-8)}${Math.floor(Math.random() * 90 + 10)}`;
+        // Tạo mã đơn hàng duy nhất (TH Tech -> tiền tố THT)
+        const code = `THT${Date.now().toString().slice(-8)}${Math.floor(Math.random() * 90 + 10)}`;
 
         const orderData = {
             code,
@@ -130,7 +252,19 @@ class OrderService {
         };
 
         const created = await orderRepository.createWithItems(orderData, items);
-        return await this._attachQrPaymentInfo(created);
+        const enriched = await this._attachQrPaymentInfo(created);
+
+        notificationEventService.emitAdminEvent('order_created', {
+            orderId: enriched.id,
+            orderCode: enriched.code,
+            customerName: enriched.customerName || customer.name,
+            total: Number(enriched.total || total),
+            paymentMethod: enriched.paymentMethod,
+            paymentStatus: enriched.paymentStatus,
+            status: enriched.status
+        });
+
+        return enriched;
     }
 
     async trackOrder(keyword) {
@@ -169,7 +303,20 @@ class OrderService {
         return await this._buildPaymentStatusPayload(order);
     }
 
-    async confirmQrPayment(idOrCode, { actor = 'customer', userId = null, orderCode = '', transactionRef = '' } = {}) {
+    async confirmQrPayment(idOrCode, {
+        actor = 'customer',
+        userId = null,
+        orderCode = '',
+        transactionRef = '',
+        paidAmount = null,
+        gateway = ''
+    } = {}) {
+        if (actor === 'customer' && !this._isDemoQrConfirmAllowed()) {
+            const err = new Error(MESSAGES.ORDER.DEMO_CONFIRM_DISABLED);
+            err.statusCode = 403;
+            throw err;
+        }
+
         const found = typeof orderRepository.findByIdOrCode === 'function'
             ? await orderRepository.findByIdOrCode(idOrCode)
             : await orderRepository.findById(idOrCode);
@@ -179,7 +326,7 @@ class OrderService {
             throw err;
         }
 
-        const order = await this._expireSingleOrderIfNeeded(found);
+        const order = actor === 'webhook' ? found : await this._expireSingleOrderIfNeeded(found);
         const method = String(order.paymentMethod || '').toLowerCase();
 
         if (!QR_PAYMENT_METHODS.includes(method)) {
@@ -211,25 +358,239 @@ class OrderService {
             }
         }
 
-        if (order.paymentStatus === PAYMENT_STATUS.PAID && order.status === ORDER_STATUS.COMPLETED) {
+        if (order.paymentStatus === PAYMENT_STATUS.PAID && order.status !== ORDER_STATUS.CANCELLED) {
             return { order, alreadyPaid: true };
         }
 
+        // Chuyển sang Đang xử lý (tự động xác nhận đơn) nếu đơn đang Chờ xác nhận hoặc khôi phục từ Đã hủy
+        const targetStatus = (order.status === ORDER_STATUS.PENDING || order.status === ORDER_STATUS.CANCELLED)
+            ? ORDER_STATUS.PROCESSING
+            : order.status;
+
         const timeLabel = new Date().toLocaleString('vi-VN');
-        const actorLabel = actor === 'admin'
-            ? 'Admin xác nhận đã nhận tiền chuyển khoản QR'
-            : 'Khách hàng xác nhận chuyển khoản QR thành công';
-        const refLabel = String(transactionRef || '').trim() ? ` (Mã GD: ${String(transactionRef).trim()})` : '';
-        const paymentNote = `${actorLabel} [${method.toUpperCase()}] lúc ${timeLabel}${refLabel}`;
+        const cleanGateway = String(gateway || method).toUpperCase();
+        const actorLabel = actor === 'webhook'
+            ? `Hệ thống tự động xác nhận thanh toán QR qua Webhook [${cleanGateway}]`
+            : actor === 'admin'
+                ? `Admin xác nhận đã nhận tiền chuyển khoản QR [${method.toUpperCase()}]`
+                : `Khách hàng xác nhận chuyển khoản QR (Mô phỏng) [${method.toUpperCase()}]`;
+        const amountLabel = paidAmount !== null && Number.isFinite(Number(paidAmount))
+            ? ` (+${Number(paidAmount).toLocaleString('vi-VN')}₫)`
+            : '';
+        const cleanRef = String(transactionRef || '').trim();
+        const refLabel = cleanRef ? ` (Mã GD: ${cleanRef})` : '';
+        const restoreLabel = order.status === ORDER_STATUS.CANCELLED ? ' [Khôi phục đơn quá hạn]' : '';
+        const paymentNote = `${actorLabel}${amountLabel} lúc ${timeLabel}${refLabel}${restoreLabel}`;
         const updatedNote = order.note ? `${order.note} | ${paymentNote}` : paymentNote;
 
         const updatedOrder = await orderRepository.confirmPayment(order.id, {
             paymentStatus: PAYMENT_STATUS.PAID,
-            status: ORDER_STATUS.COMPLETED,
+            status: targetStatus,
             note: updatedNote
         });
 
-        return { order: updatedOrder, alreadyPaid: false };
+        const finalOrder = updatedOrder || order;
+
+        notificationEventService.emitAdminEvent('payment_confirmed', {
+            orderId: finalOrder.id,
+            orderCode: finalOrder.code,
+            customerName: finalOrder.customerName,
+            total: Number(finalOrder.total || 0),
+            paidAmount: paidAmount !== null ? Number(paidAmount) : Number(finalOrder.total || 0),
+            paymentMethod: method,
+            paymentStatus: finalOrder.paymentStatus,
+            status: finalOrder.status,
+            actor,
+            gateway: cleanGateway,
+            transactionRef: cleanRef
+        });
+
+        if (finalOrder.userId && typeof orderRepository.createCustomerNotification === 'function') {
+            await orderRepository.createCustomerNotification({
+                userId: finalOrder.userId,
+                title: `Thanh toán QR thành công đơn #${finalOrder.code || finalOrder.id}`,
+                content: `Hệ thống đã nhận ${Number(finalOrder.total || 0).toLocaleString('vi-VN')}₫ và tự động xác nhận đơn hàng. Cửa hàng đang chuẩn bị hàng để giao cho bạn.`,
+                type: 'order',
+                link: 'account.html'
+            });
+        }
+
+        return { order: finalOrder, alreadyPaid: false };
+    }
+
+    /**
+     * Nhận Webhook biến động số dư từ SePay / Casso / Cổng chuyển khoản QR để tự động đối soát
+     */
+    async handlePaymentWebhook(payload, headers = {}) {
+        this._verifyWebhookSecret(headers);
+
+        const transactions = this._normalizeWebhookTransactions(payload);
+        const results = [];
+
+        for (const tx of transactions) {
+            // Bỏ qua giao dịch tiền ra hoặc số tiền <= 0
+            if (tx.transferType !== 'in' || tx.signedAmount <= 0 || tx.amount <= 0) {
+                results.push({
+                    status: 'ignored',
+                    reason: 'not_incoming_transfer',
+                    transactionRef: tx.transactionRef
+                });
+                continue;
+            }
+
+            const orderCode = this._extractOrderCodeFromTransfer(tx.explicitOrderCode, tx.content);
+            if (!orderCode) {
+                results.push({
+                    status: 'ignored',
+                    reason: 'order_code_not_found_in_content',
+                    transactionRef: tx.transactionRef
+                });
+                continue;
+            }
+
+            const order = typeof orderRepository.findByIdOrCode === 'function'
+                ? await orderRepository.findByIdOrCode(orderCode)
+                : await orderRepository.findById(orderCode);
+
+            if (!order) {
+                results.push({
+                    status: 'ignored',
+                    reason: 'order_not_found',
+                    orderCode,
+                    transactionRef: tx.transactionRef
+                });
+                continue;
+            }
+
+            const method = String(order.paymentMethod || '').toLowerCase();
+            if (!QR_PAYMENT_METHODS.includes(method)) {
+                results.push({
+                    status: 'ignored',
+                    reason: 'not_qr_order',
+                    orderCode: order.code,
+                    transactionRef: tx.transactionRef
+                });
+                continue;
+            }
+
+            // Chống xử lý trùng giao dịch (Idempotency)
+            if (order.paymentStatus === PAYMENT_STATUS.PAID && order.status !== ORDER_STATUS.CANCELLED) {
+                results.push({
+                    status: 'already_paid',
+                    orderId: order.id,
+                    orderCode: order.code,
+                    transactionRef: tx.transactionRef
+                });
+                continue;
+            }
+
+            if (tx.transactionRef && String(order.note || '').includes(`Mã GD: ${tx.transactionRef}`)) {
+                results.push({
+                    status: 'duplicate_transaction',
+                    orderId: order.id,
+                    orderCode: order.code,
+                    transactionRef: tx.transactionRef
+                });
+                continue;
+            }
+
+            const expectedTotal = Math.round(Number(order.total || 0));
+            const receivedAmount = Math.round(Number(tx.amount || 0));
+
+            // Kiểm tra chuyển thiếu tiền -> Không duyệt đơn, ghi cảnh báo và thông báo ngay cho Admin
+            if (receivedAmount < expectedTotal) {
+                const deficit = expectedTotal - receivedAmount;
+                const timeLabel = new Date().toLocaleString('vi-VN');
+                const refSuffix = tx.transactionRef ? ` (Mã GD: ${tx.transactionRef})` : '';
+                const warningNote = `[CẢNH BÁO THIẾU TIỀN] Webhook [${tx.gateway}] nhận ${receivedAmount.toLocaleString('vi-VN')}₫ / cần ${expectedTotal.toLocaleString('vi-VN')}₫ (thiếu ${deficit.toLocaleString('vi-VN')}₫)${refSuffix} lúc ${timeLabel}`;
+                const updatedNote = order.note ? `${order.note} | ${warningNote}` : warningNote;
+
+                await orderRepository.updateStatus(order.id, order.status, { note: updatedNote });
+
+                notificationEventService.emitAdminEvent('payment_warning', {
+                    orderId: order.id,
+                    orderCode: order.code,
+                    customerName: order.customerName,
+                    expectedAmount: expectedTotal,
+                    receivedAmount,
+                    deficit,
+                    transactionRef: tx.transactionRef,
+                    message: warningNote
+                });
+
+                results.push({
+                    status: 'underpaid',
+                    orderId: order.id,
+                    orderCode: order.code,
+                    expectedAmount: expectedTotal,
+                    receivedAmount,
+                    deficit,
+                    transactionRef: tx.transactionRef
+                });
+                continue;
+            }
+
+            // Giao dịch đủ tiền -> Tự động xác nhận thanh toán (và xử lý khôi phục nếu đơn vừa quá hạn 15 phút)
+            try {
+                const confirmed = await this.confirmQrPayment(order.code || order.id, {
+                    actor: 'webhook',
+                    transactionRef: tx.transactionRef,
+                    paidAmount: receivedAmount,
+                    gateway: tx.gateway
+                });
+
+                results.push({
+                    status: confirmed.alreadyPaid ? 'already_paid' : 'confirmed',
+                    orderId: confirmed.order.id,
+                    orderCode: confirmed.order.code,
+                    orderStatus: confirmed.order.status,
+                    paymentStatus: confirmed.order.paymentStatus,
+                    receivedAmount,
+                    transactionRef: tx.transactionRef
+                });
+            } catch (err) {
+                // Nếu đơn quá hạn 15 phút bị hủy và hiện tại hết tồn kho -> vẫn ghi nhận đã nhận tiền để Admin xử lý hoàn tiền/nhập kho
+                if (order.status === ORDER_STATUS.CANCELLED) {
+                    const timeLabel = new Date().toLocaleString('vi-VN');
+                    const refSuffix = tx.transactionRef ? ` (Mã GD: ${tx.transactionRef})` : '';
+                    const lateWarning = `[CẢNH BÁO THANH TOÁN TRỄ - HẾT KHO] Webhook [${tx.gateway}] đã nhận ${receivedAmount.toLocaleString('vi-VN')}₫ sau khi đơn quá hạn hủy nhưng không đủ tồn kho (${err.message})${refSuffix} lúc ${timeLabel}`;
+                    const updatedNote = order.note ? `${order.note} | ${lateWarning}` : lateWarning;
+
+                    await orderRepository.confirmPayment(order.id, {
+                        paymentStatus: PAYMENT_STATUS.PAID,
+                        status: ORDER_STATUS.CANCELLED,
+                        note: updatedNote
+                    });
+
+                    notificationEventService.emitAdminEvent('payment_warning', {
+                        orderId: order.id,
+                        orderCode: order.code,
+                        customerName: order.customerName,
+                        expectedAmount: expectedTotal,
+                        receivedAmount,
+                        transactionRef: tx.transactionRef,
+                        message: lateWarning
+                    });
+
+                    results.push({
+                        status: 'late_payment_out_of_stock',
+                        orderId: order.id,
+                        orderCode: order.code,
+                        receivedAmount,
+                        transactionRef: tx.transactionRef,
+                        message: err.message
+                    });
+                } else {
+                    throw err;
+                }
+            }
+        }
+
+        return {
+            processedCount: results.filter(r => r.status === 'confirmed').length,
+            totalTransactions: results.length,
+            results
+        };
     }
 
     async updateOrderStatus(id, status) {
@@ -242,6 +603,14 @@ class OrderService {
         if (!order) {
             throw new Error(MESSAGES.ORDER.NOT_FOUND);
         }
+
+        notificationEventService.emitAdminEvent('order_updated', {
+            orderId: order.id,
+            orderCode: order.code,
+            status: order.status,
+            paymentStatus: order.paymentStatus
+        });
+
         return order;
     }
 
@@ -269,7 +638,18 @@ class OrderService {
         const cancelNote = cleanReason ? `Khách hàng hủy: ${cleanReason}` : 'Khách hàng tự hủy đơn';
         const updatedNote = order.note ? `${order.note} | ${cancelNote}` : cancelNote;
 
-        return await orderRepository.updateStatus(order.id, ORDER_STATUS.CANCELLED, { note: updatedNote });
+        const cancelled = await orderRepository.updateStatus(order.id, ORDER_STATUS.CANCELLED, { note: updatedNote });
+
+        notificationEventService.emitAdminEvent('order_cancelled', {
+            orderId: cancelled?.id || order.id,
+            orderCode: cancelled?.code || order.code,
+            customerName: cancelled?.customerName || order.customerName,
+            total: Number(cancelled?.total || order.total || 0),
+            reason: cancelNote,
+            source: 'customer'
+        });
+
+        return cancelled;
     }
 }
 

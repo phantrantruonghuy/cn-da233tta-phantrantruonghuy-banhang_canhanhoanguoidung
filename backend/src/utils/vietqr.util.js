@@ -1,12 +1,27 @@
 const QRCode = require('qrcode');
 
-const DEFAULT_VIETQR_CONFIG = {
-    bankBin: process.env.VIETQR_BANK_BIN || '971025',
-    accountNumber: process.env.VIETQR_ACCOUNT_NO || '0961157102',
-    accountName: process.env.VIETQR_ACCOUNT_NAME || 'PHAN TRAN TRUONG HUY',
-    referenceLabel: process.env.VIETQR_MOMO_REF || 'MOMOW2W85543967',
-    serviceCode: 'QRIBFTTA'
-};
+const MOMO_BANK_BIN = '971025';
+const DEFAULT_MOMO_REF = 'MOMOW2W85543967';
+
+function getVietQrConfig() {
+    const bankBin = String(process.env.VIETQR_BANK_BIN || MOMO_BANK_BIN).trim();
+    const accountNumber = String(process.env.VIETQR_ACCOUNT_NO || '0961157102').trim();
+    const accountName = String(process.env.VIETQR_ACCOUNT_NAME || 'PHAN TRAN TRUONG HUY').trim();
+    const hasExplicitRef = process.env.VIETQR_MOMO_REF !== undefined;
+    const referenceLabel = hasExplicitRef
+        ? String(process.env.VIETQR_MOMO_REF || '').trim()
+        : (bankBin === MOMO_BANK_BIN ? DEFAULT_MOMO_REF : '');
+
+    return {
+        bankBin,
+        accountNumber,
+        accountName,
+        referenceLabel,
+        serviceCode: 'QRIBFTTA'
+    };
+}
+
+const DEFAULT_VIETQR_CONFIG = getVietQrConfig();
 
 /**
  * Định dạng chuỗi TLV chuẩn EMVCo: Tag (2 ký tự) + Length (2 chữ số) + Value
@@ -57,24 +72,32 @@ function sanitizeTransferDescription(text, maxLength = 50) {
 function buildDynamicVietQrPayload({
     amount = 0,
     description = '',
-    bankBin = DEFAULT_VIETQR_CONFIG.bankBin,
-    accountNumber = DEFAULT_VIETQR_CONFIG.accountNumber,
-    referenceLabel = DEFAULT_VIETQR_CONFIG.referenceLabel,
-    serviceCode = DEFAULT_VIETQR_CONFIG.serviceCode
+    bankBin,
+    accountNumber,
+    referenceLabel,
+    serviceCode
 } = {}) {
+    const cfg = getVietQrConfig();
+    const resolvedBankBin = bankBin !== undefined ? bankBin : cfg.bankBin;
+    const resolvedAccountNumber = accountNumber !== undefined ? accountNumber : cfg.accountNumber;
+    const resolvedReferenceLabel = referenceLabel !== undefined
+        ? referenceLabel
+        : (resolvedBankBin === MOMO_BANK_BIN ? cfg.referenceLabel : '');
+    const resolvedServiceCode = serviceCode !== undefined ? serviceCode : cfg.serviceCode;
+
     const numericAmount = Math.max(0, Math.round(Number(amount) || 0));
     const initiationMethod = numericAmount > 0 ? '12' : '11'; // 12 = Dynamic QR, 11 = Static QR
 
     // Tag 38: Merchant Account Information (NAPAS VietQR)
-    const beneficiaryInfo = formatTlv('00', bankBin) + formatTlv('01', accountNumber);
+    const beneficiaryInfo = formatTlv('00', resolvedBankBin) + formatTlv('01', resolvedAccountNumber);
     const napasGuid = formatTlv('00', 'A000000727');
-    const merchantAccountInfo = napasGuid + formatTlv('01', beneficiaryInfo) + formatTlv('02', serviceCode);
+    const merchantAccountInfo = napasGuid + formatTlv('01', beneficiaryInfo) + formatTlv('02', resolvedServiceCode);
 
-    // Tag 62: Additional Data Field Template (giữ ref MoMo W2W + nội dung chuyển khoản)
+    // Tag 62: Additional Data Field Template (chỉ gắn ref MoMo W2W khi dùng MoMo hoặc có ref cấu hình + nội dung CK)
     const cleanDesc = sanitizeTransferDescription(description);
     let additionalDataContent = '';
-    if (referenceLabel) {
-        additionalDataContent += formatTlv('05', referenceLabel);
+    if (resolvedReferenceLabel) {
+        additionalDataContent += formatTlv('05', resolvedReferenceLabel);
     }
     if (cleanDesc) {
         additionalDataContent += formatTlv('08', cleanDesc);
@@ -106,13 +129,18 @@ function buildDynamicVietQrPayload({
  * Sinh ảnh QR Data URL (PNG base64) trực tiếp từ chuỗi VietQR động cho đơn hàng
  */
 async function generateOrderVietQr({ amount = 0, orderCode = '', paymentMethod = 'momo' } = {}) {
+    const cfg = getVietQrConfig();
     const cleanCode = sanitizeTransferDescription(orderCode, 35);
     const transferContent = cleanCode ? `TT ${cleanCode}` : 'Thanh toan don hang';
     const numericAmount = Math.max(0, Math.round(Number(amount) || 0));
 
     const payload = buildDynamicVietQrPayload({
         amount: numericAmount,
-        description: transferContent
+        description: transferContent,
+        bankBin: cfg.bankBin,
+        accountNumber: cfg.accountNumber,
+        referenceLabel: cfg.referenceLabel,
+        serviceCode: cfg.serviceCode
     });
 
     const qrDataUrl = await QRCode.toDataURL(payload, {
@@ -128,9 +156,9 @@ async function generateOrderVietQr({ amount = 0, orderCode = '', paymentMethod =
     return {
         algorithm: 'EMVCo-VietQR-TLV-CRC16',
         paymentMethod: String(paymentMethod || 'momo').toLowerCase(),
-        bankBin: DEFAULT_VIETQR_CONFIG.bankBin,
-        accountNumber: DEFAULT_VIETQR_CONFIG.accountNumber,
-        accountName: DEFAULT_VIETQR_CONFIG.accountName,
+        bankBin: cfg.bankBin,
+        accountNumber: cfg.accountNumber,
+        accountName: cfg.accountName,
         amount: numericAmount,
         transferContent,
         payload,
@@ -140,6 +168,7 @@ async function generateOrderVietQr({ amount = 0, orderCode = '', paymentMethod =
 
 module.exports = {
     DEFAULT_VIETQR_CONFIG,
+    getVietQrConfig,
     formatTlv,
     crc16Ccitt,
     sanitizeTransferDescription,

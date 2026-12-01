@@ -3,7 +3,10 @@ const router = express.Router();
 const adminController = require('../controllers/admin.controller');
 const orderController = require('../controllers/order.controller');
 const settingController = require('../controllers/setting.controller');
-const { authenticateAdmin } = require('../middlewares/auth.middleware');
+const { authenticateAdmin, authenticateAdminStream } = require('../middlewares/auth.middleware');
+
+// Luồng SSE real-time cho chuông thông báo Admin (hỗ trợ cả Bearer header và ?token= của EventSource)
+router.get('/notifications/stream', authenticateAdminStream, adminController.streamNotifications);
 
 // Mọi route admin đều cần xác thực quyền Admin (Rule 8)
 router.use(authenticateAdmin);

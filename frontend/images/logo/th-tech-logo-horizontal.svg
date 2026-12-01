@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" width="520" height="128" role="img" aria-label="TH Tech Horizontal Logo Dark Background">
+  <defs>
+    <linearGradient id="thtech_h_phone_bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="55%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="thtech_h_gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <!-- Icon -->
+  <g>
+    <rect x="13" y="5" width="38" height="54" rx="10" fill="url(#thtech_h_phone_bg)" stroke="rgba(255,255,255,0.45)" stroke-width="2"/>
+    <rect x="25.5" y="10" width="13" height="3.2" rx="1.6" fill="#001f3f" opacity="0.85"/>
+    <path d="M18.5 23.5H31.5V27.6H27V42.5H22.8V27.6H18.5V23.5Z" fill="#ffffff"/>
+    <rect x="33.2" y="23.5" width="4.2" height="19" rx="1.2" fill="#ffffff"/>
+    <rect x="41.8" y="23.5" width="4.2" height="19" rx="1.2" fill="#ffffff"/>
+    <rect x="33.2" y="31" width="12.8" height="4" rx="1" fill="url(#thtech_h_gold)"/>
+    <rect x="26" y="52.5" width="12" height="2.4" rx="1.2" fill="rgba(255,255,255,0.75)"/>
+    <circle cx="51" cy="13" r="8" fill="#001f3f" stroke="#fbbf24" stroke-width="1.6"/>
+    <path d="M51 7.6L52.4 11.6L56.4 13L52.4 14.4L51 18.4L49.6 14.4L45.6 13L49.6 11.6Z" fill="#fbbf24"/>
+  </g>
+  <!-- Wordmark (nền tối) -->
+  <text x="72" y="36" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="28" font-weight="800" letter-spacing="-0.5">
+    <tspan fill="#ffffff">TH </tspan><tspan fill="#fbbf24">Tech</tspan>
+  </text>
+  <text x="73" y="52" font-family="Plus Jakarta Sans, Be Vietnam Pro, Segoe UI, Arial, sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="rgba(255,255,255,0.72)">
+    ĐIỆN THOẠI &amp; PHỤ KIỆN
+  </text>
+</svg>

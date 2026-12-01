@@ -9,6 +9,7 @@ let topProductsChartInstance = null;
 let brandChartInstance = null;
 let categoryChartInstance = null;
 let currentProductCategoryFilter = 'all';
+let currentAdminSection = 'dashboard';
 let allCachedProducts = [];
 
 // Bộ nhớ đệm cấu hình mở rộng (Banners, Categories, Brands, Payments, Vouchers) đồng bộ với bảng settings MySQL
@@ -157,6 +158,9 @@ function updateAdminProfileUI(adminUser) {
 
 function logout() {
     if (confirm('Bạn có chắc muốn đăng xuất khỏi trang quản trị?')) {
+        if (typeof disconnectAdminNotificationStream === 'function') {
+            disconnectAdminNotificationStream();
+        }
         if (typeof AuthService !== 'undefined') {
             AuthService.adminLogout();
         }
@@ -186,24 +190,32 @@ function closeSidebarOnOverlay() {
     }
 }
 
-function showNotification(message, type = 'info') {
+function showNotification(message, type = 'info', durationMs = 3500) {
     const existing = document.querySelector('.admin-notification');
     if (existing) existing.remove();
 
     const alertClass = type === 'error' ? 'danger' : type;
+    const iconName = type === 'success'
+        ? 'check-circle'
+        : type === 'error'
+            ? 'exclamation-circle'
+            : type === 'warning'
+                ? 'exclamation-triangle'
+                : 'info-circle';
     const notification = document.createElement('div');
-    notification.className = `admin-notification alert alert-${alertClass} position-fixed top-0 end-0 m-3 shadow-lg`;
+    notification.className = `admin-notification alert alert-${alertClass} position-fixed top-0 end-0 m-3 shadow-lg d-flex align-items-center`;
     notification.style.zIndex = '99999';
+    notification.style.maxWidth = '420px';
     notification.innerHTML = `
-        <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} me-2"></i>
-        <span>${message}</span>
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <i class="fas fa-${iconName} me-2 flex-shrink-0"></i>
+        <span class="me-2">${message}</span>
+        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
     `;
 
     document.body.appendChild(notification);
     setTimeout(() => {
         if (notification && notification.parentNode) notification.remove();
-    }, 3000);
+    }, Math.max(1500, Number(durationMs) || 3500));
 }
 
 // ==================== 2. SECTION NAVIGATION ====================
@@ -225,6 +237,7 @@ const SECTION_TITLES = {
 };
 
 function showSection(sectionName) {
+    currentAdminSection = sectionName || 'dashboard';
     document.querySelectorAll('.content-section').forEach(sec => sec.style.display = 'none');
 
     const targetSection = document.getElementById(`section-${sectionName}`);
@@ -1634,7 +1647,7 @@ async function loadOrdersTable() {
                 <td>
                     <div class="d-flex gap-1">
                         ${canConfirmQr ? `
-                            <button class="btn btn-sm btn-success" onclick="confirmAdminQrOrder('${o.id || o._id}')" title="Xác nhận đã nhận tiền QR & Hoàn thành đơn">
+                            <button class="btn btn-sm btn-success" onclick="confirmAdminQrOrder('${o.id || o._id}')" title="Xác nhận đã nhận tiền QR & Chuyển Đang xử lý">
                                 <i class="fas fa-check-double"></i>
                             </button>
                         ` : ''}
@@ -1652,10 +1665,10 @@ async function loadOrdersTable() {
 }
 
 async function confirmAdminQrOrder(orderId) {
-    if (!window.confirm('Xác nhận đã nhận đủ tiền chuyển khoản QR và chuyển đơn hàng sang Hoàn thành?')) return;
+    if (!window.confirm('Xác nhận đã nhận đủ tiền chuyển khoản QR và chuyển đơn hàng sang Đang xử lý?')) return;
     try {
         await OrderService.adminConfirmPayment(orderId);
-        showNotification('Đã xác nhận thanh toán QR & hoàn thành đơn hàng!', 'success');
+        showNotification('Đã xác nhận thanh toán QR & chuyển đơn sang Đang xử lý!', 'success');
         loadOrdersTable();
         loadDashboard();
         loadAdminNotifications();
@@ -2419,7 +2432,7 @@ async function loadBannersSection() {
         <div class="col-md-6">
             <div class="card shadow-sm border-0 h-100">
                 <div class="p-3 text-center bg-light">
-                    <img src="${b.image}" alt="${b.title}" class="img-fluid rounded" style="max-height: 160px; object-fit: contain;">
+                    <img src="${resolveAdminImageUrl(b.image)}" alt="${b.title}" class="img-fluid rounded" style="max-height: 160px; object-fit: contain;">
                 </div>
                 <div class="card-body d-flex justify-content-between align-items-center">
                     <div>
@@ -2436,11 +2449,116 @@ async function loadBannersSection() {
     `).join('');
 }
 
+function resolveAdminImageUrl(rawUrl) {
+    const clean = String(rawUrl || '').trim();
+    if (!clean) return '';
+    if (/^(https?:|data:|blob:)/i.test(clean)) return clean;
+    if (clean.startsWith('/uploads/')) {
+        const apiBase = (typeof API_CONFIG !== 'undefined' && API_CONFIG.BASE_URL)
+            ? API_CONFIG.BASE_URL
+            : 'http://localhost:5000/api';
+        return `${apiBase.replace(/\/api\/?$/i, '')}${clean}`;
+    }
+    if (clean.startsWith('../')) return clean;
+    return `../${clean.replace(/^\.\//, '')}`;
+}
+
+async function uploadImageFileToServer(file) {
+    if (!file) throw new Error('Vui lòng chọn file hình ảnh');
+    if (file.size > 5 * 1024 * 1024) {
+        throw new Error('Dung lượng ảnh vượt quá giới hạn 5MB');
+    }
+
+    const formData = new FormData();
+    formData.append('image', file);
+
+    const baseUrl = (typeof API_CONFIG !== 'undefined' && API_CONFIG.BASE_URL)
+        ? API_CONFIG.BASE_URL
+        : 'http://localhost:5000/api';
+    const token = (typeof AuthService !== 'undefined' && AuthService.getAdminToken && AuthService.getAdminToken())
+        || sessionStorage.getItem('admin_token')
+        || localStorage.getItem('admin_token') || '';
+
+    const headers = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
+    const res = await fetch(`${baseUrl}/upload/single`, {
+        method: 'POST',
+        headers,
+        body: formData
+    });
+
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+        throw new Error(data.message || 'Tải ảnh lên máy chủ thất bại');
+    }
+
+    return (data.data && data.data.url) || data.url || (data.data && data.data.relativeUrl) || '';
+}
+
+function updateBannerImagePreview(rawUrl) {
+    const wrap = document.getElementById('bannerImagePreviewWrap');
+    const img = document.getElementById('bannerImagePreview');
+    if (!wrap || !img) return;
+    const resolved = resolveAdminImageUrl(rawUrl);
+    if (resolved) {
+        img.src = resolved;
+        wrap.classList.remove('d-none');
+    } else {
+        img.src = '';
+        wrap.classList.add('d-none');
+    }
+}
+
+async function handleBannerImageUpload(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+
+    const badge = document.getElementById('bannerUploadBadge');
+    const urlInput = document.getElementById('bannerImage');
+    const wrap = document.getElementById('bannerImagePreviewWrap');
+    const img = document.getElementById('bannerImagePreview');
+
+    if (img && wrap) {
+        img.src = URL.createObjectURL(file);
+        wrap.classList.remove('d-none');
+    }
+    if (badge) {
+        badge.className = 'badge bg-warning text-dark';
+        badge.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải ảnh lên máy chủ...';
+    }
+
+    try {
+        const uploadedUrl = await uploadImageFileToServer(file);
+        if (urlInput) urlInput.value = uploadedUrl;
+        updateBannerImagePreview(uploadedUrl);
+        if (badge) {
+            badge.className = 'badge bg-success';
+            badge.innerHTML = '<i class="fas fa-check me-1"></i>Đã tải ảnh Banner lên máy chủ thành công';
+        }
+        showNotification('Tải ảnh Banner từ máy lên máy chủ thành công!', 'success');
+    } catch (err) {
+        if (badge) {
+            badge.className = 'badge bg-danger';
+            badge.innerHTML = `<i class="fas fa-exclamation-triangle me-1"></i>${err.message || 'Lỗi tải ảnh'}`;
+        }
+        showNotification(err.message || 'Không thể tải ảnh Banner lên máy chủ!', 'error');
+    }
+}
+
 function showAddBannerModal() {
     const form = document.getElementById('bannerForm');
     if (form) form.reset();
     if (document.getElementById('bannerIndex')) document.getElementById('bannerIndex').value = '';
     if (document.getElementById('bannerModalTitle')) document.getElementById('bannerModalTitle').textContent = 'Thêm Banner';
+    const fileInput = document.getElementById('bannerImageFile');
+    if (fileInput) fileInput.value = '';
+    const badge = document.getElementById('bannerUploadBadge');
+    if (badge) {
+        badge.className = 'badge bg-secondary-subtle text-secondary';
+        badge.textContent = 'Chọn ảnh từ máy (PNG, JPG, WEBP, GIF, SVG) hoặc dán URL bên dưới';
+    }
+    updateBannerImagePreview('');
     const modalEl = document.getElementById('bannerModal');
     if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
@@ -2454,6 +2572,14 @@ function editBanner(idx) {
     if (document.getElementById('bannerImage')) document.getElementById('bannerImage').value = b.image || '';
     if (document.getElementById('bannerLink')) document.getElementById('bannerLink').value = b.link || '';
     if (document.getElementById('bannerActive')) document.getElementById('bannerActive').checked = !!b.active;
+    const fileInput = document.getElementById('bannerImageFile');
+    if (fileInput) fileInput.value = '';
+    const badge = document.getElementById('bannerUploadBadge');
+    if (badge) {
+        badge.className = 'badge bg-secondary-subtle text-secondary';
+        badge.textContent = 'Chọn ảnh mới từ máy hoặc chỉnh sửa URL bên dưới';
+    }
+    updateBannerImagePreview(b.image || '');
     const modalEl = document.getElementById('bannerModal');
     if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
 }
@@ -2879,13 +3005,148 @@ async function deleteVoucher(idx) {
 
 // ==================== 10. STORE SETTINGS ====================
 
+function syncAdminLogoTextVisibility(imgEl, textEl, isSidebar = false) {
+    if (!imgEl) return;
+    const isWide = (imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0 && (imgEl.naturalWidth / imgEl.naturalHeight) >= 1.8)
+        || String(imgEl.src || '').toLowerCase().includes('horizontal');
+
+    if (textEl) {
+        textEl.classList.toggle('d-none', isWide);
+    }
+
+    if (isSidebar) {
+        imgEl.style.height = isWide ? '44px' : '44px';
+        imgEl.style.width = 'auto';
+        imgEl.style.maxWidth = isWide ? '200px' : '56px';
+        imgEl.style.objectFit = 'contain';
+    } else {
+        imgEl.style.height = isWide ? '48px' : '46px';
+        imgEl.style.width = 'auto';
+        imgEl.style.maxWidth = isWide ? '210px' : '64px';
+        imgEl.style.objectFit = 'contain';
+    }
+}
+
+function applyAdminSidebarBranding(websiteName, websiteLogo) {
+    const cleanName = String(websiteName || '').trim() || 'TH Tech';
+    const titleEl = document.getElementById('adminSidebarTitle');
+    if (titleEl) titleEl.textContent = cleanName;
+    document.title = `Quản Trị - ${cleanName}`;
+
+    const brandPreviewEl = document.getElementById('settingWebsiteLogoBrandText');
+    if (brandPreviewEl) brandPreviewEl.textContent = cleanName;
+
+    const resolvedLogo = resolveAdminImageUrl(websiteLogo);
+    if (resolvedLogo) {
+        const logoEl = document.getElementById('adminSidebarLogo');
+        if (logoEl) {
+            logoEl.onload = () => syncAdminLogoTextVisibility(logoEl, titleEl, true);
+            logoEl.src = resolvedLogo;
+            logoEl.alt = cleanName;
+            if (logoEl.complete && logoEl.naturalWidth > 0) {
+                syncAdminLogoTextVisibility(logoEl, titleEl, true);
+            }
+        }
+        const faviconEl = document.querySelector('link[rel="icon"]');
+        if (faviconEl) {
+            faviconEl.href = resolvedLogo;
+            if (resolvedLogo.toLowerCase().includes('.svg')) {
+                faviconEl.type = 'image/svg+xml';
+            } else if (resolvedLogo.toLowerCase().includes('.png')) {
+                faviconEl.type = 'image/png';
+            }
+        }
+    }
+}
+
+function updateWebsiteLogoPreview(rawUrl) {
+    const previewEl = document.getElementById('settingWebsiteLogoPreview');
+    const brandPreviewEl = document.getElementById('settingWebsiteLogoBrandText');
+    if (!previewEl) return;
+    const resolved = resolveAdminImageUrl(rawUrl) || '../images/banners/08Oct Anis  Free Upload .png';
+    previewEl.onload = () => syncAdminLogoTextVisibility(previewEl, brandPreviewEl, false);
+    previewEl.src = resolved;
+    if (previewEl.complete && previewEl.naturalWidth > 0) {
+        syncAdminLogoTextVisibility(previewEl, brandPreviewEl, false);
+    }
+}
+
+function applyDefaultThTechLogo() {
+    const defaultLogoPath = 'images/logo/th-tech-logo.svg';
+    const logoInput = document.getElementById('settingWebsiteLogo');
+    const badge = document.getElementById('settingLogoUploadBadge');
+    if (logoInput) logoInput.value = defaultLogoPath;
+    updateWebsiteLogoPreview(defaultLogoPath);
+    if (badge) {
+        badge.className = 'badge bg-info text-dark';
+        badge.innerHTML = '<i class="fas fa-check me-1"></i>Đã chọn Logo Mẫu 3 (TH Tech) — Bấm Lưu thay đổi để áp dụng';
+    }
+    showNotification('Đã chọn Logo Mẫu 3 (TH Tech). Hãy bấm "Lưu thay đổi" để áp dụng lên toàn website!', 'info', 4500);
+}
+
+async function handleWebsiteLogoUpload(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+
+    const previewEl = document.getElementById('settingWebsiteLogoPreview');
+    const logoInput = document.getElementById('settingWebsiteLogo');
+    const badge = document.getElementById('settingLogoUploadBadge');
+
+    if (previewEl) {
+        previewEl.src = URL.createObjectURL(file);
+    }
+    if (badge) {
+        badge.className = 'badge bg-warning text-dark';
+        badge.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang tải logo lên máy chủ...';
+    }
+
+    try {
+        const uploadedUrl = await uploadImageFileToServer(file);
+        if (logoInput) logoInput.value = uploadedUrl;
+        updateWebsiteLogoPreview(uploadedUrl);
+        if (badge) {
+            badge.className = 'badge bg-success';
+            badge.innerHTML = '<i class="fas fa-check me-1"></i>Đã tải logo lên server — Bấm Lưu thay đổi để áp dụng';
+        }
+        showNotification('Tải logo lên máy chủ thành công! Bấm "Lưu thay đổi" để áp dụng.', 'success', 4500);
+    } catch (err) {
+        if (badge) {
+            badge.className = 'badge bg-danger';
+            badge.innerHTML = `<i class="fas fa-exclamation-triangle me-1"></i>${err.message || 'Lỗi tải logo'}`;
+        }
+        showNotification(err.message || 'Không thể tải logo lên máy chủ!', 'error');
+    }
+}
+
+async function syncAdminBrandingOnLoad() {
+    if (typeof SettingService === 'undefined') return;
+    try {
+        const res = await SettingService.get();
+        const s = (res && (res.data || res.settings || res)) || {};
+        applyAdminSidebarBranding(s.websiteName, s.websiteLogo);
+    } catch (e) {
+        // Dùng mặc định nếu chưa tải được settings
+    }
+}
+
 async function loadSettings() {
     try {
         const res = await SettingService.get();
         const s = res.data || res;
         if (!s) return;
 
-        if (document.getElementById('settingWebsiteName')) document.getElementById('settingWebsiteName').value = s.websiteName || '';
+        if (document.getElementById('settingWebsiteName')) document.getElementById('settingWebsiteName').value = s.websiteName || 'TH Tech';
+        if (document.getElementById('settingWebsiteLogo')) document.getElementById('settingWebsiteLogo').value = s.websiteLogo || '';
+        if (document.getElementById('settingWebsiteLogoFile')) document.getElementById('settingWebsiteLogoFile').value = '';
+        updateWebsiteLogoPreview(s.websiteLogo || '');
+        applyAdminSidebarBranding(s.websiteName, s.websiteLogo);
+
+        const badge = document.getElementById('settingLogoUploadBadge');
+        if (badge) {
+            badge.className = 'badge bg-secondary-subtle text-secondary';
+            badge.textContent = 'Hỗ trợ PNG, JPG, WEBP, GIF, SVG (≤ 5MB)';
+        }
+
         if (document.getElementById('settingHotline')) document.getElementById('settingHotline').value = s.hotline || '';
         if (document.getElementById('settingEmail')) document.getElementById('settingEmail').value = s.email || '';
         if (document.getElementById('settingAddress')) document.getElementById('settingAddress').value = s.address || '';
@@ -2902,6 +3163,7 @@ async function loadSettings() {
 
 async function saveSettings() {
     const websiteName = document.getElementById('settingWebsiteName')?.value?.trim();
+    const websiteLogo = document.getElementById('settingWebsiteLogo')?.value?.trim() || '';
     const hotline = document.getElementById('settingHotline')?.value?.trim();
     const email = document.getElementById('settingEmail')?.value?.trim();
     const address = document.getElementById('settingAddress')?.value?.trim();
@@ -2915,6 +3177,7 @@ async function saveSettings() {
     try {
         await SettingService.update({
             websiteName,
+            websiteLogo,
             hotline,
             email,
             address,
@@ -2925,7 +3188,8 @@ async function saveSettings() {
             instagram,
             zalo
         });
-        showNotification('Cập nhật cấu hình website thành công!', 'success');
+        applyAdminSidebarBranding(websiteName, websiteLogo);
+        showNotification('Cập nhật cấu hình & logo website thành công!', 'success');
     } catch (err) {
         showNotification(err.message || 'Cập nhật cấu hình thất bại!', 'error');
     }
@@ -3855,15 +4119,17 @@ function renderRecoSimColumn(elementId, products, type) {
     }).join('');
 }
 
-// ==================== 12. CHUÔNG THÔNG BÁO QUẢN TRỊ (ADMIN NOTIFICATIONS) ====================
+// ==================== 12. CHUÔNG THÔNG BÁO QUẢN TRỊ & SSE REAL-TIME (ADMIN NOTIFICATIONS) ====================
 let adminNotifState = {
     notifications: [],
-    counts: { all: 0, order: 0, cancel: 0, review: 0, stock: 0 },
+    counts: { all: 0, order: 0, payment: 0, cancel: 0, review: 0, stock: 0 },
     unreadCount: 0,
     activeTab: 'all',
     isOpen: false
 };
 let adminNotifPollTimer = null;
+let adminNotifEventSource = null;
+let adminNotifReconnectTimer = null;
 
 function escapeAdminNotifHtml(str) {
     return String(str ?? '')
@@ -3894,7 +4160,7 @@ async function loadAdminNotifications() {
         const res = await AdminService.getNotifications(5);
         const data = (res && (res.data || res)) || {};
         adminNotifState.notifications = Array.isArray(data.notifications) ? data.notifications : [];
-        adminNotifState.counts = data.counts || { all: 0, order: 0, cancel: 0, review: 0, stock: 0 };
+        adminNotifState.counts = data.counts || { all: 0, order: 0, payment: 0, cancel: 0, review: 0, stock: 0 };
         adminNotifState.unreadCount = Number(data.unreadCount || 0);
         renderAdminNotifications();
     } catch (err) {
@@ -3933,6 +4199,7 @@ function renderAdminNotifications() {
         const c = adminNotifState.counts || {};
         const tabs = [
             { key: 'all', label: 'Tất cả', count: c.all || 0 },
+            { key: 'payment', label: 'Thanh toán QR', count: c.payment || 0 },
             { key: 'order', label: 'Đơn mới', count: c.order || 0 },
             { key: 'cancel', label: 'Hủy đơn', count: c.cancel || 0 },
             { key: 'review', label: 'Đánh giá', count: c.review || 0 },
@@ -3961,14 +4228,17 @@ function renderAdminNotifications() {
     }
 
     const iconMeta = {
-        order:  { cls: 'bg-primary-subtle text-primary', icon: 'fa-shopping-cart' },
-        cancel: { cls: 'bg-danger-subtle text-danger', icon: 'fa-ban' },
-        review: { cls: 'bg-warning-subtle text-warning', icon: 'fa-star' },
-        stock:  { cls: 'bg-info-subtle text-info', icon: 'fa-box-open' }
+        order:   { cls: 'bg-primary-subtle text-primary', icon: 'fa-shopping-cart' },
+        payment: { cls: 'bg-success-subtle text-success', icon: 'fa-qrcode' },
+        cancel:  { cls: 'bg-danger-subtle text-danger', icon: 'fa-ban' },
+        review:  { cls: 'bg-warning-subtle text-warning', icon: 'fa-star' },
+        stock:   { cls: 'bg-info-subtle text-info', icon: 'fa-box-open' }
     };
 
     listEl.innerHTML = filtered.map(n => {
-        const meta = iconMeta[n.kind] || iconMeta.order;
+        const meta = (n.kind === 'payment' && n.severity === 'warning')
+            ? { cls: 'bg-warning-subtle text-warning', icon: 'fa-exclamation-triangle' }
+            : (iconMeta[n.kind] || iconMeta.order);
         const safeId = escapeAdminNotifHtml(n.id);
         const safeTarget = escapeAdminNotifHtml(n.targetSection || 'orders');
         return `
@@ -4050,14 +4320,137 @@ async function markAllAdminNotificationsRead(event) {
     }
 }
 
+function refreshVisibleAdminOrderViews() {
+    if (currentAdminSection === 'orders') {
+        loadOrdersTable();
+    } else if (currentAdminSection === 'dashboard') {
+        loadDashboard();
+    }
+}
+
+function disconnectAdminNotificationStream() {
+    if (adminNotifReconnectTimer) {
+        clearTimeout(adminNotifReconnectTimer);
+        adminNotifReconnectTimer = null;
+    }
+    if (adminNotifEventSource) {
+        try {
+            adminNotifEventSource.close();
+        } catch (e) {}
+        adminNotifEventSource = null;
+    }
+}
+
+function connectAdminNotificationStream() {
+    if (typeof EventSource === 'undefined') return;
+    if (typeof AdminService === 'undefined' || typeof AdminService.getNotificationStreamUrl !== 'function') return;
+
+    const streamUrl = AdminService.getNotificationStreamUrl();
+    if (!streamUrl) return;
+
+    disconnectAdminNotificationStream();
+
+    try {
+        const source = new EventSource(streamUrl);
+        adminNotifEventSource = source;
+
+        source.addEventListener('payment_confirmed', (event) => {
+            let payload = {};
+            try { payload = JSON.parse(event.data || '{}'); } catch (e) {}
+            const code = escapeAdminNotifHtml(payload.orderCode || payload.orderId || '');
+            const customer = escapeAdminNotifHtml(payload.customerName || 'Khách hàng');
+            const amountText = typeof formatPrice === 'function'
+                ? formatPrice(payload.paidAmount || payload.total || 0)
+                : `${Number(payload.paidAmount || payload.total || 0).toLocaleString('vi-VN')}₫`;
+            const sourceText = payload.actor === 'webhook'
+                ? 'Webhook tự động'
+                : payload.actor === 'admin'
+                    ? 'Admin xác nhận'
+                    : 'Xác nhận QR';
+
+            showNotification(
+                `<strong>Thanh toán QR thành công #${code}</strong><br>${customer} • +${amountText} (${sourceText} → Đang xử lý)`,
+                'success',
+                6000
+            );
+            loadAdminNotifications();
+            refreshVisibleAdminOrderViews();
+        });
+
+        source.addEventListener('payment_warning', (event) => {
+            let payload = {};
+            try { payload = JSON.parse(event.data || '{}'); } catch (e) {}
+            const code = escapeAdminNotifHtml(payload.orderCode || payload.orderId || '');
+            const msg = escapeAdminNotifHtml(payload.message || 'Phát hiện bất thường trong giao dịch QR');
+
+            showNotification(
+                `<strong>Cảnh báo thanh toán QR #${code}</strong><br>${msg}`,
+                'warning',
+                7000
+            );
+            loadAdminNotifications();
+            refreshVisibleAdminOrderViews();
+        });
+
+        source.addEventListener('order_created', (event) => {
+            let payload = {};
+            try { payload = JSON.parse(event.data || '{}'); } catch (e) {}
+            const code = escapeAdminNotifHtml(payload.orderCode || payload.orderId || '');
+            const customer = escapeAdminNotifHtml(payload.customerName || 'Khách hàng');
+            const method = escapeAdminNotifHtml(String(payload.paymentMethod || 'cod').toUpperCase());
+
+            showNotification(
+                `<strong>Đơn hàng mới #${code}</strong><br>${customer} • Phương thức: ${method}`,
+                'info',
+                4500
+            );
+            loadAdminNotifications();
+            refreshVisibleAdminOrderViews();
+        });
+
+        source.addEventListener('order_cancelled', (event) => {
+            let payload = {};
+            try { payload = JSON.parse(event.data || '{}'); } catch (e) {}
+            const code = escapeAdminNotifHtml(payload.orderCode || payload.orderId || '');
+            const reason = escapeAdminNotifHtml(payload.reason || 'Đơn hàng đã bị hủy');
+
+            showNotification(
+                `<strong>Đơn hàng #${code} đã hủy</strong><br>${reason}`,
+                'warning',
+                5000
+            );
+            loadAdminNotifications();
+            refreshVisibleAdminOrderViews();
+        });
+
+        source.addEventListener('order_updated', () => {
+            loadAdminNotifications();
+            refreshVisibleAdminOrderViews();
+        });
+
+        source.onerror = () => {
+            disconnectAdminNotificationStream();
+            adminNotifReconnectTimer = setTimeout(() => {
+                connectAdminNotificationStream();
+            }, 8000);
+        };
+    } catch (err) {
+        console.warn('[connectAdminNotificationStream] Không thể mở luồng SSE:', err.message);
+    }
+}
+
 // Khởi chạy khi DOM sẵn sàng
 document.addEventListener('DOMContentLoaded', function() {
     checkAuth();
     showSection('dashboard');
+    syncAdminBrandingOnLoad();
     loadAdminNotifications();
+    connectAdminNotificationStream();
 
     if (adminNotifPollTimer) clearInterval(adminNotifPollTimer);
     adminNotifPollTimer = setInterval(loadAdminNotifications, 30000);
+
+    window.addEventListener('beforeunload', disconnectAdminNotificationStream);
 
     document.addEventListener('click', function(e) {
         const wrapper = document.getElementById('adminNotifWrapper');

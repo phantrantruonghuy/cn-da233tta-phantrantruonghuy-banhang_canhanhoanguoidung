@@ -58,9 +58,31 @@ const authenticateAdminOrUser = (req, res, next) => {
     }
 };
 
+const authenticateAdminStream = (req, res, next) => {
+    try {
+        let token = '';
+        const authHeader = req.headers.authorization;
+        if (authHeader && authHeader.startsWith('Bearer ')) {
+            token = authHeader.split(' ')[1];
+        } else if (req.query && req.query.token) {
+            token = String(req.query.token).trim();
+        }
+
+        if (!token) {
+            return sendError(res, MESSAGES.AUTH.UNAUTHORIZED, HTTP_STATUS.UNAUTHORIZED);
+        }
+
+        req.user = verifyToken(token, true);
+        return next();
+    } catch (error) {
+        return sendError(res, 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ', HTTP_STATUS.UNAUTHORIZED);
+    }
+};
+
 module.exports = {
     authenticateUser: authenticate(false),
     authenticateAdmin: authenticate(true),
+    authenticateAdminStream,
     authenticateAdminOrUser,
     optionalAuthenticateUser
 };

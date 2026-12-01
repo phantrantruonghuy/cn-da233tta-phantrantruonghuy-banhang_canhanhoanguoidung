@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản Trị - Thế Giới Di Động</title>
+    <title>Quản Trị - TH Tech</title>
     
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="../images/banners/08Oct Anis  Free Upload .png">
@@ -24,8 +24,8 @@
         <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-header">
-                <img src="../images/banners/08Oct Anis  Free Upload .png" alt="Logo" style="height: 40px;">
-                <h6 class="mb-0 mt-2">Thế Giới Di Động</h6>
+                <img id="adminSidebarLogo" src="../images/banners/08Oct Anis  Free Upload .png" alt="Logo" style="height: 40px;">
+                <h6 id="adminSidebarTitle" class="mb-0 mt-2">TH Tech</h6>
                 <small class="text-white-50">Admin Panel</small>
             </div>
             
@@ -1090,7 +1090,31 @@
                         <form id="settingsForm">
                             <div class="mb-3">
                                 <label class="form-label">Tên website</label>
-                                <input type="text" class="form-control" id="settingWebsiteName" value="Thế Giới Di Động">
+                                <input type="text" class="form-control" id="settingWebsiteName" value="TH Tech">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">Logo website (Header, Favicon &amp; Admin Sidebar)</label>
+                                <div class="p-3 rounded-3 border bg-light">
+                                    <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+                                        <div class="rounded-3 px-3 py-2 d-inline-flex align-items-center gap-2 shadow-sm" style="background-color: #001f3f; min-height: 62px;">
+                                            <img id="settingWebsiteLogoPreview" src="../images/banners/08Oct Anis  Free Upload .png" alt="Logo Preview" style="height: 46px; width: auto; max-width: 160px; object-fit: contain;">
+                                            <span id="settingWebsiteLogoBrandText" class="fw-bold text-white fs-5">TH Tech</span>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                                <input type="file" class="form-control form-control-sm" id="settingWebsiteLogoFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" onchange="handleWebsiteLogoUpload(this)" style="max-width: 320px;">
+                                                <button type="button" class="btn btn-sm btn-outline-primary" onclick="applyDefaultThTechLogo()">
+                                                    <i class="fas fa-magic me-1"></i> Dùng logo Mẫu 3 (TH Tech)
+                                                </button>
+                                            </div>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span id="settingLogoUploadBadge" class="badge bg-secondary-subtle text-secondary">Hỗ trợ PNG, JPG, WEBP, GIF, SVG (≤ 5MB)</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input type="text" class="form-control form-control-sm" id="settingWebsiteLogo" placeholder="URL hoặc đường dẫn logo (VD: images/logo/th-tech-logo.svg hoặc tự điền khi chọn file)" oninput="updateWebsiteLogoPreview(this.value)">
+                                    <small class="text-muted d-block mt-1">Sau khi chọn ảnh từ máy tính hoặc bấm dùng mẫu sẵn, hãy bấm <strong>Lưu thay đổi</strong> bên dưới để áp dụng đồng bộ lên Trang chủ và trang Admin.</small>
+                                </div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Email</label>
@@ -1406,7 +1430,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" id="btnAdminConfirmQrModal" class="btn btn-success me-auto d-none" onclick="confirmAdminQrOrderFromModal()">
-                        <i class="fas fa-qrcode me-1"></i> Xác nhận đã nhận tiền QR → Hoàn thành
+                        <i class="fas fa-qrcode me-1"></i> Xác nhận đã nhận tiền QR → Đang xử lý
                     </button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
                     <button type="button" class="btn btn-primary" onclick="saveOrder()">
@@ -1494,9 +1518,16 @@
                             <input type="text" class="form-control" id="bannerTitle" required>
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">URL Hình ảnh <span class="text-danger">*</span></label>
-                            <input type="url" class="form-control" id="bannerImage" required placeholder="https://example.com/banner.jpg">
-                            <small class="text-muted">Kích thước khuyến nghị: 1920x500px</small>
+                            <label class="form-label fw-semibold">Hình ảnh Banner <span class="text-danger">*</span></label>
+                            <input type="file" class="form-control mb-2" id="bannerImageFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.svg" onchange="handleBannerImageUpload(this)">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span id="bannerUploadBadge" class="badge bg-secondary-subtle text-secondary">Chọn ảnh từ máy (PNG, JPG, WEBP, GIF, SVG) hoặc dán URL bên dưới</span>
+                            </div>
+                            <input type="text" class="form-control" id="bannerImage" required placeholder="https://... hoặc ../images/logo/th-tech-logo.svg" oninput="updateBannerImagePreview(this.value)">
+                            <small class="text-muted">Kích thước khuyến nghị: 1920x500px (hỗ trợ cả URL web và ảnh tải lên từ máy)</small>
+                            <div id="bannerImagePreviewWrap" class="mt-2 p-2 border rounded bg-light text-center d-none">
+                                <img id="bannerImagePreview" src="" alt="Banner Preview" class="img-fluid rounded" style="max-height: 140px; object-fit: contain;">
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Link đích</label>

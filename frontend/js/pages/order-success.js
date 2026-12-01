@@ -129,6 +129,7 @@ function renderQrWaitingView(order) {
         ? new Date(order.paymentInfo.expiresAt).getTime()
         : (createdMs + QR_TIMEOUT_MS);
     const initialSec = Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000));
+    const demoConfirmEnabled = order.paymentInfo?.demoConfirmEnabled !== false;
     const currentUser = typeof AuthService !== 'undefined' && AuthService.isAuthenticated()
         ? AuthService.getCurrentUser()
         : null;
@@ -230,13 +231,17 @@ function renderQrWaitingView(order) {
 
                         <div id="qrPollingStatusBox" class="mt-3 p-2 px-3 rounded-3 bg-primary bg-opacity-10 text-primary small d-flex align-items-center gap-2">
                             <span class="spinner-border spinner-border-sm flex-shrink-0" role="status"></span>
-                            <span>Quét mã QR để kiểm tra số tiền tự động. Sau khi kiểm tra, bấm xác nhận bên dưới (mô phỏng chuyển khoản thành công).</span>
+                            <span>${demoConfirmEnabled
+                                ? 'Hệ thống đang tự động kiểm tra giao dịch mỗi 3 giây (hỗ trợ đối soát Webhook thật). Hoặc bấm nút bên dưới để mô phỏng chuyển khoản thành công.'
+                                : 'Hệ thống đang tự động kiểm tra giao dịch mỗi 3 giây. Sau khi bạn chuyển khoản đúng số tiền và nội dung, đơn hàng sẽ tự động được xác nhận.'}</span>
                         </div>
 
                         <div class="d-grid gap-2 mt-3">
-                            <button type="button" id="btnConfirmQrPayment" class="btn btn-success btn-lg fw-bold" onclick="confirmQrTransfer('${order.id}', '${escHtml(orderCode)}')">
-                                <i class="fas fa-check-circle me-1"></i> Xác nhận đã chuyển khoản (Mô phỏng)
-                            </button>
+                            ${demoConfirmEnabled ? `
+                                <button type="button" id="btnConfirmQrPayment" class="btn btn-success btn-lg fw-bold" onclick="confirmQrTransfer('${order.id}', '${escHtml(orderCode)}')">
+                                    <i class="fas fa-check-circle me-1"></i> Xác nhận đã chuyển khoản (Mô phỏng)
+                                </button>
+                            ` : ''}
                             <div class="d-flex flex-wrap gap-2">
                                 <a href="account.html" class="btn btn-outline-primary flex-fill">
                                     <i class="fas fa-history me-1"></i> Thanh toán sau (Đơn hàng của tôi)
@@ -287,7 +292,7 @@ async function pollQrPaymentStatus(orderCode) {
         const st = (res && (res.data || res)) || null;
         if (!st) return;
 
-        if (st.isPaid || st.status === 'completed' || st.status === 'cancelled' || st.isExpired) {
+        if (st.isPaid || ['processing', 'shipping', 'completed', 'cancelled'].includes(st.status) || st.isExpired) {
             stopQrTimers();
             const fullRes = await OrderService.track(orderCode);
             const fullOrder = (fullRes && (fullRes.data || fullRes.order || fullRes)) || null;
@@ -397,10 +402,14 @@ function renderCompletedOrCodView(order) {
 
     const heading = isPaid && isCompleted
         ? 'Thanh Toán Thành Công — Đơn Hàng Đã Hoàn Thành!'
-        : 'Đặt Hàng Thành Công!';
+        : isPaid
+            ? 'Thanh Toán Thành Công — Đơn Hàng Đã Được Xác Nhận!'
+            : 'Đặt Hàng Thành Công!';
     const subtitle = isPaid && isCompleted
         ? 'Cảm ơn bạn đã chuyển khoản thành công. Hệ thống đã ghi nhận thanh toán và hoàn tất đơn hàng của bạn.'
-        : 'Cảm ơn bạn đã đặt hàng tại Thế Giới Di Động. Đơn hàng của bạn đang được xử lý.';
+        : isPaid
+            ? 'Hệ thống đã ghi nhận thanh toán chuyển khoản QR thành công và tự động xác nhận đơn hàng. Cửa hàng đang chuẩn bị hàng để giao cho bạn.'
+            : 'Cảm ơn bạn đã đặt hàng tại Thế Giới Di Động. Đơn hàng của bạn đang được xử lý.';
 
     document.title = `${isPaid ? 'Thanh toán thành công' : 'Đặt hàng thành công'} #${orderCode} - Thế Giới Di Động`;
 

@@ -54,8 +54,9 @@ const MESSAGES = {
         CREATE_SUCCESS: 'Đặt hàng thành công',
         NOT_FOUND: 'Không tìm thấy thông tin đơn hàng',
         UPDATE_STATUS_SUCCESS: 'Cập nhật trạng thái đơn hàng thành công',
-        PAYMENT_SUCCESS: 'Thanh toán chuyển khoản QR thành công. Đơn hàng đã hoàn thành',
-        PAYMENT_EXPIRED: 'Đơn hàng đã quá hạn thanh toán QR (15 phút) và đã tự động hủy'
+        PAYMENT_SUCCESS: 'Thanh toán chuyển khoản QR thành công. Đơn hàng đã được tự động xác nhận và đang xử lý',
+        PAYMENT_EXPIRED: 'Đơn hàng đã quá hạn thanh toán QR (15 phút) và đã tự động hủy',
+        DEMO_CONFIRM_DISABLED: 'Chế độ tự xác nhận mô phỏng đang tắt. Vui lòng chuyển khoản đúng mã QR để hệ thống tự động đối soát'
     },
     REVIEW: {
         CREATE_SUCCESS: 'Gửi đánh giá thành công. Đánh giá sẽ được hiển thị sau khi duyệt',
@@ -65,7 +66,7 @@ const MESSAGES = {
     UPLOAD: {
         SUCCESS: 'Upload hình ảnh thành công',
         NO_FILE: 'Vui lòng chọn file hình ảnh',
-        INVALID_TYPE: 'Chỉ chấp nhận các định dạng ảnh: JPEG, JPG, PNG, WEBP'
+        INVALID_TYPE: 'Chỉ chấp nhận các định dạng ảnh: JPEG, JPG, PNG, WEBP, GIF, SVG'
     }
 };
 

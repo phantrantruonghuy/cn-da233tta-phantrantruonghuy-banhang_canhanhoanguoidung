@@ -14,7 +14,7 @@ function renderFooter() {
         <div class="container">
             <div class="row g-4">
                 <div class="col-md-3">
-                    <h5 class="text-dark mb-3" data-setting="websiteName">Thế Giới Di Động</h5>
+                    <h5 class="text-dark mb-3" data-setting="websiteName">TH Tech</h5>
                     <p>Hệ thống bán lẻ điện thoại di động hàng đầu Việt Nam</p>
                     <div class="social-links mt-3" id="socialLinks">
                         <a href="#" class="text-dark me-3" data-social="facebook" style="display: none;"><i class="fab fa-facebook fa-2x"></i></a>
@@ -52,7 +52,7 @@ function renderFooter() {
             </div>
             <hr class="my-4 bg-dark">
             <div class="text-center">
-                <p class="mb-0">&copy; 2025 <span data-setting="websiteName">Thế Giới Di Động</span>. All Rights Reserved.</p>
+                <p class="mb-0">&copy; 2025 <span data-setting="websiteName">TH Tech</span>. All Rights Reserved.</p>
             </div>
         </div>
     </footer>
