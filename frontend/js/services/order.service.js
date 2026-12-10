@@ -68,6 +68,10 @@ const OrderService = {
 
     async adminConfirmPayment(id, payload = {}) {
         return await httpClient.patch(API_CONFIG.ENDPOINTS.ADMIN_ORDER_CONFIRM_PAYMENT(id), payload);
+    },
+
+    async adminRefundCancel(id, payload = {}) {
+        return await httpClient.patch(API_CONFIG.ENDPOINTS.ADMIN_ORDER_REFUND_CANCEL(id), payload);
     }
 };
 

@@ -54,9 +54,17 @@ async function loadAccessoryDetail() {
             'other': 'Khác'
         };
 
+        const accPrice = Number(accessory.price || 0);
+        const accOldPrice = Number(accessory.oldPrice || 0);
+        const hasPromo = accOldPrice > accPrice && accPrice > 0;
+        const discountPct = hasPromo
+            ? (Number(accessory.discount) > 0 ? Number(accessory.discount) : Math.round(((accOldPrice - accPrice) / accOldPrice) * 100))
+            : 0;
+
         container.innerHTML = `
             <div class="col-md-5">
-                <div class="card shadow-sm border-0">
+                <div class="card shadow-sm border-0 position-relative">
+                    ${hasPromo && discountPct > 0 ? `<span class="badge bg-danger position-absolute top-0 start-0 m-3 fs-6">-${discountPct}%</span>` : ''}
                     <img src="${accessory.image}" class="card-img-top p-4 img-fluid" alt="${accessory.name}" style="max-height: 400px; object-fit: contain;">
                 </div>
             </div>
@@ -67,8 +75,9 @@ async function loadAccessoryDetail() {
                         ${renderStars(accessory.rating || 5)}
                         <span class="text-muted ms-2">(Đánh giá tích cực)</span>
                     </div>
-                    <div class="fs-2 text-danger fw-bold mb-4">
-                        ${formatPrice(accessory.price)}
+                    <div class="mb-4">
+                        <span class="fs-2 text-danger fw-bold">${formatPrice(accPrice)}</span>
+                        ${hasPromo ? `<span class="fs-5 text-muted text-decoration-line-through ms-2">${formatPrice(accOldPrice)}</span><span class="badge bg-danger ms-2 align-middle">Giảm ${discountPct}%</span>` : ''}
                     </div>
                     <div class="mb-4">
                         <span class="badge bg-secondary p-2 me-2">${typeLabels[accessory.type] || 'Phụ kiện'}</span>

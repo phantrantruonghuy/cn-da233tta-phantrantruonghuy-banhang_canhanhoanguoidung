@@ -260,10 +260,17 @@ function renderPersonalizedProductCard(product) {
         ? renderRecommendationFilterBadges(product, { showAllSources: false })
         : '';
 
+    const priceNum = Number(product.price || 0);
+    const oldPriceNum = Number(product.oldPrice || 0);
+    const hasPromo = oldPriceNum > priceNum && priceNum > 0;
+    const discountPct = hasPromo
+        ? (Number(product.discount) > 0 ? Number(product.discount) : Math.round(((oldPriceNum - priceNum) / oldPriceNum) * 100))
+        : 0;
+
     return `
         <div class="col-md-3 col-sm-6 col-6">
             <div class="card product-card h-100 shadow-sm border-0 position-relative">
-                ${product.discount > 0 ? `<span class="badge bg-danger position-absolute top-0 start-0 m-2" style="z-index:2;">-${product.discount}%</span>` : ''}
+                ${hasPromo && discountPct > 0 ? `<span class="badge bg-danger position-absolute top-0 start-0 m-2" style="z-index:2;">-${discountPct}%</span>` : ''}
                 ${matchScore ? `<span class="badge bg-primary position-absolute top-0 end-0 m-2" style="z-index:2;"><i class="fas fa-bullseye me-1"></i>Phù hợp ${matchScore}%</span>` : ''}
                 <a href="${detailUrl}" class="text-center p-3 mt-2">
                     <img src="${product.image}" class="card-img-top img-fluid" alt="${product.name}" style="max-height: 190px; object-fit: contain;">
@@ -284,8 +291,8 @@ function renderPersonalizedProductCard(product) {
                     </div>
                     <div>
                         <div class="product-price mb-3">
-                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(product.price)}</span>
-                            ${product.oldPrice ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(product.oldPrice)}</small>` : ''}
+                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(priceNum)}</span>
+                            ${hasPromo ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(oldPriceNum)}</small>` : ''}
                         </div>
                         <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${product.id || product._id}')">
                             <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ

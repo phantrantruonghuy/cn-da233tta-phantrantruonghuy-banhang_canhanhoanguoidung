@@ -2,6 +2,67 @@ const { Product } = require('../models');
 const { Op } = require('sequelize');
 const personalizationRepo = require('./personalization.repository');
 
+const PROMO_DISCOUNT_PERCENT = 10;
+
+function applyProductPromoPricing(inputData, existingProduct = null) {
+    const payload = { ...inputData };
+    const hasPricingField =
+        payload.price !== undefined ||
+        payload.basePrice !== undefined ||
+        payload.oldPrice !== undefined ||
+        payload.discount !== undefined ||
+        payload.isPromo !== undefined;
+
+    if (!hasPricingField) {
+        return payload;
+    }
+
+    const existingOld = existingProduct ? Number(existingProduct.oldPrice || 0) : 0;
+    const existingPrice = existingProduct ? Number(existingProduct.price || 0) : 0;
+    const existingWasPromo = existingOld > existingPrice && existingPrice > 0;
+
+    let isPromo;
+    if (payload.isPromo !== undefined) {
+        isPromo = payload.isPromo === true || payload.isPromo === 'true';
+    } else if (payload.discount !== undefined) {
+        isPromo = Number(payload.discount) > 0;
+    } else if (payload.oldPrice !== undefined) {
+        const nextPrice = payload.price !== undefined ? Number(payload.price) : existingPrice;
+        isPromo = Number(payload.oldPrice) > nextPrice && nextPrice > 0;
+    } else {
+        isPromo = existingWasPromo;
+    }
+
+    let basePrice = 0;
+    if (Number(payload.basePrice) > 0) {
+        basePrice = Math.round(Number(payload.basePrice));
+    } else if (isPromo && Number(payload.oldPrice) > 0) {
+        basePrice = Math.round(Number(payload.oldPrice));
+    } else if (payload.price !== undefined && Number(payload.price) > 0) {
+        basePrice = Math.round(Number(payload.price));
+    } else if (existingWasPromo) {
+        basePrice = Math.round(existingOld);
+    } else if (existingPrice > 0) {
+        basePrice = Math.round(existingPrice);
+    }
+
+    if (basePrice > 0) {
+        if (isPromo) {
+            payload.oldPrice = basePrice;
+            payload.price = Math.round(basePrice * (1 - PROMO_DISCOUNT_PERCENT / 100));
+            payload.discount = PROMO_DISCOUNT_PERCENT;
+        } else {
+            payload.price = basePrice;
+            payload.oldPrice = 0;
+            payload.discount = 0;
+        }
+    }
+
+    delete payload.basePrice;
+    delete payload.isPromo;
+    return payload;
+}
+
 class ProductRepository {
     async findById(id) {
         return await Product.findByPk(id);
@@ -66,7 +127,8 @@ class ProductRepository {
         }
 
         if (discount !== undefined) {
-            where.discount = { [Op.gt]: 0 };
+            const wantDiscount = discount === true || discount === 'true' || Number(discount) > 0;
+            where.discount = wantDiscount ? { [Op.gt]: 0 } : 0;
         }
 
         const isBestSelling = bestSelling === true || bestSelling === 'true';
@@ -131,29 +193,31 @@ class ProductRepository {
     }
 
     async create(productData) {
-        if (productData.stock !== undefined) {
-            const s = Number(productData.stock);
+        const payload = applyProductPromoPricing(productData, null);
+        if (payload.stock !== undefined) {
+            const s = Number(payload.stock);
             if (s <= 0) {
-                productData.isActive = false;
-            } else if (productData.isActive === undefined) {
-                productData.isActive = true;
+                payload.isActive = false;
+            } else if (payload.isActive === undefined) {
+                payload.isActive = true;
             }
         }
-        return await Product.create(productData);
+        return await Product.create(payload);
     }
 
     async update(id, updateData) {
         const product = await this.findById(id);
         if (!product) return null;
-        if (updateData.stock !== undefined) {
-            const s = Number(updateData.stock);
+        const payload = applyProductPromoPricing(updateData, product);
+        if (payload.stock !== undefined) {
+            const s = Number(payload.stock);
             if (s <= 0) {
-                updateData.isActive = false;
-            } else if (updateData.isActive === undefined && product.stock <= 0) {
-                updateData.isActive = true;
+                payload.isActive = false;
+            } else if (payload.isActive === undefined && product.stock <= 0) {
+                payload.isActive = true;
             }
         }
-        return await product.update(updateData);
+        return await product.update(payload);
     }
 
     async delete(id) {

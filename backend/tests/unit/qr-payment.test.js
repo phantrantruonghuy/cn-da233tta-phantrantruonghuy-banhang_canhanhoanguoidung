@@ -547,6 +547,8 @@ describe('QR Payment, Webhook & Order Lifecycle Logic', () => {
     });
 
     test('sinh chuỗi VietQR động gắn đúng tài khoản 0961157102, số tiền và mã đơn hàng', async () => {
+        delete process.env.VIETQR_BANK_BIN;
+        delete process.env.VIETQR_MOMO_REF;
         const payload = buildDynamicVietQrPayload({
             amount: 24990000,
             description: 'TT TGDD12345678'

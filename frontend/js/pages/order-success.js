@@ -44,7 +44,7 @@ function getPaymentMethodLabel(method) {
 function getOrderStatusBadge(status) {
     const map = {
         pending: { label: 'Chờ xác nhận', cls: 'bg-warning text-dark' },
-        processing: { label: 'Đang xử lý', cls: 'bg-info text-dark' },
+        processing: { label: 'Đã xác nhận • Đang xử lý', cls: 'bg-info text-dark' },
         shipping: { label: 'Đang giao hàng', cls: 'bg-primary text-white' },
         completed: { label: 'Hoàn thành', cls: 'bg-success text-white' },
         cancelled: { label: 'Đã hủy', cls: 'bg-danger text-white' }
@@ -120,7 +120,8 @@ function renderQrWaitingView(order) {
     const qrImageSrc = qrData.qrDataUrl || QR_IMAGE_PATH;
     const receiverName = qrData.accountName || QR_RECEIVER_NAME;
     const receiverAccount = qrData.accountNumber || QR_RECEIVER_ACCOUNT;
-    const bankBin = qrData.bankBin || '971025';
+    const bankBin = qrData.bankBin || '970422';
+    const bankName = qrData.bankName || (bankBin === '970422' ? 'MB Bank' : 'VietQR');
     const transferContent = qrData.transferContent || `TT ${orderCode}`;
     const rawEmvPayload = qrData.payload || '';
 
@@ -166,7 +167,7 @@ function renderQrWaitingView(order) {
                     <div class="col-md-5 text-center">
                         <div class="p-3 rounded-4 border bg-white d-inline-block shadow-sm">
                             <div class="small fw-bold text-primary mb-2">
-                                <i class="fas fa-shield-alt me-1"></i> VIETQR • NAPAS 247 • MOMO
+                                <i class="fas fa-shield-alt me-1"></i> VIETQR • NAPAS 247 • ${escHtml(bankName.toUpperCase())}
                             </div>
                             <img src="${qrImageSrc}" alt="Mã QR thanh toán động ${escHtml(orderCode)}" class="img-fluid rounded-2 border p-1 bg-white" style="max-width: 260px; width: 100%;">
                             <div class="mt-2 fw-bold text-dark small">${escHtml(receiverName)}</div>
@@ -188,7 +189,7 @@ function renderQrWaitingView(order) {
                                 <strong class="text-dark">${escHtml(receiverName)}</strong>
                             </div>
                             <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
-                                <span class="text-muted small">Số TK / Ví (BIN ${escHtml(bankBin)}):</span>
+                                <span class="text-muted small">Ngân hàng nhận (${escHtml(bankName)} - ${escHtml(bankBin)}):</span>
                                 <div class="d-flex align-items-center gap-2">
                                     <span class="fw-semibold">${escHtml(receiverAccount)}</span>
                                     <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="copyPaymentText('${escHtml(receiverAccount)}', this)">

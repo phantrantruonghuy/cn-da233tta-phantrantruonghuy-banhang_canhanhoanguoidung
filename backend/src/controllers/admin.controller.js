@@ -298,28 +298,50 @@ class AdminController {
 
     async updateOrder(req, res, next) {
         try {
+            const orderService = require('../services/order.service');
             const { customerName, customerPhone, customerAddress, status, paymentStatus, total, note } = req.body || {};
             const validPaymentStatuses = ['unpaid', 'paid', 'refunded'];
+
+            const previousOrder = await orderRepository.findById(req.params.id);
+            if (!previousOrder) {
+                return sendError(res, 'Không tìm thấy đơn hàng', 404);
+            }
+
+            const isSettledPayment = previousOrder.paymentStatus === 'paid' || previousOrder.paymentStatus === 'refunded';
+            if (isSettledPayment) {
+                if (paymentStatus !== undefined && paymentStatus !== previousOrder.paymentStatus) {
+                    return sendError(
+                        res,
+                        'Không thể thay đổi trực tiếp trạng thái thanh toán của đơn đã đối soát. Nếu cần hoàn tiền, hãy dùng chức năng "Hủy & Xác nhận hoàn tiền".',
+                        400
+                    );
+                }
+                if (total !== undefined && Math.round(Number(total)) !== Math.round(Number(previousOrder.total || 0))) {
+                    return sendError(res, 'Không thể thay đổi tổng tiền của đơn hàng đã thanh toán', 400);
+                }
+            }
+
+            let nextStatus = status !== undefined ? status : previousOrder.status;
+            if (paymentStatus === 'paid' && previousOrder.paymentStatus !== 'paid' && (!status || status === 'pending')) {
+                nextStatus = 'processing';
+            }
+
+            orderService.validateAdminStatusTransition(previousOrder, nextStatus);
+
             const extraFields = {
                 ...(customerName !== undefined ? { customerName } : {}),
                 ...(customerPhone !== undefined ? { customerPhone } : {}),
                 ...(customerAddress !== undefined ? { customerAddress } : {}),
-                ...(paymentStatus !== undefined && validPaymentStatuses.includes(paymentStatus) ? { paymentStatus } : {}),
-                ...(total !== undefined ? { total: Number(total) } : {}),
+                ...(!isSettledPayment && paymentStatus !== undefined && validPaymentStatuses.includes(paymentStatus) ? { paymentStatus } : {}),
+                ...(!isSettledPayment && total !== undefined ? { total: Number(total) } : {}),
                 ...(note !== undefined ? { note } : {})
             };
 
-            let nextStatus = status;
-            if (paymentStatus === 'paid' && (!nextStatus || nextStatus === 'pending')) {
-                nextStatus = 'processing';
-            }
-
-            const previousOrder = await orderRepository.findById(req.params.id);
             const updated = await orderRepository.updateStatus(req.params.id, nextStatus, extraFields);
             if (!updated) {
                 return sendError(res, 'Không tìm thấy đơn hàng', 404);
             }
-            if (previousOrder && previousOrder.paymentStatus !== 'paid' && updated.paymentStatus === 'paid') {
+            if (previousOrder.paymentStatus !== 'paid' && updated.paymentStatus === 'paid') {
                 notificationEventService.emitAdminEvent('payment_confirmed', {
                     orderId: updated.id,
                     orderCode: updated.code,
@@ -330,10 +352,32 @@ class AdminController {
                     status: updated.status,
                     actor: 'admin'
                 });
+            } else {
+                notificationEventService.emitAdminEvent('order_updated', {
+                    orderId: updated.id,
+                    orderCode: updated.code,
+                    status: updated.status,
+                    paymentStatus: updated.paymentStatus
+                });
             }
             return sendSuccess(res, updated, 'Cập nhật đơn hàng thành công');
         } catch (error) {
-            return sendError(res, error.message);
+            return sendError(res, error.message, error.statusCode || 400);
+        }
+    }
+
+    async refundCancelOrder(req, res, next) {
+        try {
+            const orderService = require('../services/order.service');
+            const { reason, refundTransactionRef } = req.body || {};
+            const updated = await orderService.refundAndCancelPaidOrder(req.params.id, {
+                reason,
+                refundTransactionRef,
+                adminUser: req.user || null
+            });
+            return sendSuccess(res, updated, 'Đã hủy đơn hàng, hoàn tồn kho và ghi nhận mã giao dịch hoàn tiền thành công');
+        } catch (error) {
+            return sendError(res, error.message, error.statusCode || 400);
         }
     }
 

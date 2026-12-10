@@ -134,21 +134,35 @@ function renderProductInfo(product) {
         }
     }
 
-    // Giá và khuyến mãi
+    // Giá bán & khuyến mãi (-10% đồng bộ với Admin)
+    const priceNum = Number(product.price || 0);
+    const oldPriceNum = Number(product.oldPrice || 0);
+    const hasPromo = oldPriceNum > priceNum && priceNum > 0;
+    const discountPct = hasPromo
+        ? (Number(product.discount) > 0 ? Number(product.discount) : Math.round(((oldPriceNum - priceNum) / oldPriceNum) * 100))
+        : 0;
+
     const priceEl = document.getElementById('productPrice');
-    if (priceEl) priceEl.textContent = formatPrice(product.price);
+    if (priceEl) priceEl.textContent = formatPrice(priceNum);
 
     const oldPriceEl = document.getElementById('oldPrice');
     if (oldPriceEl) {
-        oldPriceEl.textContent = product.oldPrice ? formatPrice(product.oldPrice) : '';
+        if (hasPromo) {
+            oldPriceEl.textContent = formatPrice(oldPriceNum);
+            oldPriceEl.style.display = 'inline';
+        } else {
+            oldPriceEl.textContent = '';
+            oldPriceEl.style.display = 'none';
+        }
     }
 
     const discountEl = document.getElementById('discount');
     if (discountEl) {
-        if (product.discount > 0) {
-            discountEl.textContent = `-${product.discount}%`;
+        if (hasPromo && discountPct > 0) {
+            discountEl.textContent = `Giảm ${discountPct}%`;
             discountEl.style.display = 'inline-block';
         } else {
+            discountEl.textContent = '';
             discountEl.style.display = 'none';
         }
     }

@@ -593,25 +593,189 @@ class OrderService {
         };
     }
 
+    getAllowedAdminNextStatuses(order) {
+        const currentStatus = String(order?.status || ORDER_STATUS.PENDING);
+        const isPaid = order?.paymentStatus === PAYMENT_STATUS.PAID;
+
+        if (currentStatus === ORDER_STATUS.PENDING) {
+            return isPaid
+                ? [ORDER_STATUS.PROCESSING]
+                : [ORDER_STATUS.PROCESSING, ORDER_STATUS.CANCELLED];
+        }
+        if (currentStatus === ORDER_STATUS.PROCESSING) {
+            return isPaid
+                ? [ORDER_STATUS.SHIPPING]
+                : [ORDER_STATUS.SHIPPING, ORDER_STATUS.CANCELLED];
+        }
+        if (currentStatus === ORDER_STATUS.SHIPPING) {
+            return [ORDER_STATUS.COMPLETED];
+        }
+        return [];
+    }
+
+    validateAdminStatusTransition(order, nextStatus) {
+        if (!order) {
+            const err = new Error(MESSAGES.ORDER.NOT_FOUND);
+            err.statusCode = 404;
+            throw err;
+        }
+        if (nextStatus === undefined || nextStatus === null || nextStatus === '' || nextStatus === order.status) {
+            return true;
+        }
+
+        const validStatuses = Object.values(ORDER_STATUS);
+        if (!validStatuses.includes(nextStatus)) {
+            const err = new Error('Trạng thái đơn hàng không hợp lệ');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        if (order.status === ORDER_STATUS.COMPLETED) {
+            const err = new Error('Đơn hàng đã hoàn thành, không thể thay đổi trạng thái');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        if (order.status === ORDER_STATUS.CANCELLED) {
+            const err = new Error('Đơn hàng đã bị hủy, không thể khôi phục trạng thái trực tiếp');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        if (nextStatus === ORDER_STATUS.CANCELLED && order.paymentStatus === PAYMENT_STATUS.PAID) {
+            const msg = order.status === ORDER_STATUS.SHIPPING
+                ? 'Đơn hàng đã thanh toán và đang giao hàng, không thể hủy'
+                : 'Đơn hàng đã thanh toán thành công, không thể hủy trực tiếp! Vui lòng mở Chi tiết đơn hàng và dùng chức năng "Hủy & Xác nhận hoàn tiền" kèm lý do và mã giao dịch chuyển hoàn.';
+            const err = new Error(msg);
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const allowed = this.getAllowedAdminNextStatuses(order);
+        if (!allowed.includes(nextStatus)) {
+            const err = new Error('Không thể chuyển ngược hoặc nhảy cóc trạng thái đơn hàng (chỉ hỗ trợ chuyển 1 chiều: Chờ xác nhận → Đã xác nhận • Đang xử lý → Đang giao → Hoàn thành)');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        return true;
+    }
+
     async updateOrderStatus(id, status) {
         const validStatuses = Object.values(ORDER_STATUS);
         if (!validStatuses.includes(status)) {
-            throw new Error('Trạng thái đơn hàng không hợp lệ');
+            const err = new Error('Trạng thái đơn hàng không hợp lệ');
+            err.statusCode = 400;
+            throw err;
         }
 
-        const order = await orderRepository.updateStatus(id, status);
+        const existing = await orderRepository.findById(id);
+        if (!existing) {
+            const err = new Error(MESSAGES.ORDER.NOT_FOUND);
+            err.statusCode = 404;
+            throw err;
+        }
+
+        this.validateAdminStatusTransition(existing, status);
+
+        const order = await orderRepository.updateStatus(existing.id, status);
         if (!order) {
-            throw new Error(MESSAGES.ORDER.NOT_FOUND);
+            const err = new Error(MESSAGES.ORDER.NOT_FOUND);
+            err.statusCode = 404;
+            throw err;
         }
 
-        notificationEventService.emitAdminEvent('order_updated', {
-            orderId: order.id,
-            orderCode: order.code,
-            status: order.status,
-            paymentStatus: order.paymentStatus
-        });
+        if (existing.status !== ORDER_STATUS.CANCELLED && order.status === ORDER_STATUS.CANCELLED) {
+            notificationEventService.emitAdminEvent('order_cancelled', {
+                orderId: order.id,
+                orderCode: order.code,
+                customerName: order.customerName,
+                total: Number(order.total || 0),
+                reason: 'Admin hủy đơn hàng chưa thanh toán',
+                source: 'admin'
+            });
+        } else {
+            notificationEventService.emitAdminEvent('order_updated', {
+                orderId: order.id,
+                orderCode: order.code,
+                status: order.status,
+                paymentStatus: order.paymentStatus
+            });
+        }
 
         return order;
+    }
+
+    async refundAndCancelPaidOrder(id, { reason = '', refundTransactionRef = '', adminUser = null } = {}) {
+        const order = typeof orderRepository.findByIdOrCode === 'function'
+            ? await orderRepository.findByIdOrCode(id)
+            : await orderRepository.findById(id);
+        if (!order) {
+            const err = new Error(MESSAGES.ORDER.NOT_FOUND);
+            err.statusCode = 404;
+            throw err;
+        }
+
+        if (order.paymentStatus !== PAYMENT_STATUS.PAID) {
+            const err = new Error('Chỉ áp dụng quy trình "Hủy & Hoàn tiền" cho đơn hàng đã thanh toán');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        if (order.status !== ORDER_STATUS.PROCESSING && order.status !== ORDER_STATUS.PENDING) {
+            const err = new Error('Chỉ có thể hủy & hoàn tiền khi đơn hàng chưa bàn giao vận chuyển (trước trạng thái Đang giao)');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const cleanReason = String(reason || '').trim();
+        if (cleanReason.length < 5) {
+            const err = new Error('Vui lòng nhập lý do hủy đơn (tối thiểu 5 ký tự)');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const cleanRef = String(refundTransactionRef || '').trim();
+        if (cleanRef.length < 4) {
+            const err = new Error('Vui lòng nhập mã giao dịch chuyển hoàn ngân hàng (tối thiểu 4 ký tự) để đối soát');
+            err.statusCode = 400;
+            throw err;
+        }
+
+        const timeLabel = new Date().toLocaleString('vi-VN');
+        const adminLabel = adminUser?.email || adminUser?.name || 'Admin';
+        const amountFormatted = `${Number(order.total || 0).toLocaleString('vi-VN')}₫`;
+        const refundNote = `[ADMIN HỦY & HOÀN TIỀN] Lý do: ${cleanReason} | Mã GD hoàn tiền: ${cleanRef} | Đã hoàn ${amountFormatted} bởi ${adminLabel} lúc ${timeLabel}`;
+        const updatedNote = order.note ? `${order.note} | ${refundNote}` : refundNote;
+
+        const cancelled = await orderRepository.updateStatus(order.id, ORDER_STATUS.CANCELLED, {
+            paymentStatus: PAYMENT_STATUS.REFUNDED,
+            note: updatedNote
+        });
+        const finalOrder = cancelled || order;
+
+        notificationEventService.emitAdminEvent('order_cancelled', {
+            orderId: finalOrder.id,
+            orderCode: finalOrder.code,
+            customerName: finalOrder.customerName,
+            total: Number(finalOrder.total || 0),
+            paymentStatus: finalOrder.paymentStatus,
+            refundTransactionRef: cleanRef,
+            reason: refundNote,
+            source: 'admin_refund'
+        });
+
+        if (finalOrder.userId && typeof orderRepository.createCustomerNotification === 'function') {
+            await orderRepository.createCustomerNotification({
+                userId: finalOrder.userId,
+                title: `Đơn hàng #${finalOrder.code || finalOrder.id} đã hủy & hoàn tiền`,
+                content: `Cửa hàng đã hủy đơn hàng và xác nhận chuyển hoàn ${amountFormatted} (Mã GD hoàn tiền: ${cleanRef}). Lý do: ${cleanReason}.`,
+                type: 'order',
+                link: 'account.html'
+            });
+        }
+
+        return finalOrder;
     }
 
     async cancelOrder(id, userId, reason = '') {

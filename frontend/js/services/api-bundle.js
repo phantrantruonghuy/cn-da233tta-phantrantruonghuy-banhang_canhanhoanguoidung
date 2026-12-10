@@ -17,8 +17,17 @@
  */
 
 // ==================== 1. API CONFIGURATION ====================
+const RESOLVED_API_BASE_URL = (
+    typeof window !== 'undefined' &&
+    window.location &&
+    /^https?:$/i.test(window.location.protocol) &&
+    !['5500', '5501', '3000', '8080'].includes(String(window.location.port || ''))
+)
+    ? `${window.location.origin}/api`
+    : 'http://localhost:5000/api';
+
 const API_CONFIG = {
-    BASE_URL: 'http://localhost:5000/api',
+    BASE_URL: RESOLVED_API_BASE_URL,
     TIMEOUT: 15000,
     TOKEN_KEY: 'auth_token',
     USER_KEY: 'auth_user',
@@ -63,6 +72,7 @@ const API_CONFIG = {
         ADMIN_ORDERS: '/admin/orders',
         ADMIN_ORDER_STATUS: (id) => `/admin/orders/${id}/status`,
         ADMIN_ORDER_CONFIRM_PAYMENT: (id) => `/admin/orders/${id}/confirm-payment`,
+        ADMIN_ORDER_REFUND_CANCEL: (id) => `/admin/orders/${id}/refund-cancel`,
         ADMIN_NOTIFICATIONS_STREAM: '/admin/notifications/stream',
         ADMIN_CUSTOMERS: '/admin/customers',
 
@@ -469,8 +479,13 @@ const CartService = {
             throw new Error(`Sản phẩm "${product.name}" chỉ còn ${product.stock} sản phẩm trong kho${currentQty > 0 ? ` (trong giỏ đã có ${currentQty})` : ''}!`);
         }
 
+        const itemPrice = Number(product.price || 0);
+        const itemOldPrice = Number(product.oldPrice) > itemPrice && itemPrice > 0 ? Number(product.oldPrice) : 0;
+
         if (existingIndex > -1) {
             items[existingIndex].quantity = nextQty;
+            items[existingIndex].price = itemPrice;
+            items[existingIndex].oldPrice = itemOldPrice;
             if (product.stock !== undefined) {
                 items[existingIndex].stock = Number(product.stock);
             }
@@ -478,8 +493,8 @@ const CartService = {
             items.push({
                 id: product.id,
                 name: product.name,
-                price: Number(product.price || 0),
-                oldPrice: Number(product.oldPrice || product.price || 0),
+                price: itemPrice,
+                oldPrice: itemOldPrice,
                 image: product.image,
                 quantity: addQty,
                 ...(product.stock !== undefined ? { stock: Number(product.stock) } : {}),
@@ -647,6 +662,10 @@ const OrderService = {
 
     async adminConfirmPayment(id, payload = {}) {
         return await httpClient.patch(API_CONFIG.ENDPOINTS.ADMIN_ORDER_CONFIRM_PAYMENT(id), payload);
+    },
+
+    async adminRefundCancel(id, payload = {}) {
+        return await httpClient.patch(API_CONFIG.ENDPOINTS.ADMIN_ORDER_REFUND_CANCEL(id), payload);
     }
 };
 

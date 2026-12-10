@@ -18,13 +18,32 @@ const Accessory = sequelize.define('Accessory', {
     },
     price: {
         type: DataTypes.DECIMAL(15, 2),
-        allowNull: false
+        allowNull: false,
+        get() {
+            const rawValue = this.getDataValue('price');
+            return rawValue === null || rawValue === undefined ? 0 : Number(rawValue);
+        }
     },
     oldPrice: {
         type: DataTypes.DECIMAL(15, 2),
         allowNull: true,
         defaultValue: 0,
-        field: 'old_price'
+        field: 'old_price',
+        get() {
+            const rawValue = this.getDataValue('oldPrice');
+            const num = rawValue === null || rawValue === undefined ? 0 : Number(rawValue);
+            return Number.isFinite(num) && num > 0 ? num : 0;
+        }
+    },
+    discount: {
+        type: DataTypes.VIRTUAL,
+        get() {
+            const price = Number(this.getDataValue('price') || 0);
+            const oldPrice = Number(this.getDataValue('oldPrice') || 0);
+            return oldPrice > price && price > 0
+                ? Math.round(((oldPrice - price) / oldPrice) * 100)
+                : 0;
+        }
     },
     image: {
         type: DataTypes.STRING(255),

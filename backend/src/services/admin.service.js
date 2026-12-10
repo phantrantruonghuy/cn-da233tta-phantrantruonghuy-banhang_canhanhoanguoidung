@@ -139,7 +139,8 @@ class AdminService {
                     status: ORDER_STATUS.CANCELLED,
                     [Op.or]: [
                         { note: { [Op.like]: '%Khách hàng%' } },
-                        { note: { [Op.like]: '%quá hạn thanh toán QR%' } }
+                        { note: { [Op.like]: '%quá hạn thanh toán QR%' } },
+                        { note: { [Op.like]: '%HỦY & HOÀN TIỀN%' } }
                     ]
                 },
                 order: [['updatedAt', 'DESC']],
@@ -234,12 +235,19 @@ class AdminService {
             const id = `cancel:${o.id}`;
             const noteText = String(o.note || '').trim();
             const isQrTimeout = noteText.includes('quá hạn thanh toán QR');
-            const cancelSnippet = noteText.split('|').find(part => part.includes('Khách hàng') || part.includes('quá hạn thanh toán QR'))?.trim()
-                || (isQrTimeout ? 'Quá hạn thanh toán QR (15 phút)' : 'Khách hàng tự hủy đơn');
+            const isAdminRefund = noteText.includes('HỦY & HOÀN TIỀN');
+            const cancelSnippet = noteText.split('|').reverse().find(part =>
+                part.includes('HỦY & HOÀN TIỀN') || part.includes('Khách hàng') || part.includes('quá hạn thanh toán QR')
+            )?.trim()
+                || (isQrTimeout ? 'Quá hạn thanh toán QR (15 phút)' : isAdminRefund ? 'Admin hủy & hoàn tiền' : 'Khách hàng tự hủy đơn');
             notifications.push({
                 id,
                 kind: 'cancel',
-                title: isQrTimeout ? `Hủy đơn QR quá hạn #${o.code || o.id}` : `Khách hủy đơn #${o.code || o.id}`,
+                title: isAdminRefund
+                    ? `Hủy & hoàn tiền đơn #${o.code || o.id}`
+                    : isQrTimeout
+                        ? `Hủy đơn QR quá hạn #${o.code || o.id}`
+                        : `Khách hủy đơn #${o.code || o.id}`,
                 detail: `${o.customerName || 'Khách hàng'} • ${cancelSnippet}`,
                 targetSection: 'orders',
                 createdAt: o.updatedAt || o.createdAt,

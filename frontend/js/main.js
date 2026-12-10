@@ -10,11 +10,12 @@
  * Định dạng số tiền sang định dạng tiền tệ VNĐ (VD: 15.000.000₫)
  */
 function formatPrice(price) {
-    if (!price && price !== 0) return '0₫';
+    const num = Number(price);
+    if (!Number.isFinite(num)) return '0₫';
     return new Intl.NumberFormat('vi-VN', {
         style: 'currency',
         currency: 'VND'
-    }).format(price);
+    }).format(num);
 }
 
 function formatCurrency(amount) {
@@ -222,17 +223,28 @@ function renderRecommendationFilterBadges(product, { showAllSources = false } = 
     return parts.length > 0 ? `<div class="mb-2 d-flex flex-wrap align-items-center">${parts.join('')}</div>` : '';
 }
 
+function getPromoDisplayMeta(item) {
+    const price = Number(item?.price || 0);
+    const oldPrice = Number(item?.oldPrice || 0);
+    const hasPromo = oldPrice > price && price > 0;
+    const discountPct = hasPromo
+        ? (Number(item?.discount) > 0 ? Number(item.discount) : Math.round(((oldPrice - price) / oldPrice) * 100))
+        : 0;
+    return { price, oldPrice, hasPromo, discountPct };
+}
+
 function renderProductCard(product) {
     if (!product) return '';
     const pid = product.id || product._id;
     const detailUrl = `${getCardPagePath('chitiet.html')}?id=${pid}`;
     const isLiked = window.userWishlistIds instanceof Set && window.userWishlistIds.has(Number(pid));
     const filterBadgesHtml = renderRecommendationFilterBadges(product, { showAllSources: true });
+    const promo = getPromoDisplayMeta(product);
 
     return `
         <div class="col-md-3 col-sm-6 col-6">
             <div class="card product-card h-100 shadow-sm border-0 position-relative">
-                ${product.discount > 0 ? `<span class="badge bg-danger product-badge position-absolute top-0 start-0 m-2" style="z-index: 2;">-${product.discount}%</span>` : ''}
+                ${promo.hasPromo && promo.discountPct > 0 ? `<span class="badge bg-danger product-badge position-absolute top-0 start-0 m-2" style="z-index: 2;">-${promo.discountPct}%</span>` : ''}
                 <button type="button"
                         class="btn btn-sm wishlist-toggle-btn position-absolute top-0 end-0 m-2 rounded-circle shadow-sm d-flex align-items-center justify-content-center p-0"
                         data-product-id="${pid}"
@@ -257,8 +269,8 @@ function renderProductCard(product) {
                     </div>
                     <div>
                         <div class="product-price mb-3">
-                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(product.price)}</span>
-                            ${product.oldPrice ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(product.oldPrice)}</small>` : ''}
+                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(promo.price)}</span>
+                            ${promo.hasPromo ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(promo.oldPrice)}</small>` : ''}
                         </div>
                         <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${pid}')">
                             <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ
@@ -275,10 +287,12 @@ function renderProductCardWithoutBadges(product) {
     const pid = product.id || product._id;
     const detailUrl = `${getCardPagePath('chitiet.html')}?id=${pid}`;
     const isLiked = window.userWishlistIds instanceof Set && window.userWishlistIds.has(Number(pid));
+    const promo = getPromoDisplayMeta(product);
 
     return `
         <div class="col-md-3 col-sm-6 col-6">
             <div class="card product-card h-100 shadow-sm border-0 position-relative">
+                ${promo.hasPromo && promo.discountPct > 0 ? `<span class="badge bg-danger product-badge position-absolute top-0 start-0 m-2" style="z-index: 2;">-${promo.discountPct}%</span>` : ''}
                 <button type="button"
                         class="btn btn-sm wishlist-toggle-btn position-absolute top-0 end-0 m-2 rounded-circle shadow-sm d-flex align-items-center justify-content-center p-0"
                         data-product-id="${pid}"
@@ -302,8 +316,8 @@ function renderProductCardWithoutBadges(product) {
                     </div>
                     <div>
                         <div class="product-price mb-3">
-                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(product.price)}</span>
-                            ${product.oldPrice ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(product.oldPrice)}</small>` : ''}
+                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(promo.price)}</span>
+                            ${promo.hasPromo ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(promo.oldPrice)}</small>` : ''}
                         </div>
                         <button class="btn btn-primary btn-sm w-100" onclick="addToCart('${pid}')">
                             <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ
@@ -331,14 +345,12 @@ function renderAccessoryCard(accessory) {
     };
     const typeLabel = typeMap[accessory.type] || accessory.type || 'Phụ kiện';
     const compatibleText = accessory.compatible || (/iphone|airpods|magsafe/i.test(accessory.name) ? 'iPhone' : /samsung|galaxy/i.test(accessory.name) ? 'Samsung' : 'Đa năng (iPhone, Samsung, Xiaomi, OPPO)');
-    const discountPct = (Number(accessory.oldPrice) > Number(accessory.price) && Number(accessory.price) > 0)
-        ? Math.round(((Number(accessory.oldPrice) - Number(accessory.price)) / Number(accessory.oldPrice)) * 100)
-        : 0;
+    const promo = getPromoDisplayMeta(accessory);
 
     return `
         <div class="col-md-3 col-sm-6 col-6">
             <div class="card product-card h-100 shadow-sm border-0 position-relative">
-                ${discountPct > 0 ? `<span class="badge bg-danger product-badge position-absolute top-0 start-0 m-2" style="z-index: 2;">-${discountPct}%</span>` : ''}
+                ${promo.hasPromo && promo.discountPct > 0 ? `<span class="badge bg-danger product-badge position-absolute top-0 start-0 m-2" style="z-index: 2;">-${promo.discountPct}%</span>` : ''}
                 <span class="badge bg-primary-subtle text-primary border border-primary-subtle position-absolute top-0 end-0 m-2" style="z-index: 2; font-size: 0.72rem;">${typeLabel}</span>
                 <a href="${detailUrl}" class="text-center p-3 mt-2">
                     <img src="${accessory.image}" class="card-img-top img-fluid" alt="${accessory.name}" style="max-height: 190px; object-fit: contain;">
@@ -357,8 +369,8 @@ function renderAccessoryCard(accessory) {
                     </div>
                     <div>
                         <div class="product-price mb-3">
-                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(accessory.price)}</span>
-                            ${Number(accessory.oldPrice) > Number(accessory.price) ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(accessory.oldPrice)}</small>` : ''}
+                            <span class="price-current text-danger fw-bold fs-5">${formatPrice(promo.price)}</span>
+                            ${promo.hasPromo ? `<small class="price-old text-muted text-decoration-line-through ms-2">${formatPrice(promo.oldPrice)}</small>` : ''}
                         </div>
                         <button class="btn btn-primary btn-sm w-100" onclick="addAccessoryToCart('${aid}')">
                             <i class="fas fa-cart-plus me-1"></i> Thêm vào giỏ
@@ -516,23 +528,41 @@ async function loadHotProducts() {
 
 async function loadDiscountProducts() {
     const container = document.getElementById('discountProducts');
+    const accWrapper = document.getElementById('discountAccessoriesWrapper');
+    const accContainer = document.getElementById('discountAccessories');
     if (!container) return;
 
     try {
         container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-success" role="status"></div></div>';
-        const [res, excludedIds] = await Promise.all([
-            ProductService.getDiscountProducts(24),
-            getExcludedPersonalizedIds()
+        const [prodRes, accRes] = await Promise.all([
+            ProductService.getDiscountProducts(24).catch(() => null),
+            ProductService.getAllAccessories({ discount: true }).catch(() => null)
         ]);
-        const rawList = (res && (res.data || res.products || res)) || [];
-        let list = deduplicateAndPromoteProducts(rawList, excludedIds, 8);
-        if (list.length === 0) {
-            list = Array.isArray(rawList) ? rawList.slice(0, 8) : [];
+
+        const rawProducts = (prodRes && (prodRes.data || prodRes.products || (Array.isArray(prodRes) ? prodRes : []))) || [];
+        const promoProducts = rawProducts
+            .filter(p => getPromoDisplayMeta(p).hasPromo)
+            .slice(0, 8);
+
+        const rawAccessories = (accRes && (accRes.data || accRes.accessories || (Array.isArray(accRes) ? accRes : []))) || [];
+        const promoAccessories = rawAccessories
+            .filter(a => getPromoDisplayMeta(a).hasPromo)
+            .slice(0, 8);
+
+        if (promoAccessories.length > 0 && accWrapper && accContainer) {
+            accWrapper.classList.remove('d-none');
+            accContainer.innerHTML = promoAccessories.map(a => renderAccessoryCard(a)).join('');
+        } else if (accWrapper && accContainer) {
+            accWrapper.classList.add('d-none');
+            accContainer.innerHTML = '';
         }
-        if (Array.isArray(list) && list.length > 0) {
-            container.innerHTML = list.map(p => renderProductCard(p)).join('');
+
+        if (promoProducts.length > 0) {
+            container.innerHTML = promoProducts.map(p => renderProductCardWithoutBadges(p)).join('');
+        } else if (promoAccessories.length > 0) {
+            container.innerHTML = '';
         } else {
-            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có sản phẩm khuyến mãi</div>';
+            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có sản phẩm nào đang mở khuyến mãi -10%</div>';
         }
     } catch (err) {
         container.innerHTML = '<div class="col-12 text-center text-muted py-4">Đang kết nối tới máy chủ...</div>';

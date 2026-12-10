@@ -75,6 +75,9 @@ async function loadCart() {
             const maxStock = hasStock ? Number(item.stock) : null;
             const qty = Number(item.quantity || 1);
             const isAtMax = hasStock && qty >= maxStock;
+            const itemPrice = Number(item.price || 0);
+            const itemOldPrice = Number(item.oldPrice || 0);
+            const hasPromo = itemOldPrice > itemPrice && itemPrice > 0;
             return `
             <div class="card mb-3 shadow-sm border-0 cart-item">
                 <div class="card-body">
@@ -84,7 +87,10 @@ async function loadCart() {
                         </div>
                         <div class="col-md-4 col-8">
                             <h6 class="card-title fw-bold mb-1">${item.name}</h6>
-                            <div class="text-danger fw-bold">${formatPrice(item.price)}</div>
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <span class="text-danger fw-bold">${formatPrice(itemPrice)}</span>
+                                ${hasPromo ? `<small class="text-muted text-decoration-line-through">${formatPrice(itemOldPrice)}</small><span class="badge bg-danger">-10%</span>` : ''}
+                            </div>
                             ${hasStock ? `<small class="text-muted">Còn ${maxStock} sản phẩm</small>` : ''}
                         </div>
                         <div class="col-md-3 col-6 my-2 my-md-0">

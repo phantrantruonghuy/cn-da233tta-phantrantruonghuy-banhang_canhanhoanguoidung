@@ -16,7 +16,9 @@ const startServer = async () => {
         }
 
         const server = app.listen(config.PORT, () => {
-            console.log(`🚀 Server Backend đang chạy tại http://${config.HOST}:${config.PORT}`);
+            console.log(`🚀 Server Backend & Website đang chạy tại http://${config.HOST}:${config.PORT}`);
+            console.log(`🌐 URL Website dự án: ${config.PUBLIC_WEBSITE_URL}`);
+            console.log(`💳 SePay Webhook URL: ${config.PUBLIC_WEBSITE_URL}/api/orders/webhook/sepay`);
             console.log(`📌 API Health check: http://${config.HOST}:${config.PORT}/api/health`);
         });
 

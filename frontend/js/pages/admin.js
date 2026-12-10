@@ -438,7 +438,7 @@ async function loadRecentOrdersTable() {
 
         const statusBadgeMap = {
             pending: { text: 'Chờ xác nhận', cls: 'warning text-dark' },
-            processing: { text: 'Đang xử lý', cls: 'info text-dark' },
+            processing: { text: 'Đã xác nhận • Đang xử lý', cls: 'info text-dark' },
             shipping: { text: 'Đang giao', cls: 'primary' },
             completed: { text: 'Hoàn thành', cls: 'success' },
             cancelled: { text: 'Đã hủy', cls: 'danger' }
@@ -580,7 +580,7 @@ async function initDashboardExtraCharts(byCat) {
             orderStatusChartInstance = new Chart(statusCanvas.getContext('2d'), {
                 type: 'doughnut',
                 data: {
-                    labels: ['Chờ xác nhận', 'Đang xử lý', 'Đang giao', 'Hoàn thành', 'Đã hủy'],
+                    labels: ['Chờ xác nhận', 'Đã xác nhận', 'Đang giao', 'Hoàn thành', 'Đã hủy'],
                     datasets: [{
                         data: chartData,
                         backgroundColor: ['#ffc107', '#0dcaf0', '#0d6efd', '#198754', '#dc3545']
@@ -687,6 +687,47 @@ async function initDashboardExtraCharts(byCat) {
 
 // ==================== 4. PRODUCT MANAGEMENT ====================
 
+const ADMIN_PROMO_PERCENT = 10;
+
+function isAdminItemOnPromo(item) {
+    return Boolean(item) && Number(item.oldPrice) > Number(item.price) && Number(item.price) > 0;
+}
+
+function getAdminItemBasePrice(item) {
+    if (!item) return 0;
+    return isAdminItemOnPromo(item) ? Number(item.oldPrice) : Number(item.price || 0);
+}
+
+function renderPromoPreviewText(previewEl, rawBaseVal, isPromo) {
+    if (!previewEl) return;
+    const basePrice = Number(rawBaseVal);
+    if (!Number.isFinite(basePrice) || basePrice <= 0) {
+        previewEl.className = 'text-muted d-block mt-1';
+        previewEl.textContent = 'Nhập 1 mức giá gốc duy nhất (nếu tích Khuyến mãi sẽ tự giảm 10%)';
+        return;
+    }
+    if (isPromo) {
+        const salePrice = Math.round(basePrice * (1 - ADMIN_PROMO_PERCENT / 100));
+        previewEl.className = 'text-success fw-semibold d-block mt-1';
+        previewEl.innerHTML = `<i class="fas fa-tag me-1"></i>Khuyến mãi -${ADMIN_PROMO_PERCENT}%: Giá gốc <span class="text-decoration-line-through text-muted">${formatPrice(basePrice)}</span> &rarr; Giá bán <strong class="text-danger">${formatPrice(salePrice)}</strong>`;
+    } else {
+        previewEl.className = 'text-muted d-block mt-1';
+        previewEl.innerHTML = `Đang áp dụng 1 mức giá niêm yết: <strong class="text-dark">${formatPrice(basePrice)}</strong> (không giảm giá)`;
+    }
+}
+
+function updateProductPromoPreview() {
+    const rawBase = document.getElementById('productPrice')?.value;
+    const isPromo = Boolean(document.getElementById('productPromo')?.checked);
+    renderPromoPreviewText(document.getElementById('productPromoPreview'), rawBase, isPromo);
+}
+
+function updateAccessoryPromoPreview() {
+    const rawBase = document.getElementById('accessoryPrice')?.value;
+    const isPromo = Boolean(document.getElementById('accessoryPromo')?.checked);
+    renderPromoPreviewText(document.getElementById('accessoryPromoPreview'), rawBase, isPromo);
+}
+
 async function loadProductsTable() {
     const tbody = document.getElementById('productsTable');
     if (!tbody) return;
@@ -700,9 +741,11 @@ async function loadProductsTable() {
 
         // Cập nhật số lượng đếm trên các Tab danh mục
         const phoneCount = products.filter(p => (p.category || 'phone') === 'phone').length;
+        const promoCount = products.filter(p => isAdminItemOnPromo(p)).length;
 
         if (document.getElementById('countCatAll')) document.getElementById('countCatAll').textContent = products.length;
         if (document.getElementById('countCatPhone')) document.getElementById('countCatPhone').textContent = phoneCount;
+        if (document.getElementById('countCatPromo')) document.getElementById('countCatPromo').textContent = promoCount;
 
         renderProductsTableFiltered();
     } catch (err) {
@@ -716,7 +759,8 @@ function filterProductsTableByCategory(cat, btn) {
     if (group) {
         group.querySelectorAll('button').forEach(b => {
             b.classList.remove('btn-dark', 'active');
-            b.classList.add('btn-outline-primary', 'btn-outline-info', 'btn-outline-success');
+            if (b.id === 'btnFilterCatPromo') b.classList.add('btn-outline-success');
+            else b.classList.add('btn-outline-primary');
         });
         if (btn) {
             btn.classList.remove('btn-outline-primary', 'btn-outline-info', 'btn-outline-success');
@@ -732,26 +776,32 @@ function renderProductsTableFiltered() {
 
     const filtered = currentProductCategoryFilter === 'all'
         ? allCachedProducts
-        : allCachedProducts.filter(p => (p.category || 'phone').toLowerCase() === currentProductCategoryFilter);
+        : currentProductCategoryFilter === 'promo'
+            ? allCachedProducts.filter(p => isAdminItemOnPromo(p))
+            : allCachedProducts.filter(p => (p.category || 'phone').toLowerCase() === currentProductCategoryFilter);
 
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Chưa có sản phẩm nào thuộc danh mục "${currentProductCategoryFilter}".</td></tr>`;
+        const emptyText = currentProductCategoryFilter === 'promo'
+            ? 'Chưa có sản phẩm nào đang bật Khuyến mãi (-10%). Bạn có thể bấm nút % ở cột Thao tác hoặc mở Sửa sản phẩm để bật.'
+            : `Chưa có sản phẩm nào thuộc danh mục "${currentProductCategoryFilter}".`;
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">${emptyText}</td></tr>`;
         return;
     }
 
     tbody.innerHTML = filtered.map((p, index) => {
         const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 20;
-        const totalStock = p.totalStock !== undefined && p.totalStock !== null ? Number(p.totalStock) : 30;
         const isOutOfStock = stock <= 0;
         const isDisplaying = p.isActive !== false && !isOutOfStock;
+        const hasPromo = isAdminItemOnPromo(p);
+        const promoPct = hasPromo ? (Number(p.discount) || ADMIN_PROMO_PERCENT) : 0;
 
         let stockBadgeHtml = '';
         if (isOutOfStock) {
-            stockBadgeHtml = `<span class="badge rounded-pill bg-danger text-white px-2 py-1 fw-bold">🚫 0/${totalStock} (Hết hàng)</span>`;
+            stockBadgeHtml = `<span class="badge rounded-pill bg-danger text-white px-2 py-1 fw-bold">🚫 0 (Hết hàng)</span>`;
         } else if (stock <= 5) {
-            stockBadgeHtml = `<span class="badge rounded-pill bg-warning text-dark px-2 py-1 fw-bold">⚠️ ${stock}/${totalStock} (Sắp hết)</span>`;
+            stockBadgeHtml = `<span class="badge rounded-pill bg-warning text-dark px-2 py-1 fw-bold">⚠️ ${stock} (Sắp hết)</span>`;
         } else {
-            stockBadgeHtml = `<span class="badge rounded-pill bg-success text-white px-2 py-1 fw-bold">📦 ${stock}/${totalStock}</span>`;
+            stockBadgeHtml = `<span class="badge rounded-pill bg-success text-white px-2 py-1 fw-bold">📦 Còn ${stock}</span>`;
         }
 
         let statusBadgeHtml = '';
@@ -764,8 +814,12 @@ function renderProductsTableFiltered() {
         const tagsHtml = `
             ${p.hot ? '<span class="badge bg-danger me-1">Hot</span>' : ''}
             ${p.bestSelling ? '<span class="badge bg-success me-1">Bán chạy</span>' : ''}
-            ${p.discount > 0 ? `<span class="badge bg-warning text-dark">-${p.discount}%</span>` : ''}
+            ${hasPromo ? `<span class="badge bg-warning text-dark me-1"><i class="fas fa-tag me-1"></i>KM -${promoPct}%</span>` : ''}
         `;
+
+        const priceHtml = hasPromo
+            ? `<div class="text-danger fw-bold">${formatPrice(p.price)}</div><small class="text-muted text-decoration-line-through">${formatPrice(p.oldPrice)}</small>`
+            : `<div class="text-danger fw-bold">${formatPrice(p.price)}</div>`;
 
         const displayImg = (p.image && p.image.startsWith('/uploads/'))
             ? `http://localhost:5000${p.image}`
@@ -779,14 +833,17 @@ function renderProductsTableFiltered() {
             </td>
             <td class="fw-bold">${p.name}</td>
             <td><span class="badge bg-secondary">${p.brand || 'Khác'}</span></td>
-            <td class="text-danger fw-bold">${formatPrice(p.price)}</td>
+            <td>${priceHtml}</td>
             <td>${p.storage ? p.storage + 'GB' : '-'} / ${p.ram ? p.ram + 'GB' : '-'}</td>
             <td>${stockBadgeHtml}</td>
             <td>
                 ${statusBadgeHtml}
                 ${tagsHtml}
             </td>
-            <td>
+            <td class="text-nowrap">
+                <button class="btn btn-sm ${hasPromo ? 'btn-success' : 'btn-outline-secondary'} me-1" onclick="toggleProductPromo('${p.id || p._id}')" title="${hasPromo ? 'Đang bật Khuyến mãi -10% (Bấm để tắt về giá gốc)' : 'Bật Khuyến mãi giảm 10%'}">
+                    <i class="fas fa-percent"></i>
+                </button>
                 <button class="btn btn-sm ${p.isActive !== false ? 'btn-outline-warning' : 'btn-outline-success'} me-1" onclick="toggleProductActive('${p.id || p._id}', ${p.isActive === false})" title="${p.isActive !== false ? 'Đóng hiển thị trên web' : 'Mở hiển thị trên web'}">
                     <i class="fas ${p.isActive !== false ? 'fa-eye-slash' : 'fa-eye'}"></i>
                 </button>
@@ -940,12 +997,13 @@ function showAddProductModal() {
     const idInput = document.getElementById('productId');
     if (idInput) idInput.value = '';
     if (document.getElementById('productStock')) document.getElementById('productStock').value = 20;
-    if (document.getElementById('productTotalStock')) document.getElementById('productTotalStock').value = 30;
+    if (document.getElementById('productPromo')) document.getElementById('productPromo').checked = false;
     if (document.getElementById('productIsActive')) document.getElementById('productIsActive').checked = true;
     const titleEl = document.getElementById('productModalTitle');
     if (titleEl) titleEl.textContent = 'Thêm sản phẩm mới';
     
     clearProductImageUpload();
+    updateProductPromoPreview();
 
     const modalEl = document.getElementById('productModal');
     if (modalEl) {
@@ -967,14 +1025,14 @@ async function editProduct(id) {
         const titleEl = document.getElementById('productModalTitle');
         if (titleEl) titleEl.textContent = 'Chỉnh sửa sản phẩm';
 
+        const hasPromo = isAdminItemOnPromo(p);
+        const basePrice = getAdminItemBasePrice(p);
+
         if (document.getElementById('productId')) document.getElementById('productId').value = p.id || p._id || '';
         if (document.getElementById('productName')) document.getElementById('productName').value = p.name || '';
         if (document.getElementById('productBrand')) document.getElementById('productBrand').value = p.brand || 'Apple';
-        if (document.getElementById('productPrice')) document.getElementById('productPrice').value = p.price !== undefined && p.price !== null ? Number(p.price) : '';
-        if (document.getElementById('productOldPrice')) document.getElementById('productOldPrice').value = p.oldPrice ? Number(p.oldPrice) : '';
+        if (document.getElementById('productPrice')) document.getElementById('productPrice').value = basePrice > 0 ? basePrice : '';
         if (document.getElementById('productStock')) document.getElementById('productStock').value = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 20;
-        if (document.getElementById('productTotalStock')) document.getElementById('productTotalStock').value = p.totalStock !== undefined && p.totalStock !== null ? Number(p.totalStock) : 30;
-        if (document.getElementById('productDiscount')) document.getElementById('productDiscount').value = p.discount || 0;
         if (document.getElementById('productRating')) document.getElementById('productRating').value = p.rating || 5;
         
         const fileInput = document.getElementById('productImageFile');
@@ -1009,6 +1067,7 @@ async function editProduct(id) {
 
         if (document.getElementById('productHot')) document.getElementById('productHot').checked = !!p.hot;
         if (document.getElementById('productBestSelling')) document.getElementById('productBestSelling').checked = !!p.bestSelling;
+        if (document.getElementById('productPromo')) document.getElementById('productPromo').checked = hasPromo;
         if (document.getElementById('productIsActive')) {
             document.getElementById('productIsActive').checked = p.isActive !== false && Number(p.stock || 0) > 0;
         }
@@ -1025,6 +1084,7 @@ async function editProduct(id) {
         if (document.getElementById('productBattery')) document.getElementById('productBattery').value = specs['Pin'] || specs.battery || '';
 
         previewProductImage();
+        updateProductPromoPreview();
 
         const modalEl = document.getElementById('productModal');
         if (modalEl) {
@@ -1041,12 +1101,11 @@ async function saveProduct() {
     const id = document.getElementById('productId')?.value;
     const name = document.getElementById('productName')?.value?.trim();
     const brand = document.getElementById('productBrand')?.value || 'Apple';
-    const price = Number(document.getElementById('productPrice')?.value);
-    const oldPrice = Number(document.getElementById('productOldPrice')?.value) || 0;
-    const discountInput = document.getElementById('productDiscount');
-    const discount = discountInput
-        ? (Number(discountInput.value) || 0)
-        : (oldPrice > price && price > 0 ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0);
+    const basePrice = Math.round(Number(document.getElementById('productPrice')?.value));
+    const isPromo = Boolean(document.getElementById('productPromo')?.checked);
+    const price = isPromo ? Math.round(basePrice * (1 - ADMIN_PROMO_PERCENT / 100)) : basePrice;
+    const oldPrice = isPromo ? basePrice : 0;
+    const discount = isPromo ? ADMIN_PROMO_PERCENT : 0;
     const rating = parseFloat(document.getElementById('productRating')?.value) || 5;
     let image = document.getElementById('productImage')?.value?.trim();
     const fileInput = document.getElementById('productImageFile');
@@ -1086,15 +1145,13 @@ async function saveProduct() {
         'Pin': battery || '5000mAh'
     };
 
-    if (!name || !price || !image) {
-        showNotification('Vui lòng điền đầy đủ Tên, Giá và chọn file ảnh sản phẩm từ máy tính!', 'error');
+    if (!name || !Number.isFinite(basePrice) || basePrice <= 0 || !image) {
+        showNotification('Vui lòng điền đầy đủ Tên, Giá tiền lớn hơn 0 và chọn file ảnh sản phẩm từ máy tính!', 'error');
         return;
     }
 
     const stockInput = document.getElementById('productStock');
     const stock = stockInput && stockInput.value !== '' ? Math.max(0, Number(stockInput.value)) : 20;
-    const totalStockInput = document.getElementById('productTotalStock');
-    const totalStock = totalStockInput && totalStockInput.value !== '' ? Math.max(1, Number(totalStockInput.value)) : 30;
 
     // Tự động đóng hiển thị khi tồn kho = 0
     let isActive = stock > 0;
@@ -1103,7 +1160,7 @@ async function saveProduct() {
         isActive = activeCheck.checked && stock > 0;
     }
 
-    const payload = { name, brand, price, oldPrice, discount, rating, image, category, ram, storage, stock, totalStock, hot, bestSelling, description, specs, isActive };
+    const payload = { name, brand, basePrice, isPromo, price, oldPrice, discount, rating, image, category, ram, storage, stock, hot, bestSelling, description, specs, isActive };
 
     try {
         if (id) {
@@ -1122,6 +1179,33 @@ async function saveProduct() {
         loadAdminNotifications();
     } catch (err) {
         showNotification(err.message || 'Thao tác sản phẩm thất bại!', 'error');
+    }
+}
+
+async function toggleProductPromo(id) {
+    try {
+        const res = await ProductService.getById(id);
+        const p = res.data || res;
+        if (!p) return;
+        const currentlyPromo = isAdminItemOnPromo(p);
+        const basePrice = getAdminItemBasePrice(p);
+        const nextPromo = !currentlyPromo;
+        await ProductService.update(id, {
+            basePrice,
+            isPromo: nextPromo,
+            price: nextPromo ? Math.round(basePrice * (1 - ADMIN_PROMO_PERCENT / 100)) : basePrice,
+            oldPrice: nextPromo ? basePrice : 0,
+            discount: nextPromo ? ADMIN_PROMO_PERCENT : 0
+        });
+        showNotification(
+            nextPromo
+                ? `Đã bật Khuyến mãi -${ADMIN_PROMO_PERCENT}% cho "${p.name}" (Giá bán: ${formatPrice(Math.round(basePrice * 0.9))})!`
+                : `Đã tắt Khuyến mãi cho "${p.name}" (Khôi phục giá gốc: ${formatPrice(basePrice)})!`,
+            'success'
+        );
+        loadProductsTable();
+    } catch (e) {
+        showNotification(e.message || 'Không thể cập nhật trạng thái khuyến mãi!', 'error');
     }
 }
 
@@ -1243,6 +1327,7 @@ async function loadAccessoriesTable() {
             const stock = a.stock !== undefined && a.stock !== null ? Number(a.stock) : 30;
             const isOutOfStock = stock <= 0;
             const isDisplaying = a.isActive !== false && !isOutOfStock;
+            const hasPromo = isAdminItemOnPromo(a);
 
             let stockBadgeHtml = '';
             if (isOutOfStock) {
@@ -1255,10 +1340,17 @@ async function loadAccessoriesTable() {
 
             let statusBadgeHtml = '';
             if (!isDisplaying) {
-                statusBadgeHtml = `<span class="badge bg-danger-subtle text-danger border border-danger fw-bold"><i class="fas fa-eye-slash me-1"></i>Đã đóng hiển thị ${isOutOfStock ? '(Hết kho)' : '(Tạm ẩn)'}</span>`;
+                statusBadgeHtml = `<span class="badge bg-danger-subtle text-danger border border-danger fw-bold d-block mb-1"><i class="fas fa-eye-slash me-1"></i>Đã đóng hiển thị ${isOutOfStock ? '(Hết kho)' : '(Tạm ẩn)'}</span>`;
             } else {
-                statusBadgeHtml = `<span class="badge bg-success-subtle text-success border border-success fw-bold"><i class="fas fa-check-circle me-1"></i>Đang hiển thị</span>`;
+                statusBadgeHtml = `<span class="badge bg-success-subtle text-success border border-success fw-bold d-block mb-1"><i class="fas fa-check-circle me-1"></i>Đang hiển thị</span>`;
             }
+            if (hasPromo) {
+                statusBadgeHtml += `<span class="badge bg-warning text-dark"><i class="fas fa-tag me-1"></i>KM -${ADMIN_PROMO_PERCENT}%</span>`;
+            }
+
+            const priceHtml = hasPromo
+                ? `<div class="text-danger fw-bold">${formatPrice(a.price)}</div><small class="text-muted text-decoration-line-through">${formatPrice(a.oldPrice)}</small>`
+                : `<div class="text-danger fw-bold">${formatPrice(a.price)}</div>`;
 
             return `
                 <tr class="${isOutOfStock ? 'table-light' : ''}">
@@ -1267,11 +1359,14 @@ async function loadAccessoriesTable() {
                     <td class="fw-bold">${escapeAdminNotifHtml(a.name)}</td>
                     <td><span class="badge bg-secondary">${ACCESSORY_TYPE_LABELS[a.type] || a.type || 'Khác'}</span></td>
                     <td><span class="fw-semibold text-dark">${escapeAdminNotifHtml(brandGuess)}</span></td>
-                    <td class="text-danger fw-bold">${formatPrice(a.price)}</td>
+                    <td>${priceHtml}</td>
                     <td>${stockBadgeHtml}</td>
                     <td>${statusBadgeHtml}</td>
                     <td>${compatibleBadgesHtml}</td>
-                    <td>
+                    <td class="text-nowrap">
+                        <button class="btn btn-sm ${hasPromo ? 'btn-success' : 'btn-outline-secondary'} me-1" onclick="toggleAccessoryPromo('${a.id || a._id}')" title="${hasPromo ? 'Đang bật Khuyến mãi -10% (Bấm để tắt về giá gốc)' : 'Bật Khuyến mãi giảm 10%'}">
+                            <i class="fas fa-percent"></i>
+                        </button>
                         <button class="btn btn-sm ${a.isActive !== false ? 'btn-outline-warning' : 'btn-outline-success'} me-1" onclick="toggleAccessoryActive('${a.id || a._id}', ${a.isActive === false})" title="${a.isActive !== false ? 'Đóng hiển thị trên web' : 'Mở hiển thị trên web'}">
                             <i class="fas ${a.isActive !== false ? 'fa-eye-slash' : 'fa-eye'}"></i>
                         </button>
@@ -1404,11 +1499,13 @@ function showAddAccessoryModal() {
     const idInput = document.getElementById('accessoryId');
     if (idInput) idInput.value = '';
     if (document.getElementById('accessoryStock')) document.getElementById('accessoryStock').value = 30;
+    if (document.getElementById('accessoryPromo')) document.getElementById('accessoryPromo').checked = false;
     if (document.getElementById('accessoryIsActive')) document.getElementById('accessoryIsActive').checked = true;
     const titleEl = document.getElementById('accessoryModalTitle');
     if (titleEl) titleEl.textContent = 'Thêm phụ kiện';
 
     clearAccessoryImageUpload();
+    updateAccessoryPromoPreview();
     if (document.getElementById('accessoryCompatible')) document.getElementById('accessoryCompatible').value = '';
     syncAccessoryCompatCheckboxesFromInput();
 
@@ -1484,11 +1581,14 @@ async function editAccessory(id) {
             ? inferAccessoryCompatibilityClient(a.name, resolvedBrand)
             : rawCompat;
 
+        const hasPromo = isAdminItemOnPromo(a);
+        const basePrice = getAdminItemBasePrice(a);
+
         if (document.getElementById('accessoryId')) document.getElementById('accessoryId').value = a.id || a._id || '';
         if (document.getElementById('accessoryName')) document.getElementById('accessoryName').value = a.name || '';
         if (document.getElementById('accessoryBrand')) document.getElementById('accessoryBrand').value = resolvedBrand;
-        if (document.getElementById('accessoryPrice')) document.getElementById('accessoryPrice').value = Number(a.price || 0);
-        if (document.getElementById('accessoryOldPrice')) document.getElementById('accessoryOldPrice').value = Number(a.oldPrice || 0);
+        if (document.getElementById('accessoryPrice')) document.getElementById('accessoryPrice').value = basePrice > 0 ? basePrice : '';
+        if (document.getElementById('accessoryPromo')) document.getElementById('accessoryPromo').checked = hasPromo;
         if (document.getElementById('accessoryStock')) document.getElementById('accessoryStock').value = a.stock !== undefined ? a.stock : 30;
         if (document.getElementById('accessoryIsActive')) {
             document.getElementById('accessoryIsActive').checked = a.isActive !== false && Number(a.stock || 0) > 0;
@@ -1510,6 +1610,7 @@ async function editAccessory(id) {
         if (document.getElementById('accessoryDescription')) document.getElementById('accessoryDescription').value = a.description || '';
 
         previewAccessoryImage();
+        updateAccessoryPromoPreview();
 
         const modalEl = document.getElementById('accessoryModal');
         if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -1523,8 +1624,10 @@ async function saveAccessory() {
     const name = document.getElementById('accessoryName')?.value?.trim();
     const rawBrand = document.getElementById('accessoryBrand')?.value?.trim() || '';
     const brand = inferAccessoryBrandClient(name, rawBrand);
-    const price = Number(document.getElementById('accessoryPrice')?.value);
-    const oldPrice = Number(document.getElementById('accessoryOldPrice')?.value) || 0;
+    const basePrice = Math.round(Number(document.getElementById('accessoryPrice')?.value));
+    const isPromo = Boolean(document.getElementById('accessoryPromo')?.checked);
+    const price = isPromo ? Math.round(basePrice * (1 - ADMIN_PROMO_PERCENT / 100)) : basePrice;
+    const oldPrice = isPromo ? basePrice : 0;
     const stock = Number(document.getElementById('accessoryStock')?.value ?? 30);
     const rating = Number(document.getElementById('accessoryRating')?.value) || 5;
     const type = document.getElementById('accessoryType')?.value || 'other';
@@ -1546,12 +1649,12 @@ async function saveAccessory() {
         image = document.getElementById('accessoryImage')?.value?.trim();
     }
 
-    if (!name || !price || !image) {
-        showNotification('Vui lòng điền đủ Tên, Giá và chọn file Ảnh phụ kiện!', 'error');
+    if (!name || !Number.isFinite(basePrice) || basePrice <= 0 || !image) {
+        showNotification('Vui lòng điền đủ Tên, Giá tiền lớn hơn 0 và chọn file Ảnh phụ kiện!', 'error');
         return;
     }
 
-    const payload = { name, brand, price, oldPrice, stock, rating, type, compatible, image, description, isActive };
+    const payload = { name, brand, basePrice, isPromo, price, oldPrice, stock, rating, type, compatible, image, description, isActive };
 
     try {
         if (id) {
@@ -1570,6 +1673,32 @@ async function saveAccessory() {
         loadAdminNotifications();
     } catch (err) {
         showNotification(err.message || 'Lỗi thao tác phụ kiện!', 'error');
+    }
+}
+
+async function toggleAccessoryPromo(id) {
+    try {
+        const res = await ProductService.getAccessoryById(id);
+        const a = res.data || res;
+        if (!a) return;
+        const currentlyPromo = isAdminItemOnPromo(a);
+        const basePrice = getAdminItemBasePrice(a);
+        const nextPromo = !currentlyPromo;
+        await ProductService.updateAccessory(id, {
+            basePrice,
+            isPromo: nextPromo,
+            price: nextPromo ? Math.round(basePrice * (1 - ADMIN_PROMO_PERCENT / 100)) : basePrice,
+            oldPrice: nextPromo ? basePrice : 0
+        });
+        showNotification(
+            nextPromo
+                ? `Đã bật Khuyến mãi -${ADMIN_PROMO_PERCENT}% cho "${a.name}" (Giá bán: ${formatPrice(Math.round(basePrice * 0.9))})!`
+                : `Đã tắt Khuyến mãi cho "${a.name}" (Khôi phục giá gốc: ${formatPrice(basePrice)})!`,
+            'success'
+        );
+        loadAccessoriesTable();
+    } catch (e) {
+        showNotification(e.message || 'Không thể cập nhật trạng thái khuyến mãi phụ kiện!', 'error');
     }
 }
 
@@ -1597,6 +1726,22 @@ async function deleteAccessory(id) {
 
 // ==================== 6. ORDER MANAGEMENT ====================
 
+function getAllowedAdminOrderStatuses(currentStatus, paymentStatus) {
+    const st = String(currentStatus || 'pending');
+    const isPaid = paymentStatus === 'paid';
+    if (st === 'pending') {
+        return isPaid ? ['pending', 'processing'] : ['pending', 'processing', 'cancelled'];
+    }
+    if (st === 'processing') {
+        return isPaid ? ['processing', 'shipping'] : ['processing', 'shipping', 'cancelled'];
+    }
+    if (st === 'shipping') {
+        return ['shipping', 'completed'];
+    }
+    // completed & cancelled -> trạng thái kết thúc, khóa cứng
+    return [st];
+}
+
 async function loadOrdersTable() {
     const tbody = document.getElementById('ordersTable');
     if (!tbody) return;
@@ -1618,11 +1763,26 @@ async function loadOrdersTable() {
             unpaid: '<span class="badge bg-warning text-dark">Chưa thanh toán</span>'
         };
 
+        const statusOptions = [
+            { value: 'pending', label: 'Chờ xác nhận' },
+            { value: 'processing', label: 'Đã xác nhận • Đang xử lý' },
+            { value: 'shipping', label: 'Đang giao' },
+            { value: 'completed', label: 'Hoàn thành' },
+            { value: 'cancelled', label: 'Đã hủy' }
+        ];
+
         tbody.innerHTML = orders.map(o => {
             const method = String(o.paymentMethod || 'cod').toLowerCase();
             const isQr = method === 'banking' || method === 'momo';
             const payBadge = payStatusBadgeMap[o.paymentStatus || 'unpaid'] || payStatusBadgeMap.unpaid;
             const canConfirmQr = isQr && o.paymentStatus !== 'paid' && o.status !== 'cancelled';
+            const allowedStatuses = getAllowedAdminOrderStatuses(o.status, o.paymentStatus);
+            const isTerminal = o.status === 'completed' || o.status === 'cancelled';
+            const selectTitle = o.paymentStatus === 'paid' && o.status === 'processing'
+                ? 'Đơn đã thanh toán — không thể hủy trực tiếp tại đây. Mở Chi tiết (icon mắt) nếu cần Hủy & Hoàn tiền.'
+                : isTerminal
+                    ? 'Đơn hàng đã kết thúc, không thể thay đổi trạng thái'
+                    : 'Chỉ cho phép chuyển trạng thái 1 chiều';
 
             return `
             <tr>
@@ -1635,19 +1795,25 @@ async function loadOrdersTable() {
                     <div>${payBadge}</div>
                 </td>
                 <td>
-                    <select class="form-select form-select-sm" style="min-width: 140px;" onchange="updateOrderStatus('${o.id || o._id}', this.value)">
-                        <option value="pending" ${o.status === 'pending' ? 'selected' : ''}>Chờ xác nhận</option>
-                        <option value="processing" ${o.status === 'processing' ? 'selected' : ''}>Đang xử lý</option>
-                        <option value="shipping" ${o.status === 'shipping' ? 'selected' : ''}>Đang giao</option>
-                        <option value="completed" ${o.status === 'completed' ? 'selected' : ''}>Hoàn thành</option>
-                        <option value="cancelled" ${o.status === 'cancelled' ? 'selected' : ''}>Đã hủy</option>
+                    <select class="form-select form-select-sm" style="min-width: 175px;"
+                            data-prev-status="${o.status}"
+                            title="${selectTitle}"
+                            ${isTerminal ? 'disabled' : ''}
+                            onchange="updateOrderStatus('${o.id || o._id}', this.value, this)">
+                        ${statusOptions.map(opt => `
+                            <option value="${opt.value}"
+                                    ${o.status === opt.value ? 'selected' : ''}
+                                    ${!allowedStatuses.includes(opt.value) ? 'disabled' : ''}>
+                                ${opt.label}
+                            </option>
+                        `).join('')}
                     </select>
                 </td>
                 <td>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('vi-VN') : 'Mới tạo'}</td>
                 <td>
                     <div class="d-flex gap-1">
                         ${canConfirmQr ? `
-                            <button class="btn btn-sm btn-success" onclick="confirmAdminQrOrder('${o.id || o._id}')" title="Xác nhận đã nhận tiền QR & Chuyển Đang xử lý">
+                            <button class="btn btn-sm btn-success" onclick="confirmAdminQrOrder('${o.id || o._id}')" title="Xác nhận đã nhận tiền QR & Chuyển Đã xác nhận">
                                 <i class="fas fa-check-double"></i>
                             </button>
                         ` : ''}
@@ -1665,10 +1831,10 @@ async function loadOrdersTable() {
 }
 
 async function confirmAdminQrOrder(orderId) {
-    if (!window.confirm('Xác nhận đã nhận đủ tiền chuyển khoản QR và chuyển đơn hàng sang Đang xử lý?')) return;
+    if (!window.confirm('Xác nhận đã nhận đủ tiền chuyển khoản QR và chuyển đơn hàng sang Đã xác nhận • Đang xử lý?')) return;
     try {
         await OrderService.adminConfirmPayment(orderId);
-        showNotification('Đã xác nhận thanh toán QR & chuyển đơn sang Đang xử lý!', 'success');
+        showNotification('Đã xác nhận thanh toán QR & chuyển đơn sang Đã xác nhận • Đang xử lý!', 'success');
         loadOrdersTable();
         loadDashboard();
         loadAdminNotifications();
@@ -1686,16 +1852,104 @@ async function confirmAdminQrOrderFromModal() {
     if (modal) modal.hide();
 }
 
-async function updateOrderStatus(orderId, newStatus) {
+async function updateOrderStatus(orderId, newStatus, selectEl = null) {
+    const prevStatus = selectEl?.dataset?.prevStatus || '';
+    if (newStatus === 'cancelled') {
+        const ok = window.confirm('Bạn có chắc chắn muốn hủy đơn hàng chưa thanh toán này? Tồn kho sẽ được hoàn lại.');
+        if (!ok) {
+            if (selectEl && prevStatus) selectEl.value = prevStatus;
+            return;
+        }
+    }
+
     try {
         await OrderService.updateStatus(orderId, newStatus);
         showNotification('Cập nhật trạng thái đơn hàng thành công!', 'success');
+        loadOrdersTable();
         loadProductsTable();
         loadDashboard();
         loadAdminNotifications();
     } catch (err) {
+        if (selectEl && prevStatus) selectEl.value = prevStatus;
         showNotification(err.message || 'Cập nhật trạng thái thất bại!', 'error');
         loadOrdersTable();
+    }
+}
+
+let currentAdminViewingOrder = null;
+
+function toggleAdminRefundCancelPanel(forceHide = false) {
+    const panel = document.getElementById('adminRefundCancelPanel');
+    if (!panel) return;
+    if (forceHide) {
+        panel.classList.add('d-none');
+        return;
+    }
+    const willShow = panel.classList.contains('d-none');
+    panel.classList.toggle('d-none', !willShow);
+    if (willShow) {
+        const amountLabel = document.getElementById('refundCancelAmountLabel');
+        if (amountLabel && currentAdminViewingOrder) {
+            amountLabel.textContent = formatPrice(currentAdminViewingOrder.total || 0);
+        }
+        document.getElementById('refundCancelReason')?.focus();
+    }
+}
+
+async function submitAdminRefundCancel() {
+    const order = currentAdminViewingOrder;
+    const id = order?.id || document.getElementById('orderIndex')?.value;
+    if (!id) return;
+
+    const reason = document.getElementById('refundCancelReason')?.value?.trim() || '';
+    const refundTransactionRef = document.getElementById('refundTransactionRef')?.value?.trim() || '';
+
+    if (reason.length < 5) {
+        showNotification('Vui lòng nhập lý do hủy đơn (tối thiểu 5 ký tự)!', 'warning');
+        document.getElementById('refundCancelReason')?.focus();
+        return;
+    }
+    if (refundTransactionRef.length < 4) {
+        showNotification('Vui lòng nhập mã giao dịch chuyển hoàn ngân hàng (tối thiểu 4 ký tự)!', 'warning');
+        document.getElementById('refundTransactionRef')?.focus();
+        return;
+    }
+
+    const codeLabel = order?.code || id;
+    const amountLabel = formatPrice(order?.total || 0);
+    const confirmed = window.confirm(
+        `XÁC NHẬN HỦY & HOÀN TIỀN ĐƠN #${codeLabel}\n` +
+        `• Số tiền đã hoàn: ${amountLabel}\n` +
+        `• Mã GD chuyển hoàn: ${refundTransactionRef}\n` +
+        `• Lý do: ${reason}\n\n` +
+        `Thao tác này sẽ khóa đơn ở trạng thái Đã hủy (Đã hoàn tiền), hoàn lại tồn kho và gửi thông báo cho khách hàng. Bạn chắc chắn đã chuyển hoàn tiền thật?`
+    );
+    if (!confirmed) return;
+
+    const btn = document.getElementById('btnSubmitAdminRefundCancel');
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Đang xử lý...';
+    }
+
+    try {
+        await OrderService.adminRefundCancel(id, { reason, refundTransactionRef });
+        showNotification(`Đã hủy đơn #${codeLabel} & xác nhận hoàn tiền (${refundTransactionRef})!`, 'success', 6000);
+        toggleAdminRefundCancelPanel(true);
+        const modalEl = document.getElementById('orderModal');
+        const modal = bootstrap.Modal.getInstance(modalEl);
+        if (modal) modal.hide();
+        loadOrdersTable();
+        loadProductsTable();
+        loadDashboard();
+        loadAdminNotifications();
+    } catch (err) {
+        showNotification(err.message || 'Không thể hủy & hoàn tiền đơn hàng!', 'error', 6000);
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check-circle me-1"></i> Xác nhận Hủy &amp; Đã hoàn tiền';
+        }
     }
 }
 
@@ -1705,6 +1959,11 @@ async function viewOrder(orderId) {
         const order = res.data || res;
         if (!order) return;
 
+        currentAdminViewingOrder = order;
+        toggleAdminRefundCancelPanel(true);
+        if (document.getElementById('refundCancelReason')) document.getElementById('refundCancelReason').value = '';
+        if (document.getElementById('refundTransactionRef')) document.getElementById('refundTransactionRef').value = '';
+
         const titleEl = document.getElementById('orderModalTitle');
         if (titleEl) titleEl.textContent = `Chi tiết đơn hàng #${order.code || order.id}`;
 
@@ -1712,8 +1971,29 @@ async function viewOrder(orderId) {
         if (document.getElementById('orderCustomerName')) document.getElementById('orderCustomerName').value = order.customer?.name || order.customerName || '';
         if (document.getElementById('orderPhone')) document.getElementById('orderPhone').value = order.customer?.phone || order.customerPhone || '';
         if (document.getElementById('orderAddress')) document.getElementById('orderAddress').value = order.customer?.address || order.customerAddress || '';
-        if (document.getElementById('orderStatus')) document.getElementById('orderStatus').value = order.status || 'pending';
-        if (document.getElementById('orderPaymentStatus')) document.getElementById('orderPaymentStatus').value = order.paymentStatus || 'unpaid';
+
+        const statusSelect = document.getElementById('orderStatus');
+        const allowedStatuses = getAllowedAdminOrderStatuses(order.status, order.paymentStatus);
+        const isTerminal = order.status === 'completed' || order.status === 'cancelled';
+        if (statusSelect) {
+            statusSelect.value = order.status || 'pending';
+            statusSelect.disabled = isTerminal;
+            Array.from(statusSelect.options).forEach(opt => {
+                opt.disabled = !allowedStatuses.includes(opt.value);
+            });
+        }
+
+        const isSettledPayment = order.paymentStatus === 'paid' || order.paymentStatus === 'refunded';
+        const paySelect = document.getElementById('orderPaymentStatus');
+        if (paySelect) {
+            paySelect.value = order.paymentStatus || 'unpaid';
+            paySelect.disabled = isSettledPayment || isTerminal;
+        }
+        const payLockHint = document.getElementById('orderPaymentLockHint');
+        if (payLockHint) {
+            payLockHint.classList.toggle('d-none', !isSettledPayment);
+        }
+
         if (document.getElementById('orderPaymentMethodBadge')) document.getElementById('orderPaymentMethodBadge').textContent = String(order.paymentMethod || 'cod').toUpperCase();
         const confirmBtn = document.getElementById('btnAdminConfirmQrModal');
         if (confirmBtn) {
@@ -1721,7 +2001,17 @@ async function viewOrder(orderId) {
             const showConfirm = (method === 'banking' || method === 'momo') && order.paymentStatus !== 'paid' && order.status !== 'cancelled';
             confirmBtn.classList.toggle('d-none', !showConfirm);
         }
-        if (document.getElementById('orderTotal')) document.getElementById('orderTotal').value = Number(order.total || 0);
+        const refundCancelBtn = document.getElementById('btnAdminRefundCancelModal');
+        if (refundCancelBtn) {
+            const canRefundCancel = order.paymentStatus === 'paid' && (order.status === 'processing' || order.status === 'pending');
+            refundCancelBtn.classList.toggle('d-none', !canRefundCancel);
+        }
+
+        const totalInput = document.getElementById('orderTotal');
+        if (totalInput) {
+            totalInput.value = Number(order.total || 0);
+            totalInput.disabled = isSettledPayment || isTerminal;
+        }
         if (document.getElementById('orderNote')) document.getElementById('orderNote').value = order.note || '';
 
         const itemsBox = document.getElementById('orderItemsDetailBox');
@@ -2297,7 +2587,7 @@ async function viewCustomerActivity(customerId) {
                                                 const stBadgeMap = {
                                                     completed: { label: 'Hoàn thành', cls: 'bg-success' },
                                                     shipping: { label: 'Đang giao', cls: 'bg-primary' },
-                                                    processing: { label: 'Đang xử lý', cls: 'bg-info text-dark' },
+                                                    processing: { label: 'Đã xác nhận • Đang xử lý', cls: 'bg-info text-dark' },
                                                     pending: { label: 'Chờ xác nhận', cls: 'bg-warning text-dark' },
                                                     cancelled: { label: 'Đã hủy (Không tính vào CF)', cls: 'bg-danger' }
                                                 };
@@ -4369,7 +4659,7 @@ function connectAdminNotificationStream() {
                     : 'Xác nhận QR';
 
             showNotification(
-                `<strong>Thanh toán QR thành công #${code}</strong><br>${customer} • +${amountText} (${sourceText} → Đang xử lý)`,
+                `<strong>Thanh toán QR thành công #${code}</strong><br>${customer} • +${amountText} (${sourceText} → Đã xác nhận • Đang xử lý)`,
                 'success',
                 6000
             );

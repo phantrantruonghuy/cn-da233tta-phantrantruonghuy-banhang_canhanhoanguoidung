@@ -3,9 +3,18 @@
  * Cấu hình kết nối tới Server Backend Node.js / Express REST API
  * Toàn bộ dữ liệu được quản lý tập trung trên Database (MongoDB / MySQL)
  */
+const RESOLVED_API_BASE_URL = (
+    typeof window !== 'undefined' &&
+    window.location &&
+    /^https?:$/i.test(window.location.protocol) &&
+    !['5500', '5501', '3000', '8080'].includes(String(window.location.port || ''))
+)
+    ? `${window.location.origin}/api`
+    : 'http://localhost:5000/api';
+
 const API_CONFIG = {
-    // Địa chỉ gốc của Node.js REST API Server
-    BASE_URL: 'http://localhost:5000/api',
+    // Địa chỉ gốc của Node.js REST API Server (tự nhận diện khi chạy qua domain/tunnel HTTPS)
+    BASE_URL: RESOLVED_API_BASE_URL,
 
     // Thời gian chờ tối đa cho request (ms)
     TIMEOUT: 15000,
@@ -60,6 +69,7 @@ const API_CONFIG = {
         ADMIN_ORDERS: '/admin/orders',
         ADMIN_ORDER_STATUS: (id) => `/admin/orders/${id}/status`,
         ADMIN_ORDER_CONFIRM_PAYMENT: (id) => `/admin/orders/${id}/confirm-payment`,
+        ADMIN_ORDER_REFUND_CANCEL: (id) => `/admin/orders/${id}/refund-cancel`,
         ADMIN_NOTIFICATIONS_STREAM: '/admin/notifications/stream',
         ADMIN_CUSTOMERS: '/admin/customers',
 

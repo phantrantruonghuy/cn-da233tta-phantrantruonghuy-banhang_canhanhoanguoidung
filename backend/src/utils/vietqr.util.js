@@ -3,8 +3,22 @@ const QRCode = require('qrcode');
 const MOMO_BANK_BIN = '971025';
 const DEFAULT_MOMO_REF = 'MOMOW2W85543967';
 
+const BANK_NAME_BY_BIN = {
+    '970422': 'MB Bank',
+    '970436': 'Vietcombank',
+    '970416': 'ACB',
+    '970423': 'TPBank',
+    '970407': 'Techcombank',
+    '970418': 'BIDV',
+    '970415': 'VietinBank',
+    '970432': 'VPBank',
+    '970448': 'OCB',
+    '971025': 'MoMo'
+};
+
 function getVietQrConfig() {
     const bankBin = String(process.env.VIETQR_BANK_BIN || MOMO_BANK_BIN).trim();
+    const bankName = String(process.env.VIETQR_BANK_NAME || BANK_NAME_BY_BIN[bankBin] || 'Ngân hàng VietQR').trim();
     const accountNumber = String(process.env.VIETQR_ACCOUNT_NO || '0961157102').trim();
     const accountName = String(process.env.VIETQR_ACCOUNT_NAME || 'PHAN TRAN TRUONG HUY').trim();
     const hasExplicitRef = process.env.VIETQR_MOMO_REF !== undefined;
@@ -14,6 +28,7 @@ function getVietQrConfig() {
 
     return {
         bankBin,
+        bankName,
         accountNumber,
         accountName,
         referenceLabel,
@@ -157,6 +172,7 @@ async function generateOrderVietQr({ amount = 0, orderCode = '', paymentMethod =
         algorithm: 'EMVCo-VietQR-TLV-CRC16',
         paymentMethod: String(paymentMethod || 'momo').toLowerCase(),
         bankBin: cfg.bankBin,
+        bankName: cfg.bankName,
         accountNumber: cfg.accountNumber,
         accountName: cfg.accountName,
         amount: numericAmount,

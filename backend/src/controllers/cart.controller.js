@@ -12,13 +12,17 @@ class CartController {
 
         return items.map(i => {
             const prod = i.product;
+            const price = Number(prod ? prod.price : 0);
+            const rawOldPrice = Number(prod ? prod.oldPrice : 0);
+            const hasPromo = rawOldPrice > price && price > 0;
             return {
                 id: i.productId,
                 cartItemId: i.id,
                 productId: i.productId,
                 name: prod ? prod.name : 'Sản phẩm',
-                price: Number(prod ? prod.price : 0),
-                oldPrice: Number(prod ? (prod.oldPrice || prod.price) : 0),
+                price,
+                oldPrice: hasPromo ? rawOldPrice : 0,
+                discount: hasPromo ? Number(prod.discount || 10) : 0,
                 image: prod ? prod.image : '',
                 quantity: i.quantity,
                 stock: prod ? Number(prod.stock ?? 0) : 0,

@@ -73,8 +73,13 @@ const CartService = {
             throw new Error(`Sản phẩm "${product.name}" chỉ còn ${product.stock} sản phẩm trong kho${currentQty > 0 ? ` (trong giỏ đã có ${currentQty})` : ''}!`);
         }
 
+        const itemPrice = Number(product.price || 0);
+        const itemOldPrice = Number(product.oldPrice) > itemPrice && itemPrice > 0 ? Number(product.oldPrice) : 0;
+
         if (existingIndex > -1) {
             items[existingIndex].quantity = nextQty;
+            items[existingIndex].price = itemPrice;
+            items[existingIndex].oldPrice = itemOldPrice;
             if (product.stock !== undefined) {
                 items[existingIndex].stock = Number(product.stock);
             }
@@ -82,8 +87,8 @@ const CartService = {
             items.push({
                 id: product.id,
                 name: product.name,
-                price: Number(product.price || 0),
-                oldPrice: Number(product.oldPrice || product.price || 0),
+                price: itemPrice,
+                oldPrice: itemOldPrice,
                 image: product.image,
                 quantity: addQty,
                 ...(product.stock !== undefined ? { stock: Number(product.stock) } : {}),

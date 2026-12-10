@@ -71,6 +71,11 @@ function getActiveFilters() {
         filters.sort = sortSelect.value;
     }
 
+    // Lọc sản phẩm khuyến mãi (-10%) khi bấm từ Trang chủ (?discount=true hoặc ?promo=flash)
+    if (urlParams.get('discount') === 'true' || urlParams.get('promo') === 'flash') {
+        filters.discount = true;
+    }
+
     return filters;
 }
 

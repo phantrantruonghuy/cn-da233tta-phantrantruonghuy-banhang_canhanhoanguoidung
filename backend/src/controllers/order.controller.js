@@ -59,7 +59,7 @@ class OrderController {
             const order = await orderService.updateOrderStatus(req.params.id, status);
             return sendSuccess(res, order, MESSAGES.ORDER.UPDATE_STATUS_SUCCESS);
         } catch (error) {
-            return sendError(res, error.message, HTTP_STATUS.BAD_REQUEST);
+            return sendError(res, error.message, error.statusCode || HTTP_STATUS.BAD_REQUEST);
         }
     }
 

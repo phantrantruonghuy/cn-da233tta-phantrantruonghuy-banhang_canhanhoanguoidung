@@ -439,7 +439,7 @@
                         <div>
                             <span class="hero-eyebrow"><i class="fas fa-mobile-alt me-1"></i>Danh mục kinh doanh</span>
                             <h3>Quản lý sản phẩm</h3>
-                            <p>Quản lý danh sách điện thoại chính hãng, giá bán, khuyến mãi và tồn kho</p>
+                            <p>Quản lý danh sách điện thoại chính hãng, giá tiền, khuyến mãi (-10%) và tồn kho</p>
                         </div>
                         <button class="btn btn-primary" onclick="showAddProductModal()">
                             <i class="fas fa-plus"></i> Thêm sản phẩm
@@ -457,6 +457,9 @@
                                     </button>
                                     <button type="button" class="btn btn-outline-primary" id="btnFilterCatPhone" onclick="filterProductsTableByCategory('phone', this)">
                                         <i class="fas fa-mobile-alt me-1"></i>Điện thoại (<span id="countCatPhone">0</span>)
+                                    </button>
+                                    <button type="button" class="btn btn-outline-success" id="btnFilterCatPromo" onclick="filterProductsTableByCategory('promo', this)">
+                                        <i class="fas fa-percent me-1"></i>Khuyến mãi -10% (<span id="countCatPromo">0</span>)
                                     </button>
                                 </div>
                             </div>
@@ -768,7 +771,7 @@
                                             <th>Hạng</th>
                                             <th>Sản phẩm</th>
                                             <th>Thương hiệu</th>
-                                            <th>Giá bán</th>
+                                            <th>Giá tiền</th>
                                             <th>Lượt xem</th>
                                             <th>Đánh giá</th>
                                             <th>Trạng thái</th>
@@ -1218,25 +1221,14 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Giá bán <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="productPrice" required min="0" step="1000">
-                                <small class="text-muted">Giá phải lớn hơn 0</small>
+                                <label class="form-label">Giá gốc niêm yết <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="productPrice" required min="1" step="1000" placeholder="Nhập giá gốc sản phẩm (VNĐ)" oninput="updateProductPromoPreview()">
+                                <small id="productPromoPreview" class="text-muted d-block mt-1">Nhập 1 mức giá gốc duy nhất (nếu tích Khuyến mãi sẽ tự giảm 10%)</small>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Giá cũ</label>
-                                <input type="number" class="form-control" id="productOldPrice" min="0" step="1000">
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Tồn kho hiện tại <span class="text-danger">*</span></label>
+                                <label class="form-label">Số lượng tồn kho <span class="text-danger">*</span></label>
                                 <input type="number" class="form-control" id="productStock" required min="0" value="20">
-                                <small class="text-muted">Số lượng máy còn lại trong kho (VD: 20)</small>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Tổng định mức kho</label>
-                                <input type="number" class="form-control" id="productTotalStock" min="1" value="30">
-                                <small class="text-muted">Tổng kho ban đầu để hiển thị dạng 20/30</small>
+                                <small class="text-muted">Số lượng máy hiện có trong kho (VD: 20)</small>
                             </div>
                         </div>
                         <div class="row">
@@ -1351,6 +1343,12 @@
                                     Sản phẩm bán chạy
                                 </label>
                             </div>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="productPromo" onchange="updateProductPromoPreview()">
+                                <label class="form-check-label fw-semibold text-success" for="productPromo">
+                                    <i class="fas fa-percent me-1"></i>Sản phẩm khuyến mãi <span class="badge bg-danger ms-1">Giảm 10%</span>
+                                </label>
+                            </div>
                             <div class="form-check form-switch mt-2">
                                 <input class="form-check-input" type="checkbox" id="productIsActive" checked>
                                 <label class="form-check-label fw-bold text-primary" for="productIsActive">
@@ -1401,7 +1399,7 @@
                                 <label class="form-label">Trạng thái đơn <span class="text-danger">*</span></label>
                                 <select class="form-control" id="orderStatus" required>
                                     <option value="pending">Chờ xác nhận</option>
-                                    <option value="processing">Đang xử lý</option>
+                                    <option value="processing">Đã xác nhận • Đang xử lý</option>
                                     <option value="shipping">Đang giao</option>
                                     <option value="completed">Hoàn thành</option>
                                     <option value="cancelled">Đã hủy</option>
@@ -1414,6 +1412,7 @@
                                     <option value="paid">Đã thanh toán</option>
                                     <option value="refunded">Đã hoàn tiền</option>
                                 </select>
+                                <small id="orderPaymentLockHint" class="text-success d-none"><i class="fas fa-lock me-1"></i>Đã đối soát — khóa chỉnh sửa</small>
                             </div>
                             <div class="col-md-4 mb-3">
                                 <label class="form-label">Tổng tiền <span class="text-danger">*</span></label>
@@ -1426,11 +1425,40 @@
                             <textarea class="form-control" id="orderNote" rows="2"></textarea>
                         </div>
                         <div id="orderItemsDetailBox" class="mt-3"></div>
+
+                        <!-- Quy trình Hủy & Hoàn tiền có kiểm soát cho đơn đã thanh toán (Phương án B) -->
+                        <div id="adminRefundCancelPanel" class="mt-3 p-3 rounded-3 border border-danger bg-danger bg-opacity-10 d-none">
+                            <div class="d-flex align-items-start gap-2 mb-2">
+                                <i class="fas fa-exclamation-triangle text-danger mt-1"></i>
+                                <div class="small">
+                                    <strong class="text-danger">Quy trình Hủy đơn &amp; Xác nhận đã hoàn tiền</strong><br>
+                                    Khách hàng đã thanh toán <strong id="refundCancelAmountLabel" class="text-danger">0₫</strong>.
+                                    Chỉ thực hiện bước này <strong>sau khi bạn đã chuyển khoản hoàn tiền thật cho khách qua ngân hàng</strong>.
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label small fw-bold mb-1">Lý do hủy đơn <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="refundCancelReason" placeholder="VD: Hết hàng đột xuất / Khách liên hệ yêu cầu hủy đơn">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold mb-1">Mã giao dịch chuyển hoàn ngân hàng <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control form-control-sm" id="refundTransactionRef" placeholder="VD: FT26343001234 (mã giao dịch từ app MB Bank)">
+                            </div>
+                            <div class="d-flex justify-content-end gap-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="toggleAdminRefundCancelPanel(true)">Đóng</button>
+                                <button type="button" id="btnSubmitAdminRefundCancel" class="btn btn-sm btn-danger fw-bold" onclick="submitAdminRefundCancel()">
+                                    <i class="fas fa-check-circle me-1"></i> Xác nhận Hủy &amp; Đã hoàn tiền
+                                </button>
+                            </div>
+                        </div>
                     </form>
                 </div>
                 <div class="modal-footer">
                     <button type="button" id="btnAdminConfirmQrModal" class="btn btn-success me-auto d-none" onclick="confirmAdminQrOrderFromModal()">
-                        <i class="fas fa-qrcode me-1"></i> Xác nhận đã nhận tiền QR → Đang xử lý
+                        <i class="fas fa-qrcode me-1"></i> Xác nhận đã nhận tiền QR → Đã xác nhận
+                    </button>
+                    <button type="button" id="btnAdminRefundCancelModal" class="btn btn-outline-danger me-auto d-none" onclick="toggleAdminRefundCancelPanel()">
+                        <i class="fas fa-undo-alt me-1"></i> Hủy &amp; Hoàn tiền
                     </button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
                     <button type="button" class="btn btn-primary" onclick="saveOrder()">
@@ -1785,17 +1813,15 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Giá <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="accessoryPrice" required min="0">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Giá gốc niêm yết <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="accessoryPrice" required min="1" step="1000" placeholder="Nhập giá gốc phụ kiện (VNĐ)" oninput="updateAccessoryPromoPreview()">
+                                <small id="accessoryPromoPreview" class="text-muted d-block mt-1">Nhập 1 mức giá gốc duy nhất (nếu tích Khuyến mãi sẽ tự giảm 10%)</small>
                             </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Giá cũ</label>
-                                <input type="number" class="form-control" id="accessoryOldPrice" min="0">
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Tồn kho <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="accessoryStock" required min="0" value="0">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Số lượng tồn kho <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="accessoryStock" required min="0" value="30">
+                                <small class="text-muted">Số lượng phụ kiện hiện có trong kho (VD: 30)</small>
                             </div>
                         </div>
                         <div class="row">
@@ -1895,6 +1921,12 @@
                             <label class="form-label">Mô tả</label>
                             <textarea class="form-control" id="accessoryDescription" rows="3"></textarea>
                         </div>
+                        <div class="mb-2 form-check">
+                            <input class="form-check-input" type="checkbox" id="accessoryPromo" onchange="updateAccessoryPromoPreview()">
+                            <label class="form-check-label fw-semibold text-success" for="accessoryPromo">
+                                <i class="fas fa-percent me-1"></i>Phụ kiện khuyến mãi <span class="badge bg-danger ms-1">Giảm 10%</span>
+                            </label>
+                        </div>
                         <div class="mb-3 form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="accessoryIsActive" checked>
                             <label class="form-check-label fw-bold text-primary" for="accessoryIsActive">
@@ -1948,9 +1980,9 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Backend API Services Layer -->
-    <script src="../js/services/api-bundle.js"></script>
+    <script src="../js/services/api-bundle.js?v=20261209_promo10"></script>
 
-    <script src="../js/main.js"></script>
-    <script src="../js/pages/admin.js"></script>
+    <script src="../js/main.js?v=20261209_promo10"></script>
+    <script src="../js/pages/admin.js?v=20261209_promo10"></script>
 </body>
 </html>

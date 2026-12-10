@@ -5,7 +5,7 @@
 
 const statusMap = {
     'pending': { label: 'Chờ xác nhận', class: 'bg-warning text-dark' },
-    'processing': { label: 'Đang xử lý', class: 'bg-info text-dark' },
+    'processing': { label: 'Đã xác nhận • Đang xử lý', class: 'bg-info text-dark' },
     'shipping': { label: 'Đang giao hàng', class: 'bg-primary text-white' },
     'completed': { label: 'Đã hoàn thành', class: 'bg-success text-white' },
     'cancelled': { label: 'Đã hủy', class: 'bg-danger text-white' }
