@@ -9,11 +9,11 @@ const { addressValidator, preferenceValidator } = require('../validators/persona
 router.get('/recommendations/popular', personalizationController.getPopular);
 router.get('/recommendations/tags', optionalAuthenticateUser, personalizationController.getRecommendationTags);
 router.post('/recommendations/survey', personalizationController.submitSurvey);
-router.post('/cart-signal/:productId', personalizationController.recordCartSignal);
 
 // Các endpoint cá nhân hóa bên dưới yêu cầu người dùng đăng nhập
 router.use(authenticateUser);
 
+router.post('/cart-signal/:productId', personalizationController.recordCartSignal);
 router.get('/onboarding-status', personalizationController.getOnboardingStatus);
 
 // ==========================================

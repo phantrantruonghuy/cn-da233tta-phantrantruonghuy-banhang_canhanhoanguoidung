@@ -203,15 +203,9 @@ function renderRecommendationFilterBadges(product, { showAllSources = false } = 
         ? product.recommendationSources
         : (product.recommendationSource && product.recommendationSource !== 'hybrid' ? [product.recommendationSource] : []);
 
-    const isHybrid = product.recommendationSource === 'hybrid' || rawSources.length > 1 || Boolean(product.hybridScore);
-    if (!isHybrid && rawSources.length === 0) return '';
+    if (rawSources.length === 0) return '';
 
     const parts = [];
-    if (isHybrid) {
-        const scoreTag = product.hybridScore ? ` ${product.hybridScore}%` : '';
-        parts.push(`<span class="badge bg-dark text-warning me-1 mb-1" title="Phương pháp Kết hợp có trọng số (Weighted Hybrid)" style="font-size: 0.72rem;"><i class="fas fa-layer-group me-1"></i>Hybrid${scoreTag}</span>`);
-    }
-
     const sourcesToShow = showAllSources ? rawSources : rawSources;
     sourcesToShow.forEach(src => {
         const meta = getRecommendationFilterBadgeMeta(src);
@@ -499,27 +493,24 @@ function deduplicateAndPromoteProducts(list = [], excludedSet = new Set(), targe
     return picked;
 }
 
-async function loadHotProducts() {
-    const container = document.getElementById('hotProducts');
+async function loadTopPopularProducts() {
+    const container = document.getElementById('topPopularProducts');
     if (!container) return;
 
     try {
-        container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
+        container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-danger" role="status"></div></div>';
         const [res, excludedIds] = await Promise.all([
-            ProductService.getHotProducts(24),
+            PersonalizationService.getPopularRecommendations(24),
             getExcludedPersonalizedIds()
         ]);
-        const rawList = (res && (res.data || res.products || res)) || [];
-        let list = deduplicateAndPromoteProducts(rawList, excludedIds, 8);
-        if (list.length < 8) {
-            const fallbackRes = await ProductService.getAll({ limit: 42, sort: 'rating-desc' }).catch(() => null);
-            const fallbackList = (fallbackRes && (fallbackRes.data || fallbackRes.products || fallbackRes)) || [];
-            list = deduplicateAndPromoteProducts([...list, ...fallbackList], excludedIds, 8);
-        }
-        if (Array.isArray(list) && list.length > 0) {
+        const rawList = (res && (res.data || res.products || (Array.isArray(res) ? res : []))) || [];
+        // Loại bỏ các sản phẩm đã hiển thị ở khối Gợi ý phía trên để tránh trùng trên Trang chủ,
+        // đồng thời đôn các sản phẩm kế tiếp trong danh sách Lọc độ phổ biến lên cho đủ 8 sản phẩm
+        const list = deduplicateAndPromoteProducts(rawList, excludedIds, 8);
+        if (list.length > 0) {
             container.innerHTML = list.map(p => renderProductCardWithoutBadges(p)).join('');
         } else {
-            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có sản phẩm nổi bật</div>';
+            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có sản phẩm bán chạy</div>';
         }
     } catch (err) {
         container.innerHTML = '<div class="col-12 text-center text-muted py-4">Đang kết nối tới máy chủ...</div>';
@@ -569,38 +560,13 @@ async function loadDiscountProducts() {
     }
 }
 
-async function loadBestSellingProducts() {
-    const container = document.getElementById('bestSellingProducts');
-    if (!container) return;
-
-    try {
-        container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-warning" role="status"></div></div>';
-        const [res, excludedIds] = await Promise.all([
-            ProductService.getBestSellingProducts(24),
-            getExcludedPersonalizedIds()
-        ]);
-        const rawList = (res && (res.data || res.products || res)) || [];
-        let list = deduplicateAndPromoteProducts(rawList, excludedIds, 8);
-        if (list.length < 8) {
-            const fallbackRes = await ProductService.getAll({ limit: 42, sort: 'rating-desc' }).catch(() => null);
-            const fallbackList = (fallbackRes && (fallbackRes.data || fallbackRes.products || fallbackRes)) || [];
-            list = deduplicateAndPromoteProducts([...list, ...fallbackList], excludedIds, 8);
-        }
-        if (Array.isArray(list) && list.length > 0) {
-            container.innerHTML = list.map(p => renderProductCardWithoutBadges(p)).join('');
-        } else {
-            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có sản phẩm bán chạy</div>';
-        }
-    } catch (err) {
-        container.innerHTML = '<div class="col-12 text-center text-muted py-4">Đang kết nối tới máy chủ...</div>';
-    }
-}
-
 if (typeof window !== 'undefined') {
+    window.reloadTopPopularSection = function () {
+        loadTopPopularProducts();
+    };
     window.reloadHomeCatalogSections = function () {
-        loadHotProducts();
+        loadTopPopularProducts();
         loadDiscountProducts();
-        loadBestSellingProducts();
     };
 }
 
@@ -698,8 +664,7 @@ document.addEventListener('DOMContentLoaded', async function() {
     initSearch();
     initFlashSale();
     await syncUserWishlistIds();
-    loadHotProducts();
+    loadTopPopularProducts();
     loadDiscountProducts();
-    loadBestSellingProducts();
     loadHomeAccessories();
 });

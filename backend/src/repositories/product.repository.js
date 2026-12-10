@@ -68,7 +68,7 @@ class ProductRepository {
         return await Product.findByPk(id);
     }
 
-    async findAll({ search, brand, minPrice, maxPrice, ram, storage, hot, discount, bestSelling, sort, page = 1, limit = 12, admin }) {
+    async findAll({ search, brand, minPrice, maxPrice, ram, storage, screen, battery, hot, discount, bestSelling, sort, page = 1, limit = 12, admin }) {
         const where = {};
 
         // Nếu KHÔNG phải Admin truy vấn (Web người dùng mua hàng):
@@ -115,11 +115,13 @@ class ProductRepository {
         }
 
         if (ram) {
-            where.ram = Number(ram);
+            const ramVal = Number(ram);
+            where.ram = ramVal >= 12 ? { [Op.gte]: ramVal } : ramVal;
         }
 
         if (storage) {
-            where.storage = Number(storage);
+            const storageVal = Number(storage);
+            where.storage = storageVal >= 512 ? { [Op.gte]: storageVal } : storageVal;
         }
 
         if (hot !== undefined) {
@@ -138,7 +140,7 @@ class ProductRepository {
 
         // Đồng bộ danh sách Sản phẩm Bán chạy với Thuật toán Độ phổ biến (Popularity Algorithm)
         // Đưa các sản phẩm bán chạy có điểm tương tác và phổ biến cao nhất (iPhone 16 Pro Max, S24 Ultra...) lên đầu
-        if (isBestSelling && !sort && !search && !brand) {
+        if (isBestSelling && !sort && !search && !brand && !screen && !battery) {
             try {
                 const popularList = await personalizationRepo.getPopularProducts(Math.max(30, Number(limit) * 2));
                 const filtered = popularList.filter(p => Boolean(p.bestSelling));
@@ -163,32 +165,77 @@ class ProductRepository {
 
         let order = [['createdAt', 'DESC']];
         if (sort === 'price-asc') order = [['price', 'ASC']];
-        if (sort === 'price-desc') order = [['price', 'DESC']];
-        if (sort === 'name-asc') order = [['name', 'ASC']];
-        if (sort === 'discount') order = [['discount', 'DESC']];
+        else if (sort === 'price-desc') order = [['price', 'DESC']];
+        else if (sort === 'name-asc') order = [['name', 'ASC']];
+        else if (sort === 'name-desc') order = [['name', 'DESC']];
+        else if (sort === 'rating-desc') order = [['rating', 'DESC'], ['viewCount', 'DESC']];
+        else if (sort === 'discount') order = [['discount', 'DESC']];
         else if (isBestSelling && !sort) {
             order = [['hot', 'DESC'], ['rating', 'DESC'], ['id', 'ASC']];
         }
 
-        const offset = (Number(page) - 1) * Number(limit);
+        const pageNum = Math.max(1, Number(page) || 1);
+        const limitNum = Math.max(1, Number(limit) || 12);
+        const offset = (pageNum - 1) * limitNum;
 
-        const { count, rows } = await Product.findAndCountAll({
-            where,
-            order,
-            limit: Number(limit),
-            offset: Number(offset)
-        });
+        const hasSpecFilter = Boolean(screen || battery);
+        let count = 0;
+        let rows = [];
 
-        // Bộ lọc Độ phổ biến: Ghi nhận lượt tìm kiếm sản phẩm (Search: 1.5 điểm)
-        if (search && String(search).trim() && rows.length > 0) {
+        if (hasSpecFilter) {
+            const allMatched = await Product.findAll({ where, order });
+            const filteredBySpecs = allMatched.filter(prod => {
+                let specsObj = prod.specs;
+                if (typeof specsObj === 'string') {
+                    try { specsObj = JSON.parse(specsObj); } catch (e) { specsObj = {}; }
+                }
+                specsObj = specsObj || {};
+                const specsStr = JSON.stringify(specsObj);
+
+                if (screen) {
+                    const screenText = String(specsObj['Màn hình'] || specsObj.screen || specsStr || '');
+                    const sizeMatch = screenText.match(/(\d+(?:\.\d+)?)\s*(?:"|''|inch)/i);
+                    const inch = sizeMatch ? parseFloat(sizeMatch[1]) : null;
+                    if (screen === 'small' && (inch === null || inch >= 6.5)) return false;
+                    if (screen === 'large' && (inch === null || inch < 6.5)) return false;
+                }
+
+                if (battery) {
+                    const batteryText = String(specsObj['Pin'] || specsObj.battery || specsStr || '');
+                    const mahMatch = batteryText.match(/(\d{4,5})\s*mah/i);
+                    const mah = mahMatch ? parseInt(mahMatch[1], 10) : null;
+                    const [minB, maxB] = String(battery).split('-').map(Number);
+                    if (mah === null) return false;
+                    if (Number.isFinite(minB) && mah < minB) return false;
+                    if (Number.isFinite(maxB) && mah > maxB) return false;
+                }
+
+                return true;
+            });
+
+            count = filteredBySpecs.length;
+            rows = filteredBySpecs.slice(offset, offset + limitNum);
+        } else {
+            const result = await Product.findAndCountAll({
+                where,
+                order,
+                limit: limitNum,
+                offset
+            });
+            count = result.count;
+            rows = result.rows;
+        }
+
+        // Bộ lọc Độ phổ biến: Chỉ ghi nhận lượt tìm kiếm khi từ khóa trả về nhóm sản phẩm cụ thể (<= 3 SP)
+        if (search && String(search).trim() && rows.length > 0 && count <= 3) {
             personalizationRepo.recordSearchHits(rows.map(r => r.id)).catch(() => {});
         }
 
         return {
             total: count,
             products: rows,
-            page: Number(page),
-            totalPages: Math.ceil(count / Number(limit))
+            page: pageNum,
+            totalPages: Math.ceil(count / limitNum)
         };
     }
 

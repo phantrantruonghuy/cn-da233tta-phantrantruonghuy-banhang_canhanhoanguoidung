@@ -22,6 +22,11 @@ const UserBrowsingHistory = sequelize.define('UserBrowsingHistory', {
         defaultValue: 1,
         field: 'view_count'
     },
+    dwellSeconds: {
+        type: DataTypes.INTEGER.UNSIGNED,
+        defaultValue: 0,
+        field: 'dwell_seconds'
+    },
     lastViewedAt: {
         type: DataTypes.DATE,
         defaultValue: DataTypes.NOW,

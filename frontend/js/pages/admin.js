@@ -1742,91 +1742,153 @@ function getAllowedAdminOrderStatuses(currentStatus, paymentStatus) {
     return [st];
 }
 
+let currentOrderChannelFilter = 'all';
+let cachedAdminOrders = [];
+
+function isOnlineOrder(order) {
+    const method = String(order?.paymentMethod || 'cod').toLowerCase();
+    return ['banking', 'momo', 'vnpay', 'zalopay', 'card'].includes(method);
+}
+
+function updateOrderChannelFilterButtons(allCount, onlineCount, directCount) {
+    const allBtn = document.getElementById('filterOrderAllBtn');
+    const onlineBtn = document.getElementById('filterOrderOnlineBtn');
+    const directBtn = document.getElementById('filterOrderDirectBtn');
+
+    if (allBtn) {
+        allBtn.className = currentOrderChannelFilter === 'all' ? 'btn btn-warning fw-semibold' : 'btn btn-outline-secondary fw-semibold';
+        allBtn.innerHTML = `Tất cả (${allCount})`;
+    }
+    if (onlineBtn) {
+        onlineBtn.className = currentOrderChannelFilter === 'online' ? 'btn btn-primary fw-semibold' : 'btn btn-outline-primary fw-semibold';
+        onlineBtn.innerHTML = `<i class="fas fa-globe me-1"></i>Đơn hàng trực tuyến (${onlineCount})`;
+    }
+    if (directBtn) {
+        directBtn.className = currentOrderChannelFilter === 'direct' ? 'btn btn-success fw-semibold' : 'btn btn-outline-success fw-semibold';
+        directBtn.innerHTML = `<i class="fas fa-hand-holding-usd me-1"></i>Đơn hàng trực tiếp (${directCount})`;
+    }
+}
+
+function filterOrderChannelType(type = 'all') {
+    currentOrderChannelFilter = ['online', 'direct'].includes(type) ? type : 'all';
+    const onlineCount = cachedAdminOrders.filter(isOnlineOrder).length;
+    const directCount = cachedAdminOrders.length - onlineCount;
+    updateOrderChannelFilterButtons(cachedAdminOrders.length, onlineCount, directCount);
+    renderAdminOrdersRows();
+}
+
+function renderAdminOrdersRows() {
+    const tbody = document.getElementById('ordersTable');
+    if (!tbody) return;
+
+    const filteredOrders = cachedAdminOrders.filter(o => {
+        if (currentOrderChannelFilter === 'online') return isOnlineOrder(o);
+        if (currentOrderChannelFilter === 'direct') return !isOnlineOrder(o);
+        return true;
+    });
+
+    if (filteredOrders.length === 0) {
+        const emptyLabel = currentOrderChannelFilter === 'online'
+            ? 'Chưa có đơn hàng trực tuyến nào.'
+            : (currentOrderChannelFilter === 'direct'
+                ? 'Chưa có đơn hàng trực tiếp nào.'
+                : 'Chưa có đơn hàng nào trong hệ thống.');
+        tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">${emptyLabel}</td></tr>`;
+        return;
+    }
+
+    const payStatusBadgeMap = {
+        paid: '<span class="badge bg-success">Đã thanh toán</span>',
+        refunded: '<span class="badge bg-secondary">Đã hoàn tiền</span>',
+        unpaid: '<span class="badge bg-warning text-dark">Chưa thanh toán</span>'
+    };
+
+    const statusOptions = [
+        { value: 'pending', label: 'Chờ xác nhận' },
+        { value: 'processing', label: 'Đã xác nhận • Đang xử lý' },
+        { value: 'shipping', label: 'Đang giao' },
+        { value: 'completed', label: 'Hoàn thành' },
+        { value: 'cancelled', label: 'Đã hủy' }
+    ];
+
+    tbody.innerHTML = filteredOrders.map(o => {
+        const method = String(o.paymentMethod || 'cod').toLowerCase();
+        const isOnline = isOnlineOrder(o);
+        const isQr = method === 'banking' || method === 'momo';
+        const orderTypeBadge = isOnline
+            ? '<span class="badge bg-primary-subtle text-primary border border-primary-subtle"><i class="fas fa-globe me-1"></i>Trực tuyến</span>'
+            : '<span class="badge bg-success-subtle text-success border border-success-subtle"><i class="fas fa-hand-holding-usd me-1"></i>Trực tiếp</span>';
+        const payBadge = payStatusBadgeMap[o.paymentStatus || 'unpaid'] || payStatusBadgeMap.unpaid;
+        const canConfirmQr = isQr && o.paymentStatus !== 'paid' && o.status !== 'cancelled';
+        const allowedStatuses = getAllowedAdminOrderStatuses(o.status, o.paymentStatus);
+        const isTerminal = o.status === 'completed' || o.status === 'cancelled';
+        const selectTitle = o.paymentStatus === 'paid' && o.status === 'processing'
+            ? 'Đơn đã thanh toán — không thể hủy trực tiếp tại đây. Mở Chi tiết (icon mắt) nếu cần Hủy & Hoàn tiền.'
+            : isTerminal
+                ? 'Đơn hàng đã kết thúc, không thể thay đổi trạng thái'
+                : 'Chỉ cho phép chuyển trạng thái 1 chiều';
+
+        return `
+        <tr>
+            <td><strong>#${o.code || o.id || o._id}</strong></td>
+            <td class="fw-bold">${o.customer?.name || o.customerName || 'Khách hàng'}</td>
+            <td>${o.customer?.phone || o.customerPhone || '-'}</td>
+            <td class="text-danger fw-bold">${formatPrice(o.total || 0)}</td>
+            <td>${orderTypeBadge}</td>
+            <td>
+                <div class="small fw-semibold text-uppercase">${method}</div>
+                <div>${payBadge}</div>
+            </td>
+            <td>
+                <select class="form-select form-select-sm" style="min-width: 175px;"
+                        data-prev-status="${o.status}"
+                        title="${selectTitle}"
+                        ${isTerminal ? 'disabled' : ''}
+                        onchange="updateOrderStatus('${o.id || o._id}', this.value, this)">
+                    ${statusOptions.map(opt => `
+                        <option value="${opt.value}"
+                                ${o.status === opt.value ? 'selected' : ''}
+                                ${!allowedStatuses.includes(opt.value) ? 'disabled' : ''}>
+                            ${opt.label}
+                        </option>
+                    `).join('')}
+                </select>
+            </td>
+            <td>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('vi-VN') : 'Mới tạo'}</td>
+            <td>
+                <div class="d-flex gap-1">
+                    ${canConfirmQr ? `
+                        <button class="btn btn-sm btn-success" onclick="confirmAdminQrOrder('${o.id || o._id}')" title="Xác nhận đã nhận tiền QR & Chuyển Đã xác nhận">
+                            <i class="fas fa-check-double"></i>
+                        </button>
+                    ` : ''}
+                    <button class="btn btn-sm btn-outline-primary" onclick="viewOrder('${o.id || o._id}')" title="Xem & chỉnh sửa đơn hàng">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `;
+    }).join('');
+}
+
 async function loadOrdersTable() {
     const tbody = document.getElementById('ordersTable');
     if (!tbody) return;
 
-    tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>';
 
     try {
         const res = await OrderService.getAll();
         const orders = (res && (res.data || res.orders || (Array.isArray(res) ? res : []))) || [];
+        cachedAdminOrders = Array.isArray(orders) ? orders : [];
 
-        if (orders.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Chưa có đơn hàng nào trong hệ thống.</td></tr>';
-            return;
-        }
-
-        const payStatusBadgeMap = {
-            paid: '<span class="badge bg-success">Đã thanh toán</span>',
-            refunded: '<span class="badge bg-secondary">Đã hoàn tiền</span>',
-            unpaid: '<span class="badge bg-warning text-dark">Chưa thanh toán</span>'
-        };
-
-        const statusOptions = [
-            { value: 'pending', label: 'Chờ xác nhận' },
-            { value: 'processing', label: 'Đã xác nhận • Đang xử lý' },
-            { value: 'shipping', label: 'Đang giao' },
-            { value: 'completed', label: 'Hoàn thành' },
-            { value: 'cancelled', label: 'Đã hủy' }
-        ];
-
-        tbody.innerHTML = orders.map(o => {
-            const method = String(o.paymentMethod || 'cod').toLowerCase();
-            const isQr = method === 'banking' || method === 'momo';
-            const payBadge = payStatusBadgeMap[o.paymentStatus || 'unpaid'] || payStatusBadgeMap.unpaid;
-            const canConfirmQr = isQr && o.paymentStatus !== 'paid' && o.status !== 'cancelled';
-            const allowedStatuses = getAllowedAdminOrderStatuses(o.status, o.paymentStatus);
-            const isTerminal = o.status === 'completed' || o.status === 'cancelled';
-            const selectTitle = o.paymentStatus === 'paid' && o.status === 'processing'
-                ? 'Đơn đã thanh toán — không thể hủy trực tiếp tại đây. Mở Chi tiết (icon mắt) nếu cần Hủy & Hoàn tiền.'
-                : isTerminal
-                    ? 'Đơn hàng đã kết thúc, không thể thay đổi trạng thái'
-                    : 'Chỉ cho phép chuyển trạng thái 1 chiều';
-
-            return `
-            <tr>
-                <td><strong>#${o.code || o.id || o._id}</strong></td>
-                <td class="fw-bold">${o.customer?.name || o.customerName || 'Khách hàng'}</td>
-                <td>${o.customer?.phone || o.customerPhone || '-'}</td>
-                <td class="text-danger fw-bold">${formatPrice(o.total || 0)}</td>
-                <td>
-                    <div class="small fw-semibold text-uppercase">${method}</div>
-                    <div>${payBadge}</div>
-                </td>
-                <td>
-                    <select class="form-select form-select-sm" style="min-width: 175px;"
-                            data-prev-status="${o.status}"
-                            title="${selectTitle}"
-                            ${isTerminal ? 'disabled' : ''}
-                            onchange="updateOrderStatus('${o.id || o._id}', this.value, this)">
-                        ${statusOptions.map(opt => `
-                            <option value="${opt.value}"
-                                    ${o.status === opt.value ? 'selected' : ''}
-                                    ${!allowedStatuses.includes(opt.value) ? 'disabled' : ''}>
-                                ${opt.label}
-                            </option>
-                        `).join('')}
-                    </select>
-                </td>
-                <td>${o.createdAt ? new Date(o.createdAt).toLocaleDateString('vi-VN') : 'Mới tạo'}</td>
-                <td>
-                    <div class="d-flex gap-1">
-                        ${canConfirmQr ? `
-                            <button class="btn btn-sm btn-success" onclick="confirmAdminQrOrder('${o.id || o._id}')" title="Xác nhận đã nhận tiền QR & Chuyển Đã xác nhận">
-                                <i class="fas fa-check-double"></i>
-                            </button>
-                        ` : ''}
-                        <button class="btn btn-sm btn-outline-primary" onclick="viewOrder('${o.id || o._id}')" title="Xem & chỉnh sửa đơn hàng">
-                            <i class="fas fa-eye"></i>
-                        </button>
-                    </div>
-                </td>
-            </tr>
-        `;
-        }).join('');
+        const onlineCount = cachedAdminOrders.filter(isOnlineOrder).length;
+        const directCount = cachedAdminOrders.length - onlineCount;
+        updateOrderChannelFilterButtons(cachedAdminOrders.length, onlineCount, directCount);
+        renderAdminOrdersRows();
     } catch (e) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-4">Không thể kết nối danh sách đơn hàng.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-danger py-4">Không thể kết nối danh sách đơn hàng.</td></tr>';
     }
 }
 
@@ -2505,23 +2567,31 @@ async function viewCustomerActivity(customerId) {
                                         <tr>
                                             <th>Sản phẩm</th>
                                             <th>Hãng</th>
-                                            <th class="text-center">Mức độ xem</th>
+                                            <th class="text-center">Số lần click</th>
+                                            <th class="text-center">Thời gian xem</th>
                                             <th>Lần xem cuối</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        ${history.map(h => `
+                                        ${history.map(h => {
+                                            const clickCount = Number(h.viewCount || 0);
+                                            const dwellSec = Number(h.dwellSeconds || 0);
+                                            const dwellText = dwellSec >= 60
+                                                ? `${Math.floor(dwellSec / 60)}p ${dwellSec % 60}s`
+                                                : `${dwellSec} giây`;
+                                            return `
                                             <tr>
                                                 <td class="fw-semibold">${h.name || 'Sản phẩm'}</td>
                                                 <td><span class="badge bg-secondary">${h.brand || '-'}</span></td>
                                                 <td class="text-center">
-                                                    ${Number(h.viewCount || 1) >= 3
-                                                        ? `<span class="badge bg-success">Xem sâu >=50s (${h.viewCount}đ)</span>`
-                                                        : `<span class="badge bg-light text-dark border">${h.viewCount || 1} lượt</span>`}
+                                                    <span class="badge ${clickCount >= 3 ? 'bg-success' : 'bg-light text-dark border'}">${clickCount} lần</span>
+                                                </td>
+                                                <td class="text-center">
+                                                    <span class="badge ${dwellSec >= 50 ? 'bg-success' : 'bg-light text-dark border'}">${dwellText}</span>
                                                 </td>
                                                 <td><small class="text-muted">${h.lastViewedAt ? new Date(h.lastViewedAt).toLocaleString('vi-VN') : '-'}</small></td>
-                                            </tr>
-                                        `).join('')}
+                                            </tr>`;
+                                        }).join('')}
                                     </tbody>
                                 </table></div>`
                             }

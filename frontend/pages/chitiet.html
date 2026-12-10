@@ -116,18 +116,10 @@
                                     </div>
                                 </div>
                                 <div class="col-md-9">
-                                    <button class="btn btn-primary btn-lg w-100" onclick="addToCart()">
+                                    <button class="btn btn-primary btn-lg w-100" type="button" onclick="addCurrentToCart()">
                                         <i class="fas fa-shopping-cart"></i> THÊM VÀO GIỎ HÀNG
                                     </button>
                                 </div>
-                            </div>
-                        </div>
-
-                        <div class="row g-3">
-                            <div class="col-12">
-                                <button class="btn btn-outline-primary btn-lg w-100">
-                                    <i class="fas fa-phone"></i> GỌI ĐẶT HÀNG: <span data-setting="hotline">1800.6789</span>
-                                </button>
                             </div>
                         </div>
                     </div>
@@ -148,11 +140,6 @@
                                 <i class="fas fa-info-circle"></i> Mô tả sản phẩm
                             </button>
                         </li>
-                        <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button">
-                                <i class="fas fa-star"></i> Đánh giá (128)
-                            </button>
-                        </li>
                     </ul>
                     <div class="tab-content border border-top-0 p-4" id="productTabsContent">
                         <!-- Specifications -->
@@ -166,65 +153,6 @@
                         <div class="tab-pane fade" id="description" role="tabpanel">
                             <div id="productDescription">
                                 <!-- Description will be loaded by JavaScript -->
-                            </div>
-                        </div>
-
-                        <!-- Reviews -->
-                        <div class="tab-pane fade" id="reviews" role="tabpanel">
-                            <div class="reviews-section">
-                                <h5 class="mb-4">Đánh giá từ khách hàng</h5>
-                                
-                                <!-- Form đánh giá (chỉ hiện nếu đã mua) -->
-                                <div id="reviewFormSection" style="display: none;">
-                                    <div class="card mb-4">
-                                        <div class="card-body">
-                                            <h6 class="card-title mb-3">Viết đánh giá của bạn</h6>
-                                            <form id="productReviewForm">
-                                                <div class="mb-3">
-                                                    <label class="form-label">Đánh giá của bạn <span class="text-danger">*</span></label>
-                                                    <div class="rating-input">
-                                                        <input type="radio" name="rating" value="5" id="star5" required>
-                                                        <label for="star5"><i class="fas fa-star text-warning"></i></label>
-                                                        <input type="radio" name="rating" value="4" id="star4">
-                                                        <label for="star4"><i class="fas fa-star text-warning"></i></label>
-                                                        <input type="radio" name="rating" value="3" id="star3">
-                                                        <label for="star3"><i class="fas fa-star text-warning"></i></label>
-                                                        <input type="radio" name="rating" value="2" id="star2">
-                                                        <label for="star2"><i class="fas fa-star text-warning"></i></label>
-                                                        <input type="radio" name="rating" value="1" id="star1">
-                                                        <label for="star1"><i class="fas fa-star text-warning"></i></label>
-                                                    </div>
-                                                </div>
-                                                <div class="mb-3">
-                                                    <label class="form-label">Nhận xét <span class="text-danger">*</span></label>
-                                                    <textarea class="form-control" id="reviewComment" rows="4" required placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm này..."></textarea>
-                                                </div>
-                                                <button type="submit" class="btn btn-primary">
-                                                    <i class="fas fa-paper-plane"></i> Gửi đánh giá
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <!-- Thông báo nếu chưa mua -->
-                                <div id="notPurchasedMessage" style="display: none;">
-                                    <div class="alert alert-info">
-                                        <i class="fas fa-info-circle"></i> Bạn cần mua sản phẩm này trước khi có thể đánh giá.
-                                    </div>
-                                </div>
-                                
-                                <!-- Danh sách đánh giá -->
-                                <div id="reviewsList">
-                                    <!-- Reviews will be loaded by JavaScript -->
-                                    <p class="text-muted">Đang tải đánh giá...</p>
-                                </div>
-
-                                <div class="text-center mt-4">
-                                    <a href="danhgia.html" class="btn btn-outline-primary">
-                                        Xem tất cả đánh giá <i class="fas fa-arrow-right"></i>
-                                    </a>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -264,7 +192,7 @@
     <script src="../js/settings-loader.js"></script>
     <script src="../js/auth.js"></script>
     <script src="../js/main.js?v=20261209_promo10"></script>
-    <script src="../js/pages/product-detail.js?v=20261209_promo10"></script>
+    <script src="../js/pages/product-detail.js?v=20261210_cartfix1"></script>
     
 </body>
 </html>

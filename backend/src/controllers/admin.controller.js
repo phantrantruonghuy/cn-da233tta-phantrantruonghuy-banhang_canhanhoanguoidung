@@ -27,7 +27,7 @@ class AdminController {
                     include: [{ model: OrderItem, as: 'items', attributes: ['productId', 'productName', 'quantity'] }]
                 }),
                 UserWishlist.findAll({ attributes: ['userId', 'productId'] }),
-                UserBrowsingHistory.findAll({ attributes: ['userId', 'productId', 'viewCount'] }),
+                UserBrowsingHistory.findAll({ attributes: ['userId', 'productId', 'viewCount', 'dwellSeconds'] }),
                 UserPreference.findAll({ attributes: ['userId', 'favoriteBrands', 'surveyData', 'onboardingCompleted'] }),
                 Review.findAll({ attributes: ['userId', 'productId', 'rating', 'status'] }),
                 Product.findAll({ attributes: ['id', 'name', 'brand'] })
@@ -74,7 +74,7 @@ class AdminController {
                 if (o.userId) {
                     const uid = Number(o.userId);
                     orderCountMap.set(uid, (orderCountMap.get(uid) || 0) + 1);
-                    if (o.status !== 'cancelled' && Array.isArray(o.items)) {
+                    if (o.status === 'completed' && Array.isArray(o.items)) {
                         o.items.forEach(item => {
                             const prod = productMap.get(Number(item.productId));
                             const qty = Math.max(1, Number(item.quantity || 1));
@@ -104,12 +104,13 @@ class AdminController {
             views.forEach(v => {
                 const uid = Number(v.userId);
                 const vCount = Math.max(1, Number(v.viewCount || 1));
+                const dSec = Math.max(0, Number(v.dwellSeconds || 0));
                 viewCountMap.set(uid, (viewCountMap.get(uid) || 0) + 1);
                 const prod = productMap.get(Number(v.productId));
                 if (prod) {
                     addBrandImplicit(uid, prod.brand, vCount);
                     addProductInteract(uid, prod, vCount);
-                    const viewScore = vCount >= 3 ? 2.0 : Number((0.5 * vCount).toFixed(1));
+                    const viewScore = (vCount >= 3 || dSec >= 50) ? 2.0 : Number((0.5 * vCount).toFixed(1));
                     addAiBrandScore(uid, prod.brand, viewScore);
                 }
             });
@@ -414,6 +415,7 @@ class AdminController {
                 userRepository.findAll({ role: ROLES.USER }),
                 personalizationRepo.buildUserItemInteractionMatrix(),
                 Order.findAll({
+                    where: { status: 'completed' },
                     attributes: ['id', 'userId', 'total', 'status'],
                     include: [{
                         model: OrderItem,
@@ -440,27 +442,21 @@ class AdminController {
                 userOrderStats.set(uid, existing);
             });
 
-            // 1. Phổ biến (Popularity): Top sản phẩm kèm công thức tính
-            const popularityList = popularProducts.map((p, idx) => {
-                const viewCount = Number(p.viewCount || 0);
-                const rating = Number(p.rating || 5);
-                const isHot = p.hot ? 25 : 0;
-                const isBestSelling = p.bestSelling ? 35 : 0;
-                const score = Math.round(viewCount * 1.5 + rating * 10 + isHot + isBestSelling);
-                return {
-                    rank: idx + 1,
-                    id: p.id,
-                    name: p.name,
-                    brand: p.brand,
-                    price: Number(p.price || 0),
-                    image: p.image,
-                    viewCount,
-                    rating,
-                    hot: !!p.hot,
-                    bestSelling: !!p.bestSelling,
-                    popularityScore: score
-                };
-            });
+            // 1. Phổ biến (Popularity): Top sản phẩm kèm điểm chuẩn từ Bộ lọc Độ phổ biến
+            const popularityList = popularProducts.map((p, idx) => ({
+                rank: idx + 1,
+                id: p.id,
+                name: p.name,
+                brand: p.brand,
+                price: Number(p.price || 0),
+                image: p.image,
+                viewCount: Number(p.popularityBreakdown?.views ?? p.viewCount ?? 0),
+                rating: Number(p.popularityBreakdown?.actualRating ?? p.rating ?? 5),
+                hot: !!p.hot,
+                bestSelling: !!p.bestSelling,
+                popularityScore: Number(p.popularityScore || 0),
+                popularityBreakdown: p.popularityBreakdown || null
+            }));
 
             // 2. Nội dung (Content-based): Danh sách hồ sơ khảo sát (tính điểm n/5)
             const contentProfiles = preferences.map(pref => {

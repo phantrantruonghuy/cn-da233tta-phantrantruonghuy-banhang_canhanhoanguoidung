@@ -103,11 +103,16 @@ class PersonalizationRepository {
     }
 
     async recordView(userId, productId, options = {}) {
-        const dwellSeconds = Number(options?.dwellSeconds || 0);
-        const isLongView50s = dwellSeconds >= 50;
+        const rawDwell = Number(options?.dwellSeconds || 0);
+        const dwellDelta = Number.isFinite(rawDwell) && rawDwell > 0
+            ? Math.min(3600, Math.round(rawDwell))
+            : 0;
+        const isDwellUpdate = dwellDelta > 0;
 
-        // Chỉ tăng viewCount chung của Product ở lượt mở trang đầu tiên (tránh tăng trùng khi gửi mốc 50s)
-        if (!isLongView50s) {
+        // Tách riêng hoàn toàn:
+        // - Mở/click vào sản phẩm (dwellDelta === 0): chỉ tăng số lần click (viewCount +1)
+        // - Cập nhật thời gian xem (dwellDelta > 0): chỉ cộng số giây xem (dwellSeconds +dwellDelta), KHÔNG tăng viewCount
+        if (!isDwellUpdate) {
             await Product.increment('viewCount', { by: 1, where: { id: productId } });
         }
 
@@ -116,8 +121,11 @@ class PersonalizationRepository {
         });
 
         if (existing) {
-            // Nếu người dùng xem lâu >= 50s ("xem nhiều (50s)"), cộng trọng số lượt xem mạnh hơn (+2)
-            existing.viewCount += isLongView50s ? 2 : 1;
+            if (isDwellUpdate) {
+                existing.dwellSeconds = Number(existing.dwellSeconds || 0) + dwellDelta;
+            } else {
+                existing.viewCount = Number(existing.viewCount || 0) + 1;
+            }
             existing.lastViewedAt = new Date();
             return await existing.save();
         }
@@ -125,7 +133,8 @@ class PersonalizationRepository {
         return await UserBrowsingHistory.create({
             userId,
             productId,
-            viewCount: isLongView50s ? 3 : 1,
+            viewCount: 1,
+            dwellSeconds: dwellDelta,
             lastViewedAt: new Date()
         });
     }
@@ -272,21 +281,23 @@ class PersonalizationRepository {
 
     /**
      * BỘ LỌC 1: ĐỘ PHỔ BIẾN (Popularity-based)
-     * Chấm điểm và lọc sản phẩm phổ biến theo đúng thang trọng số:
-     * - Xem sản phẩm (View): 1.0 điểm / lượt
-     * - Tìm kiếm sản phẩm (Search): 1.5 điểm / lượt
-     * - Thêm vào danh sách yêu thích (Wishlist / Thả tim / Thích): 2.0 điểm / lượt
-     * - Thêm vào giỏ hàng (Cart): 3.0 điểm / lượt
-     * - Mua hàng (Purchase): 5.0 điểm / lượt (số lượng bán ra)
-     * - Đánh giá sản phẩm (Rating): Lấy giá trị điểm đánh giá thực tế của người dùng (1.0 - 5.0 điểm)
+     * Chấm điểm và lọc sản phẩm còn hàng (isActive = true, stock > 0) theo thang trọng số đã chống nhiễu:
+     * - Xem sản phẩm (View): 1.0 điểm / lượt (giảm biên log cho lượt xem lớn)
+     * - Tìm kiếm sản phẩm cụ thể (Search): 1.5 điểm / lượt
+     * - Yêu thích (Wishlist): 2.0 điểm / lượt
+     * - Thêm vào giỏ hàng (Cart): 3.0 điểm cho 3 lượt đầu, giảm biên log từ lượt thứ 4 để chống spam
+     * - Mua hàng (Purchase): 5.0 điểm / khách hàng mua khác nhau + 2.0 * log2(1 + tổng SL đã giới hạn 3/đơn)
+     *   -> Tránh 1 đơn sỉ 20 máy áp đảo sản phẩm được nhiều khách hàng khác nhau tin mua
+     * - Đánh giá sản phẩm (Rating): Chuẩn hóa theo chất lượng sao trung bình (trừ điểm sao thấp < 3★, thưởng >= 4★)
      */
     async getPopularProducts(limit = 8) {
         const [products, browsingRows, wishlistRows, orders, reviews, metrics] = await Promise.all([
-            Product.findAll({ where: { isActive: true } }),
+            Product.findAll({ where: { isActive: true, stock: { [Op.gt]: 0 } } }),
             UserBrowsingHistory.findAll({ attributes: ['productId', 'viewCount'] }),
             UserWishlist.findAll({ attributes: ['productId'] }),
             Order.findAll({
-                where: { status: { [Op.ne]: 'cancelled' } },
+                where: { status: 'completed' },
+                attributes: ['id', 'userId'],
                 include: [{ model: OrderItem, as: 'items', attributes: ['productId', 'quantity'] }]
             }),
             Review.findAll({
@@ -310,18 +321,27 @@ class PersonalizationRepository {
             wishlistCountMap.set(pid, (wishlistCountMap.get(pid) || 0) + 1);
         });
 
-        // 3. Tổng hợp lượt mua hàng thực tế (Purchase)
-        const purchaseCountMap = new Map();
+        // 3. Tổng hợp lượt mua hàng thực tế: tách biệt số khách hàng mua khác nhau & số lượng có giới hạn trần/đơn
+        const purchaseStatMap = new Map(); // pid -> { buyers: Set, cappedUnits: number, rawUnits: number }
         orders.forEach(order => {
+            const buyerKey = order.userId ? `u:${order.userId}` : `o:${order.id}`;
             (order.items || []).forEach(item => {
                 if (item.productId) {
                     const pid = Number(item.productId);
-                    purchaseCountMap.set(pid, (purchaseCountMap.get(pid) || 0) + Number(item.quantity || 1));
+                    const rawQty = Math.max(1, Number(item.quantity || 1));
+                    const cappedQty = Math.min(3, rawQty);
+                    if (!purchaseStatMap.has(pid)) {
+                        purchaseStatMap.set(pid, { buyers: new Set(), cappedUnits: 0, rawUnits: 0 });
+                    }
+                    const stat = purchaseStatMap.get(pid);
+                    stat.buyers.add(buyerKey);
+                    stat.cappedUnits += cappedQty;
+                    stat.rawUnits += rawQty;
                 }
             });
         });
 
-        // 4. Tổng hợp điểm đánh giá thực tế của người dùng (1.0 đến 5.0 điểm)
+        // 4. Tổng hợp điểm đánh giá thực tế của người dùng (1.0 đến 5.0 sao)
         const reviewRatingsMap = new Map();
         reviews.forEach(r => {
             const pid = Number(r.productId);
@@ -338,36 +358,53 @@ class PersonalizationRepository {
             const p = typeof prod.toJSON === 'function' ? prod.toJSON() : { ...prod };
             const pid = Number(p.id);
 
-            // (1) Xem sản phẩm (View): 1.0 điểm
+            // (1) Xem sản phẩm (View): 1.0 điểm/lượt (tối đa 10 lượt tuyến tính, phần dư lấy log)
             const totalViews = Math.max(Number(p.viewCount || 0), historyViewMap.get(pid) || 0);
-            const viewScore = totalViews * 1.0;
+            const viewScore = Number(
+                (Math.min(totalViews, 10) * 1.0 + Math.log2(1 + Math.max(0, totalViews - 10)) * 2.0).toFixed(2)
+            );
 
-            // (2) Tìm kiếm sản phẩm (Search): 1.5 điểm
+            // (2) Tìm kiếm sản phẩm cụ thể (Search): 1.5 điểm/lượt (giảm biên nhẹ sau 5 lượt)
             const searchCount = Number(metrics.searchCounts[String(pid)] || 0);
-            const searchScore = searchCount * 1.5;
+            const searchScore = Number(
+                (Math.min(searchCount, 5) * 1.5 + Math.log2(1 + Math.max(0, searchCount - 5)) * 1.5).toFixed(2)
+            );
 
-            // (3) Thêm vào danh sách yêu thích (Wishlist): 2.0 điểm
+            // (3) Yêu thích (Wishlist): 2.0 điểm/lượt
             const wishlistCount = wishlistCountMap.get(pid) || 0;
-            const wishlistScore = wishlistCount * 2.0;
+            const wishlistScore = Number((wishlistCount * 2.0).toFixed(2));
 
-            // (4) Thêm vào giỏ hàng (Cart): 3.0 điểm
+            // (4) Thêm vào giỏ hàng (Cart): 3.0 điểm cho 3 lượt đầu, giảm biên log từ lượt 4 để tránh nhiễu spam
             const cartCount = Number(metrics.cartCounts[String(pid)] || 0);
-            const cartScore = cartCount * 3.0;
+            const cartScore = Number(
+                (Math.min(cartCount, 3) * 3.0 + Math.log2(1 + Math.max(0, cartCount - 3)) * 1.5).toFixed(2)
+            );
 
-            // (5) Mua hàng (Purchase): 5.0 điểm
-            const purchaseCount = purchaseCountMap.get(pid) || 0;
-            const purchaseScore = purchaseCount * 5.0;
+            // (5) Mua hàng (Purchase): 5.0 điểm/khách mua khác nhau + thưởng log theo số lượng (chống nhiễu đơn sỉ 20 máy)
+            const purchaseStat = purchaseStatMap.get(pid);
+            const distinctBuyers = purchaseStat ? purchaseStat.buyers.size : 0;
+            const cappedUnits = purchaseStat ? purchaseStat.cappedUnits : 0;
+            const purchaseCount = purchaseStat ? purchaseStat.rawUnits : 0;
+            const purchaseScore = distinctBuyers > 0
+                ? Number((distinctBuyers * 5.0 + Math.log2(1 + cappedUnits) * 2.0).toFixed(2))
+                : 0;
 
-            // (6) Đánh giá sản phẩm (Rating): Giá trị điểm đánh giá thực tế của người dùng (từ 1.0 đến 5.0 điểm)
+            // (6) Đánh giá sản phẩm (Rating): Chuẩn hóa chất lượng sao (SP có review tốt >= 4★ cao hơn SP chưa có review; review xấu < 3★ bị trừ điểm)
             const reviewStat = reviewRatingsMap.get(pid);
             const fallbackProductRating = Math.min(5.0, Math.max(1.0, Number(p.rating || 5.0)));
             const actualRatingValue = reviewStat && reviewStat.count > 0
                 ? Number((reviewStat.sum / reviewStat.count).toFixed(2))
                 : fallbackProductRating;
-            // Tổng điểm đánh giá thực tế từ các lượt review (hoặc điểm rating thực tế 1.0 - 5.0 của sản phẩm)
-            const ratingScore = reviewStat && reviewStat.count > 0
-                ? Number(reviewStat.sum.toFixed(2))
-                : actualRatingValue;
+            let ratingScore;
+            if (reviewStat && reviewStat.count > 0) {
+                const reviewWeight = Math.log2(1 + reviewStat.count) * 1.5;
+                ratingScore = actualRatingValue >= 3.0
+                    ? Number((actualRatingValue + (actualRatingValue - 3.0) * reviewWeight).toFixed(2))
+                    : Number(Math.max(0, actualRatingValue - (3.0 - actualRatingValue) * reviewWeight).toFixed(2));
+            } else {
+                // Chưa có lượt đánh giá thực tế -> lấy 80% điểm sao mặc định để không đè lên sản phẩm có đánh giá thật
+                ratingScore = Number((fallbackProductRating * 0.8).toFixed(2));
+            }
 
             const popularityScore = Number(
                 (viewScore + searchScore + wishlistScore + cartScore + purchaseScore + ratingScore).toFixed(2)
@@ -388,8 +425,10 @@ class PersonalizationRepository {
                     cartAdds: cartCount,
                     cartScore,
                     purchases: purchaseCount,
+                    distinctBuyers,
                     purchaseScore,
                     actualRating: actualRatingValue,
+                    reviewCount: reviewStat ? reviewStat.count : 0,
                     ratingScore
                 }
             };
@@ -433,8 +472,8 @@ class PersonalizationRepository {
                     userId,
                     lastViewedAt: { [Op.gte]: cutoffDate }
                 },
-                attributes: ['productId', 'viewCount', 'lastViewedAt'],
-                order: [['viewCount', 'DESC'], ['lastViewedAt', 'DESC']]
+                attributes: ['productId', 'viewCount', 'dwellSeconds', 'lastViewedAt'],
+                order: [['viewCount', 'DESC'], ['dwellSeconds', 'DESC'], ['lastViewedAt', 'DESC']]
             }),
             UserWishlist.findAll({
                 where: {
@@ -446,7 +485,7 @@ class PersonalizationRepository {
             Order.findAll({
                 where: {
                     userId,
-                    status: { [Op.ne]: 'cancelled' }
+                    status: 'completed'
                 },
                 include: [{ model: OrderItem, as: 'items', attributes: ['productId'] }]
             }),
@@ -483,14 +522,92 @@ class PersonalizationRepository {
         });
 
         viewedItems.forEach(v => {
-            // viewCount >= 3 tương ứng đã xem lâu >= 50s hoặc xem lặp lại nhiều lần
-            const isDeepView50s = Number(v.viewCount || 1) >= 3;
-            addScore(v.productId, isDeepView50s ? 4 : 1);
+            // Tách riêng: click xem >= 3 lần HOẶC tổng thời gian xem >= 50 giây đều là tín hiệu quan tâm mạnh
+            const isStrongView = Number(v.viewCount || 1) >= 3 || Number(v.dwellSeconds || 0) >= 50;
+            addScore(v.productId, isStrongView ? 4 : 1);
         });
 
         return Array.from(scoreMap.entries())
             .sort((a, b) => b[1] - a[1])
             .map(entry => entry[0]);
+    }
+
+    /**
+     * Lấy các sản phẩm người dùng thực sự quan tâm/thích (điểm tương tác >= 4):
+     * - Đã mua hàng (+6), Đánh giá tốt >= 4★ (+4/+5), Thả tim (+4), hoặc Click xem >= 3 lần / Thời gian xem >= 50 giây (+4)
+     * Loại trừ các lượt click lướt qua chỉ 1-2 lần và xem dưới 50 giây để tránh nhiễu.
+     */
+    async getUserStrongInteractedProducts(userId, limit = 8) {
+        if (!userId) return [];
+
+        await this.pruneExpiredInteractions(userId, 30);
+        const cutoffDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+        const [deepViews, wishlistItems, orders, goodReviews] = await Promise.all([
+            UserBrowsingHistory.findAll({
+                where: {
+                    userId,
+                    lastViewedAt: { [Op.gte]: cutoffDate },
+                    [Op.or]: [
+                        { viewCount: { [Op.gte]: 3 } },
+                        { dwellSeconds: { [Op.gte]: 50 } }
+                    ]
+                },
+                attributes: ['productId', 'viewCount', 'dwellSeconds', 'lastViewedAt'],
+                order: [['viewCount', 'DESC'], ['dwellSeconds', 'DESC'], ['lastViewedAt', 'DESC']]
+            }),
+            UserWishlist.findAll({
+                where: {
+                    userId,
+                    createdAt: { [Op.gte]: cutoffDate }
+                },
+                attributes: ['productId']
+            }),
+            Order.findAll({
+                where: {
+                    userId,
+                    status: 'completed'
+                },
+                include: [{ model: OrderItem, as: 'items', attributes: ['productId'] }]
+            }),
+            Review.findAll({
+                where: {
+                    userId,
+                    rating: { [Op.gte]: 4 },
+                    status: { [Op.ne]: 'rejected' }
+                },
+                attributes: ['productId', 'rating']
+            })
+        ]);
+
+        const scoreMap = new Map();
+        const addScore = (prodId, pts) => {
+            const id = Number(prodId);
+            if (!id) return;
+            scoreMap.set(id, (scoreMap.get(id) || 0) + pts);
+        };
+
+        orders.forEach(o => (o.items || []).forEach(item => { if (item.productId) addScore(item.productId, 6); }));
+        goodReviews.forEach(r => addScore(r.productId, Number(r.rating) === 5 ? 5 : 4));
+        wishlistItems.forEach(w => addScore(w.productId, 4));
+        deepViews.forEach(v => {
+            const clickBonus = Math.min(4, Math.max(0, Number(v.viewCount || 0) - 3));
+            const dwellBonus = Number(v.dwellSeconds || 0) >= 50 ? 2 : 0;
+            addScore(v.productId, 4 + Math.min(4, clickBonus + dwellBonus));
+        });
+
+        const topIds = Array.from(scoreMap.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, limit)
+            .map(entry => entry[0]);
+
+        if (topIds.length === 0) return [];
+
+        const products = await Product.findAll({
+            where: { id: { [Op.in]: topIds }, isActive: true }
+        });
+        const productMap = new Map(products.map(p => [Number(p.id), p]));
+        return topIds.map(id => productMap.get(Number(id))).filter(Boolean);
     }
 
     /**
@@ -546,7 +663,7 @@ class PersonalizationRepository {
     }
 
     /**
-     * Lấy danh sách ID sản phẩm mà người dùng đã từng ĐẶT MUA (đơn khác cancelled)
+     * Lấy danh sách ID sản phẩm mà người dùng đã MUA THÀNH CÔNG (chỉ tính đơn trạng thái 'completed')
      * Dùng riêng cho Lọc cộng tác 1 tiêu chí duy nhất (Purchase-only)
      */
     async getUserPurchasedProductIds(userId) {
@@ -554,7 +671,7 @@ class PersonalizationRepository {
         const orders = await Order.findAll({
             where: {
                 userId,
-                status: { [Op.ne]: 'cancelled' }
+                status: 'completed'
             },
             include: [{ model: OrderItem, as: 'items', attributes: ['productId'] }]
         });
@@ -569,14 +686,14 @@ class PersonalizationRepository {
 
     /**
      * BỘ LỌC 3: LỌC CỘNG TÁC (User-Based Collaborative Filtering + Cosine Similarity)
-     * Chỉ dùng 1 tiêu chí duy nhất: LỊCH SỬ MUA HÀNG (Order/OrderItem khác 'cancelled')
+     * Chỉ dùng 1 tiêu chí duy nhất: LỊCH SỬ MUA HÀNG THÀNH CÔNG (Order trạng thái 'completed')
      * để tìm những người dùng có sở thích mua giống nhau và gợi ý sản phẩm đối phương đã mua mà người kia chưa mua.
      */
     async buildUserItemInteractionMatrix() {
         const orders = await Order.findAll({
             where: {
                 userId: { [Op.ne]: null },
-                status: { [Op.ne]: 'cancelled' }
+                status: 'completed'
             },
             include: [{ model: OrderItem, as: 'items', attributes: ['productId', 'quantity'] }]
         });
@@ -638,8 +755,9 @@ class PersonalizationRepository {
 
     /**
      * Bước 1: Tìm danh sách người dùng có hành vi mua sắm tương tự bằng Cosine Similarity
+     * Áp dụng ngưỡng tương đồng tối thiểu (minSimilarity = 0.15) để loại bỏ nhiễu trùng ngẫu nhiên
      */
-    async findSimilarUsersWithCosine(targetUserId, topK = 20) {
+    async findSimilarUsersWithCosine(targetUserId, topK = 20, minSimilarity = 0.15) {
         const uId = Number(targetUserId);
         if (!uId) return { similarUsers: [], userMatrix: new Map() };
 
@@ -654,7 +772,7 @@ class PersonalizationRepository {
         for (const [otherUserId, otherVector] of userMatrix.entries()) {
             if (otherUserId === uId) continue;
             const cosineSim = this.computeCosineSimilarity(targetVector, otherVector);
-            if (cosineSim > 0) {
+            if (cosineSim >= minSimilarity) {
                 similarities.push({
                     userId: otherUserId,
                     similarity: Number(cosineSim.toFixed(4))
@@ -679,29 +797,32 @@ class PersonalizationRepository {
 
     /**
      * Bước 2: Dự đoán điểm sản phẩm theo trọng số Cosine Similarity từ tập người dùng tương đồng:
-     * Score(u, i) = Sum(sim(u, v) * R(v, i)) / Sum(sim(u, v))
+     * Predicted(u, i) = Sum(sim(u, v) * R(v, i)) / Sum(sim(u, v))
+     * Kết hợp độ tin cậy láng giềng gần nhất (maxSim) và số láng giềng ủng hộ (neighborCount)
+     * để tránh một đơn hàng số lượng lớn từ láng giềng xa làm lệch bảng xếp hạng.
      */
     async getCollaborativeRecommendationsByCosine(targetUserId, excludeProductIds = [], limit = 8) {
         const { similarUsers, userMatrix } = await this.findSimilarUsersWithCosine(targetUserId, 20);
         if (!similarUsers || similarUsers.length === 0) return [];
 
         const excludeSet = new Set((excludeProductIds || []).map(id => Number(id)));
-        const candidateScores = new Map(); // Map<productId, { weightedSum, simSum, maxSim }>
+        const candidateScores = new Map(); // Map<productId, { weightedSum, simSum, maxSim, neighborCount }>
 
         similarUsers.forEach(({ userId: neighborId, similarity }) => {
             const neighborVector = userMatrix.get(neighborId);
             if (!neighborVector) return;
 
             for (const [prodId, ratingV] of neighborVector.entries()) {
-                // Bỏ qua các sản phẩm mà targetUser đã tương tác/mua rồi và xét mọi tương tác hợp lệ từ láng giềng (>= 1.0)
+                // Bỏ qua các sản phẩm mà targetUser đã mua rồi và xét mọi giao dịch mua hợp lệ từ láng giềng (>= 1.0)
                 if (excludeSet.has(prodId) || ratingV < 1.0) continue;
 
                 if (!candidateScores.has(prodId)) {
-                    candidateScores.set(prodId, { weightedSum: 0, simSum: 0, maxSim: 0 });
+                    candidateScores.set(prodId, { weightedSum: 0, simSum: 0, maxSim: 0, neighborCount: 0 });
                 }
                 const stat = candidateScores.get(prodId);
                 stat.weightedSum += similarity * ratingV;
                 stat.simSum += similarity;
+                stat.neighborCount += 1;
                 if (similarity > stat.maxSim) stat.maxSim = similarity;
             }
         });
@@ -711,16 +832,23 @@ class PersonalizationRepository {
         const rankedCandidates = Array.from(candidateScores.entries())
             .map(([productId, stat]) => {
                 const predictedRating = stat.simSum > 0 ? stat.weightedSum / stat.simSum : 0;
+                const confidenceFactor = 0.55 + 0.45 * stat.maxSim;
+                const supportFactor = Math.min(1.4, 1 + 0.15 * (stat.neighborCount - 1));
+                const normalizedCollabScore = predictedRating * confidenceFactor * supportFactor;
                 return {
                     productId,
-                    collaborativeScore: Number(stat.weightedSum.toFixed(3)),
+                    collaborativeScore: Number(normalizedCollabScore.toFixed(3)),
                     predictedRating: Number(predictedRating.toFixed(2)),
-                    cosineSimilarity: Number(stat.maxSim.toFixed(4))
+                    cosineSimilarity: Number(stat.maxSim.toFixed(4)),
+                    neighborCount: stat.neighborCount
                 };
             })
             .sort((a, b) => {
                 if (b.collaborativeScore !== a.collaborativeScore) {
                     return b.collaborativeScore - a.collaborativeScore;
+                }
+                if (b.cosineSimilarity !== a.cosineSimilarity) {
+                    return b.cosineSimilarity - a.cosineSimilarity;
                 }
                 return b.predictedRating - a.predictedRating;
             })
@@ -730,7 +858,8 @@ class PersonalizationRepository {
         const products = await Product.findAll({
             where: {
                 id: { [Op.in]: topProductIds },
-                isActive: true
+                isActive: true,
+                stock: { [Op.gt]: 0 }
             }
         });
 
@@ -745,10 +874,15 @@ class PersonalizationRepository {
                     ...pJson,
                     cosineSimilarity: c.cosineSimilarity,
                     collaborativeScore: c.collaborativeScore,
+                    neighborCount: c.neighborCount,
                     matchScore: simPercent,
                     recommendationSource: 'collaborative',
                     recommendationLabel: 'Lọc cộng tác',
-                    matchReasons: [`Khách hàng có sở thích mua giống bạn (${simPercent}%) đã mua`]
+                    matchReasons: [
+                        c.neighborCount > 1
+                            ? `${c.neighborCount} khách có gu mua giống bạn (${simPercent}%) đã mua`
+                            : `Khách hàng có sở thích mua giống bạn (${simPercent}%) đã mua`
+                    ]
                 };
             })
             .filter(Boolean);

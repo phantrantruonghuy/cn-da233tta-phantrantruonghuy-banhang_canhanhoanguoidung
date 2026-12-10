@@ -393,14 +393,14 @@
         </div>
     </section>
 
-    <!-- Hot Products Section -->
-    <section class="products-section py-5">
+    <!-- Top Popular / Best Selling Products Section (Popularity-based Filtering) -->
+    <section class="products-section py-5" id="topPopularProductsSection">
         <div class="container">
             <h3 class="mb-4">
-                <i class="fas fa-fire text-danger"></i> Sản phẩm top 10
+                <i class="fas fa-fire text-danger me-1"></i> Top sản phẩm bán chạy nhất tại cửa hàng T H Tech
             </h3>
-            <div class="row g-4" id="hotProducts">
-                <!-- Products will be loaded by JavaScript -->
+            <div class="row g-4" id="topPopularProducts">
+                <!-- Products loaded strictly from Popularity-based Filtering -->
             </div>
             <div class="text-center mt-4">
                 <a href="pages/sanpham.html" class="btn btn-primary btn-lg">
@@ -440,23 +440,6 @@
             <div class="text-center mt-4">
                 <a href="pages/sanpham.html?discount=true" class="btn btn-success btn-lg">
                     Xem tất cả khuyến mãi <i class="fas fa-arrow-right"></i>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- Best Selling Products Section -->
-    <section class="products-section py-5">
-        <div class="container">
-            <h3 class="mb-4">
-                <i class="fas fa-chart-line text-primary"></i> Sản phẩm bán chạy
-            </h3>
-            <div class="row g-4" id="bestSellingProducts">
-                <!-- Products will be loaded by JavaScript -->
-            </div>
-            <div class="text-center mt-4">
-                <a href="pages/sanpham.html" class="btn btn-primary btn-lg">
-                    Xem tất cả sản phẩm <i class="fas fa-arrow-right"></i>
                 </a>
             </div>
         </div>
@@ -652,6 +635,7 @@
                             </h5>
                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1">Chọn 1 mức</span>
                         </div>
+                        <div id="surveyBudgetBrandHint" class="alert alert-light border small py-2 px-3 mb-3 d-none"></div>
                         <div class="row g-3" id="surveyBudgetGroup">
                             <div class="col-12 col-md-6">
                                 <div class="survey-option-box d-flex align-items-center gap-3" data-min="0" data-max="7000000" onclick="selectSurveySingleOption('#surveyBudgetGroup', this)">
@@ -661,7 +645,8 @@
                                     </div>
                                     <div>
                                         <div class="fw-bold text-dark">Dưới 7 triệu</div>
-                                        <small class="text-muted">Phổ thông, tiết kiệm, đáp ứng tốt nhu cầu cơ bản</small>
+                                        <small class="text-muted d-block">Phổ thông, tiết kiệm, đáp ứng tốt nhu cầu cơ bản</small>
+                                        <div class="survey-budget-count-badge mt-1"></div>
                                     </div>
                                 </div>
                             </div>
@@ -673,7 +658,8 @@
                                     </div>
                                     <div>
                                         <div class="fw-bold text-dark">Từ 7 – 15 triệu</div>
-                                        <small class="text-muted">Tầm trung cân bằng nhất giữa thiết kế & hiệu năng</small>
+                                        <small class="text-muted d-block">Tầm trung cân bằng nhất giữa thiết kế & hiệu năng</small>
+                                        <div class="survey-budget-count-badge mt-1"></div>
                                     </div>
                                 </div>
                             </div>
@@ -685,7 +671,8 @@
                                     </div>
                                     <div>
                                         <div class="fw-bold text-dark">Từ 15 – 25 triệu</div>
-                                        <small class="text-muted">Cận cao cấp, cấu hình mạnh, camera sắc nét</small>
+                                        <small class="text-muted d-block">Cận cao cấp, cấu hình mạnh, camera sắc nét</small>
+                                        <div class="survey-budget-count-badge mt-1"></div>
                                     </div>
                                 </div>
                             </div>
@@ -697,7 +684,8 @@
                                     </div>
                                     <div>
                                         <div class="fw-bold text-dark">Trên 25 triệu</div>
-                                        <small class="text-muted">Flagship đầu bảng, công nghệ đỉnh cao nhất</small>
+                                        <small class="text-muted d-block">Flagship đầu bảng, công nghệ đỉnh cao nhất</small>
+                                        <div class="survey-budget-count-badge mt-1"></div>
                                     </div>
                                 </div>
                             </div>
@@ -706,7 +694,7 @@
                                     <span class="survey-check-dot"><i class="fas fa-check"></i></span>
                                     <i class="fas fa-wand-magic-sparkles text-primary"></i>
                                     <span class="fw-bold text-dark">Linh hoạt mọi mức giá</span>
-                                    <small class="text-muted">(Ưu tiên máy phù hợp nhu cầu nhất)</small>
+                                    <small class="text-muted" id="surveyFlexibleBudgetSub">(Ưu tiên máy phù hợp nhu cầu nhất)</small>
                                 </div>
                             </div>
                         </div>
@@ -908,8 +896,8 @@
     <script src="js/components/footer.js"></script>
     <script src="js/settings-loader.js"></script>
     <script src="js/auth.js?v=20261023_logout"></script>
-    <script src="js/main.js?v=20261209_promo10"></script>
-    <script src="js/pages/home.js?v=20261209_promo10"></script>
+    <script src="js/main.js?v=20261210_pop2"></script>
+    <script src="js/pages/home.js?v=20261210_split27"></script>
     
     
     

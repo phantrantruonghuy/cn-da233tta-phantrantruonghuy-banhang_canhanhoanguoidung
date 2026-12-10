@@ -338,9 +338,18 @@ function renderActiveSurveySummary(survey) {
         tags.push(`<span class="badge bg-light text-dark border"><i class="fas fa-tag text-primary me-1"></i>Hãng: ${survey.favoriteBrands.join(', ')}</span>`);
     }
     if (Number(survey.maxBudget) > 0 || Number(survey.minBudget) > 0) {
-        const minM = Math.round(Number(survey.minBudget || 0) / 1000000);
-        const maxM = Math.round(Number(survey.maxBudget || 0) / 1000000);
-        const label = maxM >= 90 ? `Trên ${minM} triệu` : minM === 0 ? `Dưới ${maxM} triệu` : `${minM} - ${maxM} triệu`;
+        const minB = Number(survey.minBudget || 0);
+        const maxB = Number(survey.maxBudget || 0);
+        let label;
+        if (minB > 0 && maxB > 0 && Math.abs(maxB - minB) < 200000) {
+            label = `Mức ${formatSurveyMillion(minB)}`;
+        } else if (maxB >= 90000000) {
+            label = `Từ ${formatSurveyMillion(minB)} trở lên`;
+        } else if (minB === 0) {
+            label = `Dưới ${formatSurveyMillion(maxB)}`;
+        } else {
+            label = `${formatSurveyMillion(minB)} – ${formatSurveyMillion(maxB)}`;
+        }
         tags.push(`<span class="badge bg-light text-dark border"><i class="fas fa-wallet text-success me-1"></i>Ngân sách: ${label}</span>`);
     }
     if (Array.isArray(survey.usageNeeds) && survey.usageNeeds.length > 0) {
@@ -382,6 +391,58 @@ async function switchRecommenderFilter(filterType, btnEl) {
     }
 
     await loadPersonalizedRecommendations(currentRecommenderFilter);
+    if (typeof window.reloadTopPopularSection === 'function') {
+        window.reloadTopPopularSection();
+    }
+}
+
+/**
+ * Chia tỉ lệ hiển thị khối Gợi ý thông minh (Hybrid AI) trên Trang chủ:
+ * - Tối đa 2 sản phẩm từ Lọc cộng tác + 6 sản phẩm từ Lọc nội dung (tổng 8 sản phẩm).
+ * - Nếu số SP Lọc cộng tác ít hơn 2 (VD: 0 hoặc 1 SP), tự động lấy thêm Lọc nội dung cho đủ 8 SP.
+ */
+function buildHomeHybridSplit(hybridList = [], collabQuota = 2, contentQuota = 6) {
+    if (!Array.isArray(hybridList) || hybridList.length === 0) return [];
+    const totalTarget = collabQuota + contentQuota;
+    const picked = [];
+    const pickedIds = new Set();
+
+    const tryAdd = (item) => {
+        const pid = Number(item?.id || item?._id);
+        if (!pid || item?.alreadyPurchased || pickedIds.has(pid)) return false;
+        pickedIds.add(pid);
+        picked.push(item);
+        return true;
+    };
+
+    const getSources = (item) => Array.isArray(item?.recommendationSources) ? item.recommendationSources : [];
+
+    // 1. Chọn tối đa 2 sản phẩm Lọc cộng tác có điểm Hybrid cao nhất
+    let collabAdded = 0;
+    for (const item of hybridList) {
+        if (collabAdded >= collabQuota) break;
+        if (getSources(item).includes('collaborative')) {
+            if (tryAdd(item)) collabAdded++;
+        }
+    }
+
+    // 2. Chọn sản phẩm Lọc nội dung (6 SP nếu đủ 2 cộng tác, hoặc bù đủ 8 SP nếu cộng tác < 2)
+    const contentTarget = totalTarget - picked.length;
+    let contentAdded = 0;
+    for (const item of hybridList) {
+        if (contentAdded >= contentTarget) break;
+        if (getSources(item).includes('content')) {
+            if (tryAdd(item)) contentAdded++;
+        }
+    }
+
+    // 3. Dự phòng nếu vẫn chưa đủ 8 SP
+    for (const item of hybridList) {
+        if (picked.length >= totalTarget) break;
+        tryAdd(item);
+    }
+
+    return picked.slice(0, totalTarget);
 }
 
 /**
@@ -409,8 +470,14 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
             const res = await PersonalizationService.getPopularRecommendations(8);
             products = (res && (res.data || res.products || res)) || [];
         } else if (isLoggedIn) {
-            const res = await PersonalizationService.getRecommendations(filterType, 8);
-            products = (res && (res.data || res.products || res)) || [];
+            if (filterType === 'hybrid') {
+                const res = await PersonalizationService.getRecommendations('hybrid', 24);
+                const rawHybrid = (res && (res.data || res.products || res)) || [];
+                products = buildHomeHybridSplit(rawHybrid, 2, 6);
+            } else {
+                const res = await PersonalizationService.getRecommendations(filterType, 8);
+                products = (res && (res.data || res.products || res)) || [];
+            }
         } else if (localSurvey) {
             const res = await PersonalizationService.submitOnboardingSurvey(localSurvey, 8);
             const data = (res && res.data) || res || {};
@@ -431,12 +498,17 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
                 const wPop = Math.round((firstWeights.popularity || 0) * 100);
                 subtitleEl.textContent = wCf > 0
                     ? `Phương pháp Kết hợp (Weighted Hybrid): ${wCf}% Lọc cộng tác + ${wCb}% Lọc nội dung + ${wPop}% Độ phổ biến`
-                    : `Phương pháp Kết hợp (Cold-Start Hybrid): ${wCb}% Lọc nội dung + ${wPop}% Độ phổ biến`;
+                    : (wCb > 0
+                        ? `Phương pháp Kết hợp (Cold-Start Hybrid): ${wCb}% Lọc nội dung + ${wPop}% Độ phổ biến`
+                        : 'Đang áp dụng Lọc độ phổ biến (100%)');
             }
             container.innerHTML = products.map(p => renderPersonalizedProductCard(p)).join('');
         } else {
             updatePersonalizedExclusionSet([]);
-            container.innerHTML = '<div class="col-12 text-center text-muted py-4">Chưa có sản phẩm gợi ý phù hợp</div>';
+            const emptyMsg = filterType === 'collaborative'
+                ? 'Chưa có gợi ý Lọc cộng tác vì tài khoản chưa có lịch sử mua hàng trùng khớp với khách hàng khác.'
+                : 'Chưa có sản phẩm gợi ý phù hợp';
+            container.innerHTML = `<div class="col-12 text-center text-muted py-4">${emptyMsg}</div>`;
         }
 
         if (accWrapper && accContainer) {
@@ -500,17 +572,493 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
 
 // ==================== ĐIỀU KHIỂN MODAL KHẢO SÁT 5 CÂU HỎI (THEO DÕI TIẾN ĐỘ X/5 & TỰ ĐỘNG TIẾP TỤC) ====================
 
+let surveyCatalogProducts = [];
+let surveyCatalogLoadPromise = null;
+
+async function ensureSurveyCatalogProducts() {
+    if (surveyCatalogProducts.length > 0) return surveyCatalogProducts;
+    if (surveyCatalogLoadPromise) return surveyCatalogLoadPromise;
+    if (typeof ProductService === 'undefined' || typeof ProductService.getAll !== 'function') {
+        return [];
+    }
+    surveyCatalogLoadPromise = ProductService.getAll({ limit: 200 })
+        .then(res => {
+            const list = (res && (res.data || res.products || (Array.isArray(res) ? res : []))) || [];
+            surveyCatalogProducts = Array.isArray(list) ? list : [];
+            return surveyCatalogProducts;
+        })
+        .catch(() => [])
+        .finally(() => {
+            surveyCatalogLoadPromise = null;
+        });
+    return surveyCatalogLoadPromise;
+}
+
+function formatSurveyMillion(price) {
+    const m = Number(price || 0) / 1000000;
+    if (m <= 0) return '0 triệu';
+    return `${Number(m.toFixed(1)).toLocaleString('vi-VN')} triệu`;
+}
+
+/**
+ * Tự động tạo các mức ngân sách THẬT dựa trên giá sản phẩm đang bán của (các) hãng đã chọn ở Bước 1.
+ * Đảm bảo mọi khoảng giá hiển thị (min - max) đều phản ánh đúng mức giá thực tế có máy trong kho,
+ * không bao giờ hiển thị mốc giá không tồn tại (VD: Apple rẻ nhất 13,7 triệu sẽ không ghi "Từ 7 triệu").
+ */
+function buildDynamicBudgetBuckets(brandProducts = []) {
+    const realPhones = brandProducts.filter(p => Number(p.price || 0) >= 500000);
+    const sourceList = (realPhones.length > 0 ? realPhones : brandProducts)
+        .filter(p => Number(p.price || 0) > 0)
+        .sort((a, b) => Number(a.price) - Number(b.price));
+
+    if (sourceList.length === 0) return [];
+
+    const tierDefs = [
+        { min: 0, max: 7000000, icon: 'fa-coins', iconCls: 'bg-success-subtle text-success' },
+        { min: 7000000, max: 15000000, icon: 'fa-wallet', iconCls: 'bg-primary-subtle text-primary' },
+        { min: 15000000, max: 25000000, icon: 'fa-gem', iconCls: 'bg-info-subtle text-info' },
+        { min: 25000000, max: 35000000, icon: 'fa-crown', iconCls: 'bg-warning-subtle text-warning' },
+        { min: 35000000, max: Infinity, icon: 'fa-star', iconCls: 'bg-danger-subtle text-danger' }
+    ];
+
+    const grouped = tierDefs
+        .map(tier => ({
+            ...tier,
+            items: sourceList.filter(p => {
+                const pr = Number(p.price || 0);
+                return pr >= tier.min && (tier.max === Infinity ? true : pr < tier.max);
+            })
+        }))
+        .filter(g => g.items.length > 0);
+
+    // Nếu có đủ cả 5 nhóm giá -> gộp 2 nhóm cao cấp nhất (25-35M và 35M+) thành 1 nhóm để hiển thị gọn tối đa 4 ô
+    if (grouped.length > 4) {
+        const last = grouped.pop();
+        grouped[grouped.length - 1].items = [...grouped[grouped.length - 1].items, ...last.items];
+        grouped[grouped.length - 1].max = Infinity;
+    }
+
+    return grouped.map(g => {
+        const prices = g.items.map(p => Number(p.price || 0));
+        const actualMin = Math.min(...prices);
+        const actualMax = Math.max(...prices);
+        const isSinglePrice = g.items.length === 1 || Math.abs(actualMax - actualMin) < 200000;
+        const title = isSinglePrice
+            ? `Mức ${formatSurveyMillion(actualMin)}`
+            : `Từ ${formatSurveyMillion(actualMin)} – ${formatSurveyMillion(actualMax)}`;
+
+        const sampleNames = g.items.slice(0, 2).map(p => p.name);
+        const desc = g.items.length > sampleNames.length
+            ? `${sampleNames.join(', ')}...`
+            : sampleNames.join(', ');
+
+        return {
+            min: Math.round(actualMin),
+            max: Math.round(actualMax),
+            title,
+            desc,
+            icon: g.icon,
+            iconCls: g.iconCls
+        };
+    });
+}
+
+function selectMatchingBudgetBox(budgetGroup, minB, maxB, budgetSelected = false) {
+    if (!budgetGroup) return;
+    const boxes = Array.from(budgetGroup.querySelectorAll('.survey-option-box'));
+    if (boxes.length === 0) return;
+
+    // 1. Trường hợp chọn "Linh hoạt mọi mức giá" (0 - 0)
+    if (budgetSelected && minB === 0 && maxB === 0) {
+        const flex = boxes.find(b => Number(b.getAttribute('data-min')) === 0 && Number(b.getAttribute('data-max')) === 0);
+        if (flex) flex.classList.add('active');
+        return;
+    }
+
+    if (minB <= 0 && maxB <= 0) return;
+
+    // 2. Khớp chính xác data-min & data-max
+    let matched = boxes.find(b =>
+        Number(b.getAttribute('data-min')) === minB &&
+        Number(b.getAttribute('data-max')) === maxB
+    );
+
+    // 3. Nếu dữ liệu lưu từ khung giá cũ trước đây -> khớp ô có khoảng giá giao nhau nhiều nhất
+    if (!matched) {
+        const targetMax = maxB > 0 ? maxB : Infinity;
+        let bestOverlap = 0;
+        boxes.forEach(b => {
+            const bMin = Number(b.getAttribute('data-min') || 0);
+            const bMax = Number(b.getAttribute('data-max') || 0);
+            if (bMin === 0 && bMax === 0) return;
+            const overlapStart = Math.max(minB, bMin);
+            const overlapEnd = Math.min(targetMax, bMax);
+            if (overlapEnd >= overlapStart) {
+                const overlap = (overlapEnd - overlapStart) + 1;
+                if (overlap > bestOverlap) {
+                    bestOverlap = overlap;
+                    matched = b;
+                }
+            }
+        });
+    }
+
+    if (matched) matched.classList.add('active');
+}
+
+/**
+ * Đồng bộ Bước 2 (Ngân sách) theo ĐÚNG mức giá thực tế của (các) Hãng đã chọn ở Bước 1.
+ * Tự động render lại các ô ngân sách theo giá bán thật trong kho của hãng đó (không hiển thị mốc giá ảo).
+ */
+function syncSurveyBudgetOptionsByBrands(restoreBudgetOverride = null) {
+    const budgetGroup = document.getElementById('surveyBudgetGroup');
+    if (!budgetGroup) return;
+
+    const currentActive = budgetGroup.querySelector('.survey-option-box.active');
+    const prevSelection = restoreBudgetOverride || (currentActive ? {
+        minBudget: Number(currentActive.getAttribute('data-min') || 0),
+        maxBudget: Number(currentActive.getAttribute('data-max') || 0),
+        budgetSelected: true
+    } : null);
+
+    const selectedBrands = Array.from(document.querySelectorAll('#surveyBrandsGroup .survey-chip-card.active'))
+        .map(el => el.getAttribute('data-value'))
+        .filter(Boolean);
+    const selectedBrandKeys = selectedBrands.map(b => b.trim().toLowerCase());
+    const hintEl = document.getElementById('surveyBudgetBrandHint');
+
+    if (surveyCatalogProducts.length === 0) {
+        if (hintEl) hintEl.classList.add('d-none');
+        return;
+    }
+
+    const brandProducts = selectedBrandKeys.length > 0
+        ? surveyCatalogProducts.filter(p => selectedBrandKeys.includes(String(p.brand || '').trim().toLowerCase()))
+        : surveyCatalogProducts;
+
+    const buckets = buildDynamicBudgetBuckets(brandProducts);
+    const realPrices = brandProducts.map(p => Number(p.price || 0)).filter(v => v >= 500000);
+    const effectivePrices = realPrices.length > 0 ? realPrices : brandProducts.map(p => Number(p.price || 0)).filter(v => v > 0);
+    const minBrandPrice = effectivePrices.length > 0 ? Math.min(...effectivePrices) : 0;
+    const maxBrandPrice = effectivePrices.length > 0 ? Math.max(...effectivePrices) : 0;
+    const realCount = realPrices.length > 0 ? realPrices.length : brandProducts.length;
+
+    if (hintEl) {
+        if (selectedBrands.length > 0 && realCount > 0) {
+            hintEl.classList.remove('d-none');
+            hintEl.innerHTML = `<i class="fas fa-info-circle text-primary me-1"></i>Hãng <strong>${selectedBrands.join(', ')}</strong> có các mức giá từ <strong>${formatSurveyMillion(minBrandPrice)}</strong> đến <strong>${formatSurveyMillion(maxBrandPrice)}</strong>.`;
+        } else {
+            hintEl.classList.add('d-none');
+        }
+    }
+
+    const colClass = buckets.length === 1 ? 'col-12' : 'col-12 col-md-6';
+    const cardsHtml = buckets.map(bk => `
+        <div class="${colClass}">
+            <div class="survey-option-box d-flex align-items-center gap-3" data-min="${bk.min}" data-max="${bk.max}" onclick="selectSurveySingleOption('#surveyBudgetGroup', this)">
+                <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                <div class="survey-opt-icon ${bk.iconCls}">
+                    <i class="fas ${bk.icon}"></i>
+                </div>
+                <div>
+                    <div class="fw-bold text-dark">${bk.title}</div>
+                    <small class="text-muted d-block">${bk.desc}</small>
+                </div>
+            </div>
+        </div>
+    `).join('');
+
+    const flexLabel = selectedBrands.length > 0 && realCount > 0
+        ? `(${selectedBrands.join(', ')}: từ ${formatSurveyMillion(minBrandPrice)} – ${formatSurveyMillion(maxBrandPrice)})`
+        : '(Ưu tiên máy phù hợp nhu cầu nhất)';
+
+    budgetGroup.innerHTML = `
+        ${cardsHtml}
+        <div class="col-12">
+            <div class="survey-option-box d-flex align-items-center justify-content-center gap-2 py-2" data-min="0" data-max="0" onclick="selectSurveySingleOption('#surveyBudgetGroup', this)">
+                <span class="survey-check-dot"><i class="fas fa-check"></i></span>
+                <i class="fas fa-wand-magic-sparkles text-primary"></i>
+                <span class="fw-bold text-dark">Linh hoạt mọi mức giá</span>
+                <small class="text-muted" id="surveyFlexibleBudgetSub">${flexLabel}</small>
+            </div>
+        </div>
+    `;
+
+    if (prevSelection) {
+        selectMatchingBudgetBox(
+            budgetGroup,
+            Number(prevSelection.minBudget || 0),
+            Number(prevSelection.maxBudget || 0),
+            Boolean(prevSelection.budgetSelected)
+        );
+    }
+
+    // Đồng bộ dây chuyền Bước 3 -> Bước 4 -> Bước 5 dựa trên tập sản phẩm thỏa Bước 1 (Hãng) + Bước 2 (Ngân sách đang chọn)
+    syncSurveyOtherStepsByBrands(brandProducts);
+}
+
+/**
+ * Lọc tập sản phẩm đang khớp với Bước 1 (Hãng) và Bước 2 (Ngân sách nếu đã chọn mức cụ thể)
+ */
+function filterProductsByCurrentBudget(brandProducts = []) {
+    const activeBudget = document.querySelector('#surveyBudgetGroup .survey-option-box.active');
+    if (!activeBudget) return brandProducts;
+    const minB = Number(activeBudget.getAttribute('data-min') || 0);
+    const maxB = Number(activeBudget.getAttribute('data-max') || 0);
+    if (minB === 0 && maxB === 0) return brandProducts; // Linh hoạt mọi mức giá
+
+    const effectiveMax = maxB > 0 ? maxB : Infinity;
+    const inBudget = brandProducts.filter(p => {
+        const pr = Number(p.price || 0);
+        return pr >= minB && pr <= effectiveMax;
+    });
+    return inBudget.length > 0 ? inBudget : brandProducts;
+}
+
+function getSurveyProductSpecsText(product) {
+    let specsObj = product?.specs || {};
+    if (typeof specsObj === 'string') {
+        try { specsObj = JSON.parse(specsObj); } catch (e) { specsObj = {}; }
+    }
+    specsObj = specsObj || {};
+    return {
+        specsObj,
+        specsText: JSON.stringify(specsObj).toLowerCase(),
+        nameLower: String(product?.name || '').toLowerCase(),
+        descLower: String(product?.description || '').toLowerCase()
+    };
+}
+
+function formatRangeValues(values, unit = '') {
+    const nums = Array.from(new Set(values.map(Number).filter(v => Number.isFinite(v) && v > 0))).sort((a, b) => a - b);
+    if (nums.length === 0) return '';
+    if (nums.length === 1) return `${nums[0]}${unit}`;
+    return `${nums[0]}–${nums[nums.length - 1]}${unit}`;
+}
+
+function productMatchesUsage(p, usageKey) {
+    const { specsText, descLower } = getSurveyProductSpecsText(p);
+    const ram = Number(p.ram || 0);
+    if (usageKey === 'gaming') return ram >= 8 || /snapdragon 8|a17|a18|a20|a16|dimensity 9|gaming/i.test(specsText + ' ' + descLower);
+    if (usageKey === 'camera') return /200mp|50mp|48mp|leica|hasselblad|zeiss|zoom|camera/i.test(specsText + ' ' + descLower);
+    if (usageKey === 'battery') return /5000|5030|5400|5500|45w|67w|80w|90w|100w|120w|4685|4900/i.test(specsText);
+    if (usageKey === 'daily') return Number(p.rating || 5) >= 4.5;
+    return false;
+}
+
+function productMatchesRamLevel(p, level) {
+    const ram = Number(p.ram || 0);
+    const storage = Number(p.storage || 0);
+    if (level === 'basic') return ram <= 8 && storage <= 128;
+    if (level === 'standard') return ram >= 8 && storage === 256;
+    if (level === 'high') return ram >= 12 && storage >= 512;
+    return false;
+}
+
+/**
+ * Đồng bộ dây chuyền Bước 3 (Nhu cầu) -> Bước 4 (RAM/Bộ nhớ) -> Bước 5 (Kiểu màn hình & Ưu đãi)
+ * trên ĐÚNG tập máy thỏa mãn các bước đã chọn trước đó (Bước 1 Hãng + Bước 2 Ngân sách + ...).
+ * Tùy chọn nào không có máy đáp ứng sẽ ẩn hoàn toàn và tự bỏ chọn (không hiển thị số lượng).
+ */
+function syncSurveyOtherStepsByBrands(brandProducts = []) {
+    const realProducts = brandProducts.filter(p => Number(p.price || 0) >= 500000);
+    const baseList = realProducts.length > 0 ? realProducts : brandProducts;
+    if (!Array.isArray(baseList) || baseList.length === 0) return;
+
+    // Bước 2 -> Bước 3: Lọc tiếp theo khoảng ngân sách đã chọn ở Bước 2
+    const step3Pool = filterProductsByCurrentBudget(baseList);
+
+    // --- BƯỚC 3: Nhu cầu sử dụng (#surveyUsageGroup) ---
+    const usageGroup = document.getElementById('surveyUsageGroup');
+    if (usageGroup) {
+        const usageMatches = {
+            gaming: step3Pool.filter(p => productMatchesUsage(p, 'gaming')),
+            camera: step3Pool.filter(p => productMatchesUsage(p, 'camera')),
+            battery: step3Pool.filter(p => productMatchesUsage(p, 'battery')),
+            daily: step3Pool.filter(p => productMatchesUsage(p, 'daily'))
+        };
+
+        const visibleUsageCount = Object.values(usageMatches).filter(arr => arr.length > 0).length;
+        const usageColCls = visibleUsageCount === 1 ? 'col-12' : 'col-12 col-md-6';
+
+        usageGroup.querySelectorAll('.survey-option-box[data-value]').forEach(box => {
+            const val = box.getAttribute('data-value');
+            const matched = usageMatches[val] || [];
+            const colEl = box.closest('[class*="col-"]');
+            if (matched.length === 0) {
+                box.classList.remove('active');
+                if (colEl) colEl.classList.add('d-none');
+            } else {
+                if (colEl) colEl.className = usageColCls;
+                if (val === 'battery') {
+                    const mahList = matched.map(p => {
+                        const { specsObj, specsText } = getSurveyProductSpecsText(p);
+                        const m = String(specsObj['Pin'] || specsText).match(/(\d{4,5})\s*mah/i);
+                        return m ? parseInt(m[1], 10) : 0;
+                    }).filter(v => v > 0);
+                    const mahRange = formatRangeValues(mahList, 'mAh');
+                    const subEl = box.querySelector('small');
+                    if (subEl && mahRange) {
+                        subEl.textContent = `Dung lượng pin ${mahRange} dùng liên tục cả ngày`;
+                    }
+                }
+            }
+        });
+    }
+
+    // Bước 3 -> Bước 4: Lọc tiếp theo nhu cầu đã chọn ở Bước 3 (nếu có máy khớp)
+    const selectedUsages = Array.from(document.querySelectorAll('#surveyUsageGroup .survey-option-box.active'))
+        .map(el => el.getAttribute('data-value'))
+        .filter(Boolean);
+    let step4Pool = step3Pool;
+    if (selectedUsages.length > 0) {
+        const matchedUsagePool = step3Pool.filter(p => selectedUsages.some(u => productMatchesUsage(p, u)));
+        if (matchedUsagePool.length > 0) step4Pool = matchedUsagePool;
+    }
+
+    // --- BƯỚC 4: Dung lượng RAM & Bộ nhớ (#surveyRamStorageGroup) ---
+    const ramGroup = document.getElementById('surveyRamStorageGroup');
+    if (ramGroup) {
+        const ramMatches = {
+            basic: step4Pool.filter(p => productMatchesRamLevel(p, 'basic')),
+            standard: step4Pool.filter(p => productMatchesRamLevel(p, 'standard')),
+            high: step4Pool.filter(p => productMatchesRamLevel(p, 'high'))
+        };
+        const titlePrefixMap = {
+            basic: 'Cơ bản tiết kiệm',
+            standard: 'Tiêu chuẩn phổ biến',
+            high: 'Dung lượng khủng'
+        };
+
+        ramGroup.querySelectorAll('.survey-option-box[data-value]').forEach(box => {
+            const val = box.getAttribute('data-value');
+            const matched = ramMatches[val] || [];
+            const colEl = box.closest('[class*="col-"]');
+            if (matched.length === 0) {
+                box.classList.remove('active');
+                if (colEl) colEl.classList.add('d-none');
+            } else {
+                if (colEl) colEl.classList.remove('d-none');
+                const ramStr = formatRangeValues(matched.map(p => p.ram), 'GB');
+                const storageStr = formatRangeValues(matched.map(p => p.storage), 'GB');
+                const titleEl = box.querySelector('.fw-bold');
+                if (titleEl && ramStr && storageStr) {
+                    titleEl.textContent = `${titlePrefixMap[val]} (RAM ${ramStr} / Bộ nhớ ${storageStr})`;
+                }
+            }
+        });
+    }
+
+    // Bước 4 -> Bước 5: Lọc tiếp theo mức RAM/Bộ nhớ đã chọn ở Bước 4 (nếu có máy khớp)
+    const activeRamEl = document.querySelector('#surveyRamStorageGroup .survey-option-box.active');
+    const selectedRamLevel = activeRamEl ? activeRamEl.getAttribute('data-value') : '';
+    let step5Pool = step4Pool;
+    if (selectedRamLevel) {
+        const matchedRamPool = step4Pool.filter(p => productMatchesRamLevel(p, selectedRamLevel));
+        if (matchedRamPool.length > 0) step5Pool = matchedRamPool;
+    }
+
+    // --- BƯỚC 5: Kiểu dáng màn hình (#surveyScreenGroup) & Ưu đãi ---
+    const screenGroup = document.getElementById('surveyScreenGroup');
+    if (screenGroup) {
+        const screenMatches = { large: [], compact: [], foldable: [] };
+        const screenInches = { large: [], compact: [], foldable: [] };
+
+        step5Pool.forEach(p => {
+            const { specsObj, specsText, nameLower, descLower } = getSurveyProductSpecsText(p);
+            const screenRaw = String(specsObj['Màn hình'] || specsObj.screen || specsText);
+            const sizeMatch = screenRaw.match(/(\d+(?:\.\d+)?)\s*(?:"|''|inch)/i);
+            const inch = sizeMatch ? parseFloat(sizeMatch[1]) : null;
+            const isFoldable = /flip|fold|gập|duo|phụ/i.test(nameLower + ' ' + specsText + ' ' + descLower);
+
+            if (isFoldable) {
+                screenMatches.foldable.push(p);
+                if (inch) screenInches.foldable.push(inch);
+            } else if ((inch !== null && inch >= 6.5) || /6\.6|6\.7|6\.8|6\.9|pro max|ultra|plus/i.test(nameLower + ' ' + specsText)) {
+                screenMatches.large.push(p);
+                if (inch) screenInches.large.push(inch);
+            } else {
+                screenMatches.compact.push(p);
+                if (inch) screenInches.compact.push(inch);
+            }
+        });
+
+        const visibleKeys = Object.keys(screenMatches).filter(k => screenMatches[k].length > 0);
+        const colCls = visibleKeys.length === 1 ? 'col-12' : visibleKeys.length === 2 ? 'col-12 col-md-6' : 'col-12 col-md-4';
+
+        const screenDescTail = {
+            large: 'xem phim, chiến game đã',
+            compact: 'dễ cầm nắm bằng 1 tay',
+            foldable: 'thiết kế gập thời thượng, độc đáo'
+        };
+
+        screenGroup.querySelectorAll('.survey-option-box[data-value]').forEach(box => {
+            const val = box.getAttribute('data-value');
+            const matched = screenMatches[val] || [];
+            const colEl = box.closest('[class*="col-"]');
+            if (matched.length === 0) {
+                box.classList.remove('active');
+                if (colEl) colEl.classList.add('d-none');
+            } else {
+                if (colEl) {
+                    colEl.className = colCls;
+                }
+                const inchStr = formatRangeValues(screenInches[val], '"');
+                const subEl = box.querySelector('small');
+                if (subEl) {
+                    subEl.textContent = inchStr
+                        ? `${inchStr} ${screenDescTail[val]}`
+                        : screenDescTail[val];
+                }
+            }
+        });
+    }
+
+    // Ẩn công tắc ưu tiên khuyến mãi nếu tập máy thỏa điều kiện không có máy nào đang giảm giá
+    const discountToggle = document.getElementById('surveyPrioritizeDiscount');
+    const discountBox = discountToggle ? discountToggle.closest('.form-check') : null;
+    if (discountToggle && discountBox) {
+        const hasDiscount = step5Pool.some(p => Number(p.discount || 0) > 0);
+        discountBox.classList.toggle('d-none', !hasDiscount);
+        if (!hasDiscount) discountToggle.checked = false;
+    }
+}
+
+function getCurrentSelectedBrandProducts() {
+    if (surveyCatalogProducts.length === 0) return [];
+    const selectedBrandKeys = Array.from(document.querySelectorAll('#surveyBrandsGroup .survey-chip-card.active'))
+        .map(el => String(el.getAttribute('data-value') || '').trim().toLowerCase())
+        .filter(Boolean);
+    return selectedBrandKeys.length > 0
+        ? surveyCatalogProducts.filter(p => selectedBrandKeys.includes(String(p.brand || '').trim().toLowerCase()))
+        : surveyCatalogProducts;
+}
+
 function toggleSurveyMultiChip(el) {
     if (!el) return;
     el.classList.toggle('active');
+    if (el.closest('#surveyBrandsGroup')) {
+        syncSurveyBudgetOptionsByBrands();
+    } else if (el.closest('#surveyUsageGroup')) {
+        syncSurveyOtherStepsByBrands(getCurrentSelectedBrandProducts());
+    }
     updateSurveyModalStepUI();
 }
 
 function selectSurveySingleOption(groupSelector, el) {
     const group = document.querySelector(groupSelector);
     if (!group || !el) return;
+    if (el.classList.contains('survey-option-disabled') || el.getAttribute('aria-disabled') === 'true') {
+        if (typeof showNotification === 'function') {
+            showNotification('Hãng bạn đã chọn ở Bước 1 hiện không có sản phẩm trong khoảng ngân sách này!', 'warning');
+        }
+        return;
+    }
     group.querySelectorAll('.survey-option-box').forEach(item => item.classList.remove('active'));
     el.classList.add('active');
+    if (groupSelector === '#surveyBudgetGroup' || groupSelector === '#surveyRamStorageGroup') {
+        syncSurveyOtherStepsByBrands(getCurrentSelectedBrandProducts());
+    }
     updateSurveyModalStepUI();
 }
 
@@ -610,13 +1158,23 @@ function restoreSurveySelectionsToModal(survey) {
         });
     }
 
-    // Câu 2: Ngân sách
+    // Câu 2: Ngân sách (đồng bộ theo hãng vừa khôi phục ở Câu 1)
     const hasBudget = Boolean(survey.budgetSelected) || Number(survey.minBudget || 0) > 0 || Number(survey.maxBudget || 0) > 0;
-    if (hasBudget) {
-        const minB = Number(survey.minBudget || 0);
-        const maxB = Number(survey.maxBudget || 0);
-        const budgetBox = modalEl.querySelector(`#surveyBudgetGroup .survey-option-box[data-min="${minB}"][data-max="${maxB}"]`);
-        if (budgetBox) budgetBox.classList.add('active');
+    const budgetOverride = hasBudget ? {
+        minBudget: Number(survey.minBudget || 0),
+        maxBudget: Number(survey.maxBudget || 0),
+        budgetSelected: Boolean(survey.budgetSelected)
+    } : null;
+
+    if (surveyCatalogProducts.length > 0) {
+        syncSurveyBudgetOptionsByBrands(budgetOverride);
+    } else if (hasBudget) {
+        selectMatchingBudgetBox(
+            modalEl.querySelector('#surveyBudgetGroup'),
+            budgetOverride.minBudget,
+            budgetOverride.maxBudget,
+            budgetOverride.budgetSelected
+        );
     }
 
     // Câu 3: Nhu cầu sử dụng
@@ -689,6 +1247,9 @@ function changeSurveyStep(delta) {
     const nextStep = currentSurveyStep + delta;
     if (nextStep < 1 || nextStep > 5) return;
     currentSurveyStep = nextStep;
+    if (currentSurveyStep >= 2) {
+        syncSurveyBudgetOptionsByBrands();
+    }
     updateSurveyModalStepUI();
 
     // Tự động lưu tiến độ tạm thời (lastStep & các câu đã chọn) để nếu thoát đột ngột lần đăng nhập sau sẽ mở đúng câu đang làm
@@ -712,7 +1273,19 @@ function openOnboardingSurveyModal(isManualOpen = false, resumeStepOverride = nu
 
     // Khôi phục dữ liệu các câu đã chọn trước đó (nếu có)
     const surveyToRestore = savedSurveyData || getLocalSurveyData();
+    const savedBudgetOverride = (surveyToRestore && (Boolean(surveyToRestore.budgetSelected) || Number(surveyToRestore.minBudget || 0) > 0 || Number(surveyToRestore.maxBudget || 0) > 0))
+        ? {
+            minBudget: Number(surveyToRestore.minBudget || 0),
+            maxBudget: Number(surveyToRestore.maxBudget || 0),
+            budgetSelected: Boolean(surveyToRestore.budgetSelected)
+        }
+        : null;
     restoreSurveySelectionsToModal(surveyToRestore);
+    syncSurveyBudgetOptionsByBrands(savedBudgetOverride);
+    ensureSurveyCatalogProducts().then(() => {
+        syncSurveyBudgetOptionsByBrands(savedBudgetOverride);
+        updateSurveyModalStepUI();
+    });
 
     const state = collectCurrentSurveyFormState();
     let targetStep = 1;
@@ -932,6 +1505,9 @@ async function initPersonalizationAndSurvey() {
     if (localSurvey) {
         renderActiveSurveySummary(localSurvey);
     }
+
+    // Nạp trước danh mục sản phẩm để Bước 2 Form khảo sát đồng bộ ngay khung ngân sách theo hãng đã chọn
+    ensureSurveyCatalogProducts();
 
     try {
         const statusRes = await PersonalizationService.getOnboardingStatus();

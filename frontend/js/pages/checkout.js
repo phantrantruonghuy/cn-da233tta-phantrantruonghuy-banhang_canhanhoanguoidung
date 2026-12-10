@@ -274,6 +274,21 @@ function readAddressFormValues() {
     return { name, phone, email, streetAddress, province, ward, addressType, isDefault };
 }
 
+function isValidEmailFormat(email) {
+    const cleaned = String(email || '').trim();
+    if (!cleaned) return true; // Email không bắt buộc, nhưng nếu đã nhập thì phải đúng định dạng
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleaned);
+}
+
+function syncCheckoutEmailValidityUI() {
+    const emailEl = document.getElementById('customerEmail');
+    if (!emailEl) return true;
+    const val = emailEl.value.trim();
+    const ok = isValidEmailFormat(val);
+    emailEl.classList.toggle('is-invalid', !ok);
+    return ok;
+}
+
 function validateAddressFormValues(vals) {
     if (!vals.name || !vals.phone || !vals.streetAddress || !vals.province || !vals.ward) {
         alert('Vui lòng điền đầy đủ họ tên, số điện thoại, số nhà/tên đường, Tỉnh/Thành phố và Phường/Xã/Đặc khu!');
@@ -281,6 +296,15 @@ function validateAddressFormValues(vals) {
     }
     if (!/^[0-9]{10,11}$/.test(vals.phone)) {
         alert('Số điện thoại không hợp lệ! Vui lòng nhập đúng 10-11 chữ số (VD: 0901234567).');
+        return false;
+    }
+    if (vals.email && !isValidEmailFormat(vals.email)) {
+        const emailEl = document.getElementById('customerEmail');
+        if (emailEl) {
+            emailEl.classList.add('is-invalid');
+            emailEl.focus();
+        }
+        alert('Email không hợp lệ! Vui lòng nhập đúng định dạng có ký tự @ và tên miền (VD: example@gmail.com).');
         return false;
     }
     return true;
@@ -423,6 +447,10 @@ async function handleCheckout(e) {
         customerName = chosen.receiverName;
         customerPhone = chosen.receiverPhone;
         fullAddress = formatSavedAddressText(chosen);
+        if (customerEmail && !isValidEmailFormat(customerEmail)) {
+            alert('Email tài khoản không hợp lệ (thiếu ký tự @ hoặc tên miền). Vui lòng cập nhật lại email đúng định dạng!');
+            return false;
+        }
     } else {
         const vals = readAddressFormValues();
         if (!validateAddressFormValues(vals)) {
@@ -539,6 +567,12 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('input[name="paymentMethod"]').forEach(radio => {
         radio.addEventListener('change', updatePaymentMethodUI);
     });
+
+    const customerEmailInput = document.getElementById('customerEmail');
+    if (customerEmailInput) {
+        customerEmailInput.addEventListener('input', syncCheckoutEmailValidityUI);
+        customerEmailInput.addEventListener('blur', syncCheckoutEmailValidityUI);
+    }
 
     const checkoutForm = document.getElementById('checkoutForm');
     if (checkoutForm) {

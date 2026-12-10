@@ -312,6 +312,26 @@
   box-shadow: 0 3px 10px rgba(13, 110, 253, 0.14);
 }
 
+.survey-option-box.survey-option-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #f8fafc;
+  border-style: dashed;
+  border-color: #cbd5e1;
+  filter: grayscale(0.45);
+}
+
+.survey-option-box.survey-option-disabled:hover {
+  border-color: #cbd5e1;
+  transform: none;
+  box-shadow: none;
+}
+
+.survey-budget-count-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
 .survey-opt-icon {
   width: 34px;
   height: 34px;

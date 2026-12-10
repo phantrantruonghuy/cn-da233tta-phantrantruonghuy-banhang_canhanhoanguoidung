@@ -5,7 +5,8 @@
  */
 
 let currentProduct = null;
-let productDwellTimer50s = null;
+let productDwellInterval = null;
+let productDwellCleanup = null;
 
 function getProductIdFromURL() {
     const params = new URLSearchParams(window.location.search);
@@ -35,22 +36,70 @@ async function loadProductDetail() {
         renderProductInfo(currentProduct);
         loadRelatedProducts(currentProduct);
         loadRecommendedAccessories(currentProduct);
-        loadProductReviews(productId);
 
         if (typeof PersonalizationService !== 'undefined' && typeof AuthService !== 'undefined' && AuthService.isAuthenticated()) {
+            // 1. Ghi nhận đúng 1 lần click mở sản phẩm (viewCount +1)
             PersonalizationService.recordView(productId).catch(() => {});
 
-            // Bước 2 (Lọc nội dung): Bộ đếm 50 giây ("xem nhiều (50s)") trên trang chi tiết sản phẩm
-            if (productDwellTimer50s) clearTimeout(productDwellTimer50s);
-            productDwellTimer50s = setTimeout(() => {
-                if (AuthService.isAuthenticated()) {
-                    PersonalizationService.recordView(productId, { dwellSeconds: 50 }).catch(() => {});
-                }
-            }, 50000);
+            // 2. Đo chính xác thời gian xem thực tế (tính bằng giây, tách biệt hoàn toàn với số lần click)
+            if (typeof productDwellCleanup === 'function') productDwellCleanup();
+            if (productDwellInterval) clearInterval(productDwellInterval);
 
-            window.addEventListener('beforeunload', () => {
-                if (productDwellTimer50s) clearTimeout(productDwellTimer50s);
-            }, { once: true });
+            let dwellAnchorMs = document.visibilityState === 'hidden' ? null : Date.now();
+            let pendingDwellMs = 0;
+
+            const flushDwellSeconds = (useKeepalive = false) => {
+                if (dwellAnchorMs !== null) {
+                    pendingDwellMs += Math.max(0, Date.now() - dwellAnchorMs);
+                    dwellAnchorMs = document.visibilityState === 'hidden' ? null : Date.now();
+                }
+                const secs = Math.floor(pendingDwellMs / 1000);
+                if (secs < 1 || !AuthService.isAuthenticated()) return;
+                pendingDwellMs -= secs * 1000;
+
+                if (useKeepalive && typeof API_CONFIG !== 'undefined' && typeof fetch === 'function') {
+                    const token = localStorage.getItem(API_CONFIG.TOKEN_KEY);
+                    if (token) {
+                        fetch(`${API_CONFIG.BASE_URL}/personalization/history/${productId}`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${token}`
+                            },
+                            body: JSON.stringify({ dwellSeconds: secs }),
+                            keepalive: true
+                        }).catch(() => {});
+                        return;
+                    }
+                }
+                PersonalizationService.recordView(productId, { dwellSeconds: secs }).catch(() => {});
+            };
+
+            const onVisibilityChange = () => {
+                if (document.visibilityState === 'hidden') {
+                    flushDwellSeconds(true);
+                    dwellAnchorMs = null;
+                } else {
+                    dwellAnchorMs = Date.now();
+                }
+            };
+
+            const onPageHide = () => {
+                flushDwellSeconds(true);
+            };
+
+            productDwellInterval = setInterval(() => flushDwellSeconds(false), 5000);
+            document.addEventListener('visibilitychange', onVisibilityChange);
+            window.addEventListener('pagehide', onPageHide);
+
+            productDwellCleanup = () => {
+                if (productDwellInterval) {
+                    clearInterval(productDwellInterval);
+                    productDwellInterval = null;
+                }
+                document.removeEventListener('visibilitychange', onVisibilityChange);
+                window.removeEventListener('pagehide', onPageHide);
+            };
         }
     } catch (err) {
         console.error('[loadProductDetail] Lỗi:', err);
@@ -328,85 +377,56 @@ async function loadRecommendedAccessories(product) {
     }
 }
 
-/**
- * Tải danh sách đánh giá của sản phẩm
- */
-async function loadProductReviews(productId) {
-    const listEl = document.getElementById('reviewsList');
-    const formSection = document.getElementById('reviewFormSection');
-    if (!listEl) return;
-
-    // Cho phép gửi đánh giá nếu đã đăng nhập
-    if (formSection) {
-        formSection.style.display = AuthService.isAuthenticated() ? 'block' : 'none';
+// Điều chỉnh số lượng sản phẩm trên trang chi tiết
+function getMaxAvailableStock() {
+    if (currentProduct && currentProduct.stock !== undefined && currentProduct.stock !== null) {
+        return Math.max(0, Number(currentProduct.stock));
     }
-
-    try {
-        const res = await ReviewService.getByProduct(productId);
-        const reviews = (res && (res.data || res.reviews || res)) || [];
-
-        if (Array.isArray(reviews) && reviews.length > 0) {
-            listEl.innerHTML = reviews.map(r => `
-                <div class="card mb-3 border-0 bg-light">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h6 class="card-subtitle fw-bold mb-0">${r.name || 'Khách hàng'}</h6>
-                            <small class="text-muted">${r.createdAt ? new Date(r.createdAt).toLocaleDateString('vi-VN') : 'Gần đây'}</small>
-                        </div>
-                        <div class="mb-2">${renderStars(r.rating || 5)}</div>
-                        <p class="card-text mb-0">${r.comment || ''}</p>
-                    </div>
-                </div>
-            `).join('');
-        } else {
-            listEl.innerHTML = '<div class="text-muted py-3">Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên đánh giá!</div>';
-        }
-    } catch (err) {
-        listEl.innerHTML = '<div class="text-muted py-3">Chưa có đánh giá nào.</div>';
-    }
+    return 99;
 }
 
-// Xử lý gửi form đánh giá
-async function handleReviewSubmit(e) {
-    if (e) e.preventDefault();
+function decreaseQuantity() {
+    const qtyInput = document.getElementById('quantity');
+    if (!qtyInput) return;
+    const currentVal = parseInt(qtyInput.value, 10) || 1;
+    qtyInput.value = Math.max(1, currentVal - 1);
+}
 
-    const productId = getProductIdFromURL();
-    const ratingInput = document.querySelector('input[name="rating"]:checked');
-    const commentInput = document.getElementById('reviewComment');
-
-    if (!ratingInput) {
-        alert('Vui lòng chọn số sao đánh giá!');
+function increaseQuantity() {
+    const qtyInput = document.getElementById('quantity');
+    if (!qtyInput) return;
+    const currentVal = parseInt(qtyInput.value, 10) || 1;
+    const maxStock = getMaxAvailableStock();
+    if (maxStock <= 0) {
+        if (typeof showNotification === 'function') {
+            showNotification('Sản phẩm này hiện tại đã hết hàng!', 'warning');
+        }
         return;
     }
-    if (!commentInput || !commentInput.value.trim()) {
-        alert('Vui lòng nhập nội dung đánh giá!');
+    if (currentVal >= maxStock) {
+        qtyInput.value = maxStock;
+        if (typeof showNotification === 'function') {
+            showNotification(`Sản phẩm chỉ còn ${maxStock} chiếc trong kho!`, 'warning');
+        }
         return;
     }
-
-    const user = AuthService.getCurrentUser() || {};
-    try {
-        await ReviewService.create({
-            productId: productId,
-            rating: Number(ratingInput.value),
-            comment: commentInput.value.trim(),
-            name: user.name || 'Khách hàng',
-            phone: user.phone || ''
-        });
-        alert('Cảm ơn bạn đã gửi đánh giá! Đánh giá sẽ được hiển thị sau khi duyệt.');
-        commentInput.value = '';
-        loadProductReviews(productId);
-    } catch (err) {
-        alert(err.message || 'Không thể gửi đánh giá lúc này.');
-    }
+    qtyInput.value = currentVal + 1;
 }
 
 // Thêm vào giỏ hàng
 async function addCurrentToCart() {
-    if (!currentProduct) return false;
+    const productId = (currentProduct && (currentProduct.id || currentProduct._id)) || getProductIdFromURL();
+    if (!productId) {
+        if (typeof showNotification === 'function') {
+            showNotification('Không tìm thấy thông tin sản phẩm!', 'error');
+        }
+        return false;
+    }
     const qtyInput = document.getElementById('quantity');
-    const qty = qtyInput ? parseInt(qtyInput.value) || 1 : 1;
+    const qty = Math.max(1, parseInt(qtyInput ? qtyInput.value : 1, 10) || 1);
+    if (qtyInput) qtyInput.value = qty;
 
-    return await addToCart(currentProduct.id || currentProduct._id, qty);
+    return await addToCart(productId, qty);
 }
 
 // Mua ngay -> thêm vào giỏ và chuyển sang giỏ hàng / checkout
@@ -421,8 +441,19 @@ async function buyNow() {
 document.addEventListener('DOMContentLoaded', function() {
     loadProductDetail();
 
-    const reviewForm = document.getElementById('productReviewForm');
-    if (reviewForm) {
-        reviewForm.addEventListener('submit', handleReviewSubmit);
+    const qtyInput = document.getElementById('quantity');
+    if (qtyInput) {
+        qtyInput.addEventListener('change', () => {
+            const maxStock = getMaxAvailableStock();
+            let val = parseInt(qtyInput.value, 10) || 1;
+            if (val < 1) val = 1;
+            if (maxStock > 0 && val > maxStock) {
+                val = maxStock;
+                if (typeof showNotification === 'function') {
+                    showNotification(`Sản phẩm chỉ còn ${maxStock} chiếc trong kho!`, 'warning');
+                }
+            }
+            qtyInput.value = val;
+        });
     }
 });

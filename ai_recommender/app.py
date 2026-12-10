@@ -71,7 +71,7 @@ def get_products_dataframe():
     )
     return df
 
-# 3. Dùng Pandas tổng hợp lịch sử MUA HÀNG cho Lọc cộng tác (1 tiêu chí duy nhất: Orders != cancelled)
+# 3. Dùng Pandas tổng hợp lịch sử MUA HÀNG THÀNH CÔNG cho Lọc cộng tác (1 tiêu chí duy nhất: Orders = completed)
 def get_interactions_dataframe():
     conn = get_connection()
     records = []
@@ -80,7 +80,7 @@ def get_interactions_dataframe():
         SELECT o.user_id, oi.product_id, oi.quantity
         FROM orders o
         INNER JOIN order_items oi ON o.id = oi.order_id
-        WHERE o.user_id IS NOT NULL AND oi.product_id IS NOT NULL AND o.order_status != 'cancelled'
+        WHERE o.user_id IS NOT NULL AND oi.product_id IS NOT NULL AND o.order_status = 'completed'
     """, conn)
     for _, r in df_ord.iterrows():
         qty = min(3, max(1, int(r['quantity'] or 1)))
@@ -165,13 +165,13 @@ def recommend_collaborative(user_id, df_products, df_inter, limit=8):
             return df_top[['id', 'name', 'brand', 'price', 'ram', 'storage', 'rating', 'image', 'collaborative_cosine_score', 'predicted_rating', 'cosine_similarity']].to_dict(orient='records')
 
     if df_inter.empty or user_id not in df_inter['user_id'].values:
-        return recommend_popularity(df_products, limit)
+        return []
 
     inter_renamed = df_inter.rename(columns={'score': 'weight'})
     cf_model = UserBasedCosineCF(top_k_neighbors=20, min_neighbor_rating=1.0).fit(inter_renamed)
     preds = cf_model.predict_for_user(user_id, limit=limit)
     if not preds:
-        return recommend_content_based(user_id, df_products, df_inter, limit)
+        return []
 
     pred_map = {p['product_id']: p for p in preds}
     top_ids = [p['product_id'] for p in preds]
