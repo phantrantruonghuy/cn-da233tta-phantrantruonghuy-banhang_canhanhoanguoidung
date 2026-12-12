@@ -83,7 +83,7 @@ async function loadAccessoryDetail() {
                         <span class="badge bg-secondary p-2 me-2">${typeLabels[accessory.type] || 'Phụ kiện'}</span>
                         ${(accessory.stock !== undefined && Number(accessory.stock) <= 0) || accessory.isActive === false
                             ? '<span class="badge bg-danger p-2"><i class="fas fa-ban me-1"></i>Hết hàng</span>'
-                            : `<span class="badge bg-success p-2">Còn hàng (${accessory.stock !== undefined ? accessory.stock : 30})</span>`}
+                            : ''}
                     </div>
                     <p class="lead text-muted mb-4">${accessory.description || 'Sản phẩm chính hãng với chất lượng gia công tinh xảo, độ bền cao.'}</p>
                     <div class="d-flex gap-3 mb-4">

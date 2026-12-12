@@ -309,3 +309,118 @@
         .tab-content.active {
             display: block;
         }
+
+        /* Thẻ hiển thị tài khoản vừa đăng ký ở tab Đăng nhập */
+        .recent-registered-card {
+            background: #f0f9f4;
+            border: 1px solid #b7e4c7;
+            border-left: 4px solid #198754;
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 20px;
+            animation: recentCardFadeIn 0.25s ease-out;
+        }
+
+        @keyframes recentCardFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .recent-registered-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .recent-registered-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #146c43;
+        }
+
+        .recent-registered-title i {
+            font-size: 14px;
+            color: #198754;
+            flex-shrink: 0;
+        }
+
+        .recent-registered-close {
+            background: transparent;
+            border: none;
+            color: #6c757d;
+            cursor: pointer;
+            padding: 2px 4px;
+            line-height: 1;
+            border-radius: 4px;
+            transition: background 0.15s, color 0.15s;
+        }
+
+        .recent-registered-close:hover {
+            background: rgba(0, 0, 0, 0.06);
+            color: #212529;
+        }
+
+        .recent-registered-user {
+            font-size: 14px;
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .recent-registered-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .recent-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            max-width: 100%;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid #ced4da;
+            background: #fff;
+            color: #333;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .recent-chip span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .recent-chip:hover {
+            border-color: #0066cc;
+            color: #0066cc;
+        }
+
+        .recent-chip.active {
+            background: #e7f1ff;
+            border-color: #0066cc;
+            color: #0052a3;
+        }
+
+        .recent-registered-hint {
+            font-size: 12px;
+            color: #495057;
+            line-height: 1.4;
+        }

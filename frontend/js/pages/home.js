@@ -450,8 +450,6 @@ function buildHomeHybridSplit(hybridList = [], collabQuota = 2, contentQuota = 6
  */
 async function loadPersonalizedRecommendations(filterType = 'hybrid') {
     const container = document.getElementById('personalizedProducts');
-    const accWrapper = document.getElementById('personalizedAccessoriesWrapper');
-    const accContainer = document.getElementById('personalizedAccessories');
     if (!container) return;
 
     container.innerHTML = '<div class="col-12 text-center py-4"><div class="spinner-border text-primary" role="status"></div></div>';
@@ -460,7 +458,6 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
         const isLoggedIn = typeof AuthService !== 'undefined' && AuthService.isAuthenticated();
         const localSurvey = getLocalSurveyData();
         let products = [];
-        let accessories = [];
 
         // Khi CHƯA đăng nhập: Tuyệt đối KHÔNG chạy cá nhân hóa, luôn luôn nạp Lọc độ phổ biến (Popularity-based)
         if (!isLoggedIn) {
@@ -482,7 +479,6 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
             const res = await PersonalizationService.submitOnboardingSurvey(localSurvey, 8);
             const data = (res && res.data) || res || {};
             products = data.products || [];
-            accessories = data.accessories || [];
         } else {
             const res = await PersonalizationService.getPopularRecommendations(8);
             products = (res && (res.data || res.products || res)) || [];
@@ -509,52 +505,6 @@ async function loadPersonalizedRecommendations(filterType = 'hybrid') {
                 ? 'Chưa có gợi ý Lọc cộng tác vì tài khoản chưa có lịch sử mua hàng trùng khớp với khách hàng khác.'
                 : 'Chưa có sản phẩm gợi ý phù hợp';
             container.innerHTML = `<div class="col-12 text-center text-muted py-4">${emptyMsg}</div>`;
-        }
-
-        if (accWrapper && accContainer) {
-            if (!Array.isArray(accessories) || accessories.length === 0) {
-                try {
-                    const accRes = await ProductService.getAllAccessories();
-                    const allAcc = (accRes && (accRes.data || accRes.accessories || (Array.isArray(accRes) ? accRes : []))) || [];
-                    const preferredBrands = (localSurvey?.favoriteBrands || products.map(p => p.brand))
-                        .filter(Boolean)
-                        .map(b => String(b).trim().toLowerCase());
-                    if (preferredBrands.length > 0) {
-                        const brandRules = [
-                            { key: 'apple', pattern: /\b(apple|iphone|airpods|magsafe|lightning|mfi)\b/i },
-                            { key: 'samsung', pattern: /\b(samsung|galaxy|buds\s?3|super fast charging)\b/i },
-                            { key: 'xiaomi', pattern: /\b(xiaomi|redmi|poco)\b/i },
-                            { key: 'oppo', pattern: /\b(oppo|enco|reno)\b/i },
-                            { key: 'vivo', pattern: /\b(vivo|iqoo)\b/i },
-                            { key: 'realme', pattern: /\brealme\b/i }
-                        ];
-                        const targetKeys = preferredBrands.map(b => (b.includes('iphone') || b === 'apple') ? 'apple' : b);
-
-                        const scoredAcc = allAcc.map(a => {
-                            const txt = `${a.name || ''} ${a.brand || ''} ${a.compatible || ''}`;
-                            const isUniversal = /dùng chung|đa hãng|universal/i.test(String(a.compatible || ''));
-                            const accKeys = brandRules.filter(r => r.pattern.test(txt)).map(r => r.key);
-                            if (targetKeys.some(k => accKeys.includes(k))) return { a, score: 20 };
-                            if (accKeys.length > 0 && !isUniversal) return { a, score: -100 };
-                            if (isUniversal || accKeys.length === 0) return { a, score: 8 };
-                            return { a, score: -100 };
-                        }).filter(x => x.score > 0).sort((x, y) => y.score - x.score);
-
-                        accessories = scoredAcc.slice(0, 4).map(x => x.a);
-                    } else {
-                        accessories = allAcc.slice(0, 4);
-                    }
-                } catch (e) {
-                    accessories = [];
-                }
-            }
-
-            if (Array.isArray(accessories) && accessories.length > 0) {
-                accWrapper.classList.remove('d-none');
-                accContainer.innerHTML = accessories.slice(0, 4).map(a => renderAccessoryCard(a)).join('');
-            } else {
-                accWrapper.classList.add('d-none');
-            }
         }
     } catch (err) {
         console.warn('[loadPersonalizedRecommendations] Fallback to Popular:', err);
@@ -1390,7 +1340,6 @@ async function submitOnboardingSurveyForm() {
         const res = await PersonalizationService.submitOnboardingSurvey(surveyPayload, 8);
         const data = (res && res.data) || res || {};
         const products = data.products || [];
-        const accessories = data.accessories || [];
 
         // Đã trả lời đủ 5/5 câu -> Khóa isSurveyCompleted = true
         markUserSurveyCompletedInStorage();
@@ -1401,17 +1350,6 @@ async function submitOnboardingSurveyForm() {
             container.innerHTML = products.map(p => renderPersonalizedProductCard(p)).join('');
             if (typeof window.reloadHomeCatalogSections === 'function') {
                 window.reloadHomeCatalogSections();
-            }
-        }
-
-        const accWrapper = document.getElementById('personalizedAccessoriesWrapper');
-        const accContainer = document.getElementById('personalizedAccessories');
-        if (accWrapper && accContainer) {
-            if (accessories.length > 0) {
-                accWrapper.classList.remove('d-none');
-                accContainer.innerHTML = accessories.map(a => renderAccessoryCard(a)).join('');
-            } else {
-                accWrapper.classList.add('d-none');
             }
         }
 

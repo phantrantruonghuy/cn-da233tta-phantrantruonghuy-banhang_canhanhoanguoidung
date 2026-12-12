@@ -4,6 +4,149 @@
  * Kết nối trực tiếp với AuthService -> Node.js REST API
  */
 
+// Key riêng trong sessionStorage cho gợi ý tài khoản vừa đăng ký (không lưu mật khẩu)
+const RECENT_REGISTERED_KEY = 'tgdd_recent_registered_account';
+const RECENT_REGISTERED_TTL_MS = 30 * 60 * 1000; // 30 phút
+
+function saveRecentRegisteredAccount(account) {
+    if (!account) return;
+    const payload = {
+        name: String(account.name || '').trim(),
+        email: String(account.email || '').trim(),
+        phone: String(account.phone || '').trim(),
+        createdAt: Date.now()
+    };
+    if (!payload.email && !payload.phone) return;
+    try {
+        sessionStorage.setItem(RECENT_REGISTERED_KEY, JSON.stringify(payload));
+    } catch (e) {
+        // Bỏ qua nếu trình duyệt chặn sessionStorage
+    }
+}
+
+function getRecentRegisteredAccount() {
+    try {
+        const raw = sessionStorage.getItem(RECENT_REGISTERED_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || (!parsed.email && !parsed.phone)) {
+            sessionStorage.removeItem(RECENT_REGISTERED_KEY);
+            return null;
+        }
+        if (parsed.createdAt && Date.now() - Number(parsed.createdAt) > RECENT_REGISTERED_TTL_MS) {
+            sessionStorage.removeItem(RECENT_REGISTERED_KEY);
+            return null;
+        }
+        return parsed;
+    } catch (e) {
+        return null;
+    }
+}
+
+function clearRecentRegisteredAccount() {
+    try {
+        sessionStorage.removeItem(RECENT_REGISTERED_KEY);
+    } catch (e) {
+        // Bỏ qua
+    }
+    const card = document.getElementById('recentRegisteredCard');
+    if (card) card.style.display = 'none';
+}
+
+function updateRecentChipActiveState(mode) {
+    const emailChip = document.getElementById('recentChipEmail');
+    const phoneChip = document.getElementById('recentChipPhone');
+    if (emailChip) emailChip.classList.toggle('active', mode === 'email');
+    if (phoneChip) phoneChip.classList.toggle('active', mode === 'phone');
+}
+
+function selectRecentRegisteredIdentifier(mode) {
+    const account = getRecentRegisteredAccount();
+    if (!account) return;
+
+    const value = mode === 'phone' ? account.phone : account.email;
+    if (!value) return;
+
+    const usernameInput = document.getElementById('loginUsername');
+    if (usernameInput) {
+        usernameInput.value = value;
+    }
+    updateRecentChipActiveState(mode);
+
+    const passwordInput = document.getElementById('loginPassword');
+    if (passwordInput) {
+        passwordInput.focus();
+    }
+}
+
+function dismissRecentRegisteredAccount() {
+    clearRecentRegisteredAccount();
+    const usernameInput = document.getElementById('loginUsername');
+    if (usernameInput) usernameInput.focus();
+}
+
+function renderRecentRegisteredAccount(account, options = {}) {
+    if (!account) return false;
+    const card = document.getElementById('recentRegisteredCard');
+    if (!card) return false;
+
+    const nameEl = document.getElementById('recentRegisteredName');
+    const emailEl = document.getElementById('recentRegisteredEmail');
+    const phoneEl = document.getElementById('recentRegisteredPhone');
+    const emailChip = document.getElementById('recentChipEmail');
+    const phoneChip = document.getElementById('recentChipPhone');
+
+    if (nameEl) {
+        nameEl.textContent = account.name || 'Tài khoản mới';
+        nameEl.style.display = account.name ? 'block' : 'none';
+    }
+    if (emailEl && emailChip) {
+        emailEl.textContent = account.email || '';
+        emailChip.style.display = account.email ? 'inline-flex' : 'none';
+    }
+    if (phoneEl && phoneChip) {
+        phoneEl.textContent = account.phone || '';
+        phoneChip.style.display = account.phone ? 'inline-flex' : 'none';
+    }
+
+    card.style.display = 'block';
+
+    const preferredMode = account.email ? 'email' : 'phone';
+    const preferredValue = account.email || account.phone || '';
+    const usernameInput = document.getElementById('loginUsername');
+    const passwordInput = document.getElementById('loginPassword');
+
+    if (usernameInput && (options.prefill || !usernameInput.value.trim())) {
+        usernameInput.value = preferredValue;
+        updateRecentChipActiveState(preferredMode);
+    } else if (usernameInput) {
+        const currentVal = usernameInput.value.trim();
+        if (currentVal === account.phone) {
+            updateRecentChipActiveState('phone');
+        } else {
+            updateRecentChipActiveState('email');
+        }
+    }
+
+    if (options.clearPassword && passwordInput) {
+        passwordInput.value = '';
+        if (passwordInput.type !== 'password') {
+            passwordInput.type = 'password';
+            const toggleIcon = passwordInput.parentElement?.querySelector('.toggle-password i');
+            if (toggleIcon) {
+                toggleIcon.classList.remove('fa-eye-slash');
+                toggleIcon.classList.add('fa-eye');
+            }
+        }
+    }
+
+    if (options.focusPassword && passwordInput) {
+        setTimeout(() => passwordInput.focus(), 50);
+    }
+
+    return true;
+}
+
 // Toggle hiển thị mật khẩu
 function togglePassword(inputId, button) {
     const input = document.getElementById(inputId);
@@ -64,13 +207,37 @@ async function handleRegister(event) {
     if (submitBtn) submitBtn.disabled = true;
 
     try {
-        await AuthService.register({ name, email, phone, password });
-        alert('Đăng ký tài khoản thành công! Vui lòng đăng nhập.');
+        const res = await AuthService.register({ name, email, phone, password });
+        const createdUser = (res && res.data) || {};
+        const registeredAccount = {
+            name: createdUser.name || name,
+            email: createdUser.email || email,
+            phone: createdUser.phone || phone
+        };
 
-        const loginTab = document.getElementById('login-tab');
-        if (loginTab) loginTab.click();
+        saveRecentRegisteredAccount(registeredAccount);
+
         const registerForm = document.getElementById('registerForm');
         if (registerForm) registerForm.reset();
+
+        if (typeof switchTab === 'function') {
+            switchTab('login');
+        } else {
+            const loginTab = document.getElementById('login-tab');
+            if (loginTab) loginTab.click();
+        }
+
+        const rendered = renderRecentRegisteredAccount(registeredAccount, {
+            prefill: true,
+            clearPassword: true,
+            focusPassword: true
+        });
+
+        if (!rendered) {
+            const loginUsername = document.getElementById('loginUsername');
+            if (loginUsername) loginUsername.value = registeredAccount.email || registeredAccount.phone || '';
+            alert('Đăng ký tài khoản thành công! Vui lòng nhập mật khẩu để đăng nhập.');
+        }
     } catch (err) {
         alert(err.message || 'Đăng ký thất bại. Vui lòng thử lại!');
     } finally {
@@ -98,6 +265,7 @@ async function handleLogin(event) {
 
     try {
         await AuthService.login(username, password, remember);
+        clearRecentRegisteredAccount();
         alert('Đăng nhập thành công!');
 
         const isInPages = window.location.pathname.includes('/pages/') || window.location.pathname.includes('\\pages\\');
@@ -266,6 +434,7 @@ window.addEventListener('message', (event) => {
 
         localStorage.setItem(tokenKey, token);
         localStorage.setItem(userKey, JSON.stringify(user));
+        clearRecentRegisteredAccount();
 
         if (typeof checkAuth === 'function') checkAuth();
 
