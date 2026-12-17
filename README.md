@@ -7,15 +7,16 @@
 ## 📑 Mục lục
 
 1. [Giới thiệu tổng quan](#-giới-thiệu-tổng-quan)
-2. [Sơ đồ Use Case tổng quát](#-sơ-đồ-use-case-tổng-quát)
+2. [Sơ đồ Use Case](#-sơ-đồ-use-case)
 3. [Kiến trúc hệ thống](#-kiến-trúc-hệ-thống)
 4. [Công nghệ sử dụng](#-công-nghệ-sử-dụng)
 5. [Cấu trúc thư mục dự án](#-cấu-trúc-thư-mục-dự-án)
 6. [Tính năng chính](#-tính-năng-chính)
-7. [Thiết kế Cơ sở dữ liệu (13 Bảng MySQL)](#-thiết-kế-cơ-sở-dữ-liệu-13-bảng-mysql)
-8. [Danh sách RESTful API Endpoints](#-danh-sách-restful-api-endpoints)
-9. [Hướng dẫn cài đặt & Khởi chạy](#-hướng-dẫn-cài-đặt--khởi-chạy)
-10. [Phương thức đăng nhập & Tài khoản dùng thử](#-phương-thức-đăng-nhập--tài-khoản-dùng-thử)
+7. [Thiết kế Cơ sở dữ liệu (ERD — 13 Bảng MySQL)](#-thiết-kế-cơ-sở-dữ-liệu-erd--13-bảng-mysql)
+8. [Sơ đồ hoạt động & Tuần tự (Activity & Sequence)](#-sơ-đồ-hoạt-động--tuần-tự-activity--sequence)
+9. [Danh sách RESTful API Endpoints](#-danh-sách-restful-api-endpoints)
+10. [Hướng dẫn cài đặt & Khởi chạy](#-hướng-dẫn-cài-đặt--khởi-chạy)
+11. [Phương thức đăng nhập & Tài khoản dùng thử](#-phương-thức-đăng-nhập--tài-khoản-dùng-thử)
 
 ---
 
@@ -29,91 +30,15 @@ Dự án xây dựng toàn diện quy trình vận hành cho hệ thống bán l
 
 ---
 
-## 🧩 Sơ đồ Use Case tổng quát
+## 🧩 Sơ đồ Use Case
 
-```mermaid
-flowchart LR
-    Guest(["👤 Khách vãng lai (Guest)"])
-    Customer(["👤 Khách hàng (Đã đăng nhập)"])
-    Admin(["🛡️ Quản trị viên (Admin)"])
+### Khách vãng lai và khách hàng
 
-    Customer -. "Kế thừa" .-> Guest
+![Use Case - Khách vãng lai và khách hàng](./docs/diagrams/01-usecase-khach-hang.svg)
 
-    subgraph System["Hệ Thống Website Bán Điện Thoại & Phụ Kiện – TH Tech"]
-        direction TB
+### Quản trị viên
 
-        subgraph PublicGroup["Công khai & Xác thực"]
-            UC1(["Xem Trang chủ, Tìm kiếm & Lọc SP"])
-            UC2(["Xem Chi tiết Điện thoại & Phụ kiện"])
-            UC3(["Tra cứu Hóa đơn & Đơn hàng"])
-            UC4(["Đăng ký / Đăng nhập (Email, SĐT)"])
-            UC4_GG(["Đăng ký / Đăng nhập bằng Google (OAuth 2.0)"])
-            UC5(["Khảo sát Cá nhân hóa (6 câu hỏi)"])
-        end
-
-        subgraph CustomerGroup["Phân hệ Khách hàng"]
-            UC6(["Xem Gợi ý SP AI Hybrid (Python CF + TF-IDF)"])
-            UC7(["Quản lý Giỏ hàng (Đồng bộ DB cart_items)"])
-            UC8(["Đặt hàng & Thanh toán (COD / VietQR / MoMo)"])
-            UC_QR(["Quét mã VietQR động & Đối soát Webhook"])
-            UC9(["Theo dõi, Hủy đơn & Đánh giá SP"])
-            UC10(["Quản lý Hồ sơ, Sổ địa chỉ, Yêu thích & Thông báo"])
-        end
-
-        subgraph AdminGroup["Phân hệ Quản trị viên"]
-            UC11(["Đăng nhập Admin bằng Google cá nhân (Whitelist OAuth)"])
-            UC12(["Xem Dashboard & Thống kê Doanh thu"])
-            UC13(["Quản lý Điện thoại & Phụ kiện (CRUD)"])
-            UC14(["Quản lý Đơn hàng, Xác nhận VietQR & Hoàn tiền"])
-            UC15(["Nhận Thông báo Real-time (SSE)"])
-            UC16(["Giám sát & Mô phỏng AI Gợi ý (3 bộ lọc)"])
-            UC17(["Quản lý Khách hàng & Kiểm duyệt Đánh giá"])
-            UC18(["Cấu hình Hệ thống (Settings)"])
-        end
-
-        UC4_GG -. "«extend»" .-> UC4
-        UC5 -. "«extend»" .-> UC4
-        UC7 -. "«include» Bắt buộc" .-> UC4
-        UC8 -. "«include»" .-> UC7
-        UC_QR -. "«extend»" .-> UC8
-        UC12 -. "«include»" .-> UC11
-        UC14 -. "«include»" .-> UC11
-    end
-
-    Guest --- UC1
-    Guest --- UC2
-    Guest --- UC3
-    Guest --- UC4
-    Guest --- UC4_GG
-    Guest --- UC5
-
-    Customer --- UC6
-    Customer --- UC7
-    Customer --- UC8
-    Customer --- UC9
-    Customer --- UC10
-
-    UC11 --- Admin
-    UC12 --- Admin
-    UC13 --- Admin
-    UC14 --- Admin
-    UC15 --- Admin
-    UC16 --- Admin
-    UC17 --- Admin
-    UC18 --- Admin
-
-    classDef guest fill:#fef9c3,stroke:#a16207,color:#0f172a
-    classDef auth fill:#fee2e2,stroke:#b91c1c,color:#991b1b
-    classDef qr fill:#d1fae5,stroke:#0f766e,color:#065f46
-    classDef admin fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
-    classDef actor fill:#f1f5f9,stroke:#334155,color:#0f172a
-
-    class UC1,UC2,UC3,UC5,UC6,UC7,UC8,UC9,UC10 guest
-    class UC4,UC4_GG auth
-    class UC_QR qr
-    class UC11,UC12,UC13,UC14,UC15,UC16,UC17,UC18 admin
-    class Guest,Customer,Admin actor
-```
+![Use Case - Quản trị viên](./docs/diagrams/02-usecase-quan-tri.svg)
 
 | Tác nhân (Actor) | Nhóm chức năng chính |
 |---|---|
@@ -207,6 +132,9 @@ DoAnChuyenNganh_2027/
 │   ├── .env.example                        # File mẫu cấu hình biến môi trường (DB, JWT, Google OAuth, VietQR)
 │   └── package.json
 │
+├── docs/                                   # TÀI LIỆU THIẾT KẾ HỆ THỐNG (UML & ERD)
+│   └── diagrams/                           # Bộ 7 sơ đồ chuẩn draw.io (.svg): Use Case, ERD, Activity, Sequence
+│
 ├── frontend/                               # PHÂN HỆ FRONTEND (Client & Admin UI)
 │   ├── index.html                          # Trang chủ cửa hàng (Banner, Flash Sale, Gợi ý cá nhân hóa)
 │   ├── pages/                              # Các trang dành cho Khách hàng
@@ -264,7 +192,9 @@ DoAnChuyenNganh_2027/
 
 ---
 
-## 🗄️ Thiết kế Cơ sở dữ liệu (13 Bảng MySQL)
+## 🗄️ Thiết kế Cơ sở dữ liệu (ERD — 13 Bảng MySQL)
+
+![Cơ sở dữ liệu ERD - TH Tech](./docs/diagrams/03-erd-co-so-du-lieu.svg)
 
 Cơ sở dữ liệu **`phone_store_db`** gồm **13 bảng** chuẩn hóa (InnoDB, `utf8mb4_unicode_ci`):
 
@@ -283,6 +213,26 @@ Cơ sở dữ liệu **`phone_store_db`** gồm **13 bảng** chuẩn hóa (Inno
 | 11 | `user_browsing_history` | Cá nhân hóa | Lịch sử xem sản phẩm, số lần xem (`view_count`) và thời điểm xem gần nhất |
 | 12 | `user_preferences` | Cá nhân hóa | Lưu hãng yêu thích, ngân sách, dữ liệu khảo sát 6 câu hỏi (`survey_data`), chế độ sáng/tối |
 | 13 | `user_notifications` | Cá nhân hóa | Hộp thư thông báo cá nhân (đơn hàng, khuyến mãi, hệ thống) và trạng thái đã đọc |
+
+---
+
+## 🔄 Sơ đồ hoạt động & Tuần tự (Activity & Sequence)
+
+### 1. Activity Diagram — Đặt hàng và thanh toán
+
+![Activity Diagram - Đặt hàng và thanh toán](./docs/diagrams/04-activity-dat-hang-thanh-toan.svg)
+
+### 2. Activity Diagram — Cá nhân hóa & Gợi ý sản phẩm AI Hybrid
+
+![Activity Diagram - Cá nhân hóa và Gợi ý AI Hybrid](./docs/diagrams/05-activity-ai-recommender.svg)
+
+### 3. Sequence Diagram — Đặt hàng
+
+![Sequence Diagram - Đặt hàng](./docs/diagrams/06-sequence-dat-hang.svg)
+
+### 4. Sequence Diagram — Thanh toán chuyển khoản VietQR tự động qua SePay / Casso
+
+![Sequence Diagram - Thanh toán chuyển khoản VietQR tự động qua SePay / Casso](./docs/diagrams/07-sequence-vietqr-webhook.svg)
 
 ---
 

@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1020" viewBox="0 0 1600 1020">
+  <defs>
+    <marker id="arrowSolid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#333333"/></marker>
+    <marker id="arrowOpen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#555555" stroke-width="1.4"/></marker>
+    <marker id="arrowOpenDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#333333" stroke-width="1.4"/></marker>
+    <marker id="arrowReturn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#888888" stroke-width="1.3"/></marker>
+    <marker id="genTriangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><polygon points="1,1 11,6 1,11" fill="#ffffff" stroke="#333333" stroke-width="1.4"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1600" height="1020" fill="#ffffff"/>
+<text x="34.0" y="42.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="24" fill="#1a1a1a" text-anchor="start" font-weight="bold">Cơ sở dữ liệu (ERD)</text>
+<text x="34.0" y="64.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" fill="#555555" text-anchor="start">MySQL 8.0+ (InnoDB, utf8mb4) — phone_store_db (13 bảng)</text>
+<rect x="45" y="95" width="275" height="176.0" fill="#ffffff" stroke="#82b366" stroke-width="1.2"/>
+<rect x="45" y="95" width="275" height="26" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
+<text x="182.5" y="112.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">user_preferences</text>
+<text x="54.0" y="137.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="54.0" y="155.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id (UNIQUE)</text>
+<text x="54.0" y="172.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">favorite_brands (JSON)</text>
+<text x="54.0" y="190.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">min_budget, max_budget</text>
+<text x="54.0" y="207.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">survey_data (JSON - 6 câu)</text>
+<text x="54.0" y="225.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">onboarding_completed</text>
+<text x="54.0" y="242.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">theme_mode: light | dark</text>
+<text x="54.0" y="260.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">receive_promotions</text>
+<rect x="45" y="315" width="275" height="158.5" fill="#ffffff" stroke="#82b366" stroke-width="1.2"/>
+<rect x="45" y="315" width="275" height="26" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
+<text x="182.5" y="332.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">user_addresses</text>
+<text x="54.0" y="357.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="54.0" y="375.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id</text>
+<text x="54.0" y="392.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">receiver_name, receiver_phone</text>
+<text x="54.0" y="410.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">province, district, ward</text>
+<text x="54.0" y="427.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">street_address</text>
+<text x="54.0" y="445.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">address_type: home|office|other</text>
+<text x="54.0" y="462.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">is_default (TINYINT)</text>
+<rect x="45" y="515" width="275" height="141.0" fill="#ffffff" stroke="#82b366" stroke-width="1.2"/>
+<rect x="45" y="515" width="275" height="26" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
+<text x="182.5" y="532.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">user_notifications</text>
+<text x="54.0" y="557.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="54.0" y="575.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id</text>
+<text x="54.0" y="592.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">title, content</text>
+<text x="54.0" y="610.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">type: order|promotion|system</text>
+<text x="54.0" y="627.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">is_read (TINYINT)</text>
+<text x="54.0" y="645.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">link, created_at</text>
+<rect x="45" y="720" width="275" height="106.0" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<rect x="45" y="720" width="275" height="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="182.5" y="737.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">settings</text>
+<text x="54.0" y="762.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="54.0" y="780.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">key (VARCHAR UNIQUE)</text>
+<text x="54.0" y="797.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">value (TEXT)</text>
+<text x="54.0" y="815.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">created_at, updated_at</text>
+<rect x="415" y="95" width="275" height="211.0" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<rect x="415" y="95" width="275" height="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="552.5" y="112.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">users</text>
+<text x="424.0" y="137.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="424.0" y="155.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">name, avatar, gender, birthday</text>
+<text x="424.0" y="172.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">email (UNIQUE)</text>
+<text x="424.0" y="190.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">phone (UNIQUE)</text>
+<text x="424.0" y="207.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">password (bcrypt hash)</text>
+<text x="424.0" y="225.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">role: user | admin</text>
+<text x="424.0" y="242.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">address</text>
+<text x="424.0" y="260.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">is_survey_completed</text>
+<text x="424.0" y="277.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">login_count (INT)</text>
+<text x="424.0" y="295.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">created_at, updated_at</text>
+<rect x="415" y="390" width="275" height="228.5" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<rect x="415" y="390" width="275" height="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="552.5" y="407.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">orders</text>
+<text x="424.0" y="432.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="424.0" y="450.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">order_code (UNIQUE - THT...)</text>
+<text x="424.0" y="467.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id (NULL = Guest)</text>
+<text x="424.0" y="485.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">customer_name, phone, email</text>
+<text x="424.0" y="502.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">shipping_address</text>
+<text x="424.0" y="520.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">payment_method: cod|banking|momo...</text>
+<text x="424.0" y="537.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">payment_status: unpaid|paid|refunded</text>
+<text x="424.0" y="555.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">order_status: pending|processing|...</text>
+<text x="424.0" y="572.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">total_amount, shipping_fee</text>
+<text x="424.0" y="590.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">discount_amount, final_amount</text>
+<text x="424.0" y="607.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">notes, created_at, updated_at</text>
+<rect x="415" y="720" width="275" height="141.0" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<rect x="415" y="720" width="275" height="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="552.5" y="737.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">order_items</text>
+<text x="424.0" y="762.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="424.0" y="780.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK order_id</text>
+<text x="424.0" y="797.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK product_id</text>
+<text x="424.0" y="815.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">product_name, product_image</text>
+<text x="424.0" y="832.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">price, quantity, subtotal</text>
+<text x="424.0" y="850.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">created_at</text>
+<rect x="815" y="95" width="275" height="141.0" fill="#ffffff" stroke="#82b366" stroke-width="1.2"/>
+<rect x="815" y="95" width="275" height="26" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
+<text x="952.5" y="112.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">cart_items</text>
+<text x="824.0" y="137.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="824.0" y="155.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id</text>
+<text x="824.0" y="172.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK product_id</text>
+<text x="824.0" y="190.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">quantity (INT)</text>
+<text x="824.0" y="207.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">options (JSON)</text>
+<text x="824.0" y="225.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">created_at, updated_at</text>
+<rect x="815" y="290" width="275" height="106.0" fill="#ffffff" stroke="#82b366" stroke-width="1.2"/>
+<rect x="815" y="290" width="275" height="26" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
+<text x="952.5" y="307.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">user_wishlists</text>
+<text x="824.0" y="332.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="824.0" y="350.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id (UNIQUE pair)</text>
+<text x="824.0" y="367.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK product_id (UNIQUE pair)</text>
+<text x="824.0" y="385.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">created_at</text>
+<rect x="815" y="445" width="275" height="141.0" fill="#ffffff" stroke="#82b366" stroke-width="1.2"/>
+<rect x="815" y="445" width="275" height="26" fill="#d5e8d4" stroke="#82b366" stroke-width="1.2"/>
+<text x="952.5" y="462.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">user_browsing_history</text>
+<text x="824.0" y="487.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="824.0" y="505.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id (UNIQUE pair)</text>
+<text x="824.0" y="522.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK product_id (UNIQUE pair)</text>
+<text x="824.0" y="540.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">view_count (INT)</text>
+<text x="824.0" y="557.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">dwell_seconds (INT)</text>
+<text x="824.0" y="575.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">last_viewed_at</text>
+<rect x="815" y="640" width="275" height="176.0" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<rect x="815" y="640" width="275" height="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="952.5" y="657.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">reviews</text>
+<text x="824.0" y="682.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="824.0" y="700.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK product_id</text>
+<text x="824.0" y="717.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id (NULL = Guest)</text>
+<text x="824.0" y="735.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">name, email, phone</text>
+<text x="824.0" y="752.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">rating (1–5)</text>
+<text x="824.0" y="770.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">comment (TEXT)</text>
+<text x="824.0" y="787.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">status: pending|approved|rejected</text>
+<text x="824.0" y="805.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">created_at, updated_at</text>
+<rect x="1215" y="95" width="315" height="228.5" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<rect x="1215" y="95" width="315" height="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="1372.5" y="112.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">products</text>
+<text x="1224.0" y="137.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="1224.0" y="155.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">name, brand, category</text>
+<text x="1224.0" y="172.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">price, old_price, discount</text>
+<text x="1224.0" y="190.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">image, description</text>
+<text x="1224.0" y="207.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">ram (GB), storage (GB)</text>
+<text x="1224.0" y="225.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">specs (JSON)</text>
+<text x="1224.0" y="242.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">rating, hot, best_selling</text>
+<text x="1224.0" y="260.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">view_count (INT)</text>
+<text x="1224.0" y="277.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">stock, total_stock (INT)</text>
+<text x="1224.0" y="295.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">is_active (TINYINT)</text>
+<text x="1224.0" y="312.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">created_at, updated_at</text>
+<rect x="1215" y="445" width="315" height="193.5" fill="#ffffff" stroke="#6c8ebf" stroke-width="1.2"/>
+<rect x="1215" y="445" width="315" height="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.2"/>
+<text x="1372.5" y="462.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">accessories</text>
+<text x="1224.0" y="487.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">PK id (BIGINT)</text>
+<text x="1224.0" y="505.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">name, type, brand</text>
+<text x="1224.0" y="522.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">compatible (VARCHAR)</text>
+<text x="1224.0" y="540.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">price, old_price</text>
+<text x="1224.0" y="557.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">image, description</text>
+<text x="1224.0" y="575.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">rating (FLOAT)</text>
+<text x="1224.0" y="592.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">stock (INT)</text>
+<text x="1224.0" y="610.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">is_active (TINYINT)</text>
+<text x="1224.0" y="627.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">created_at, updated_at</text>
+<path d="M 1215 720 L 1518 720 L 1530 732 L 1530 850 L 1215 850 Z" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2"/>
+<polyline points="1518,720 1518,732 1530,732" fill="none" stroke="#d6b656" stroke-width="1.2"/>
+<text x="1370.5" y="753.6" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">Chú thích màu bảng ERD:</text>
+<text x="1370.5" y="767.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">• Xanh dương (7 bảng): Lõi TMĐT</text>
+<text x="1370.5" y="781.8" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">  (users, products, accessories, orders,</text>
+<text x="1370.5" y="795.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">  order_items, reviews, settings)</text>
+<text x="1370.5" y="810.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">• Xanh lá (6 bảng): Giỏ hàng DB &amp;</text>
+<text x="1370.5" y="824.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">  Cá nhân hóa AI (cart_items, user_*)</text>
+<polyline points="415.0,165.0 320.0,165.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="407" y1="160" x2="407" y2="170" stroke="#555555" stroke-width="1.2"/>
+<line x1="411.0" y1="160" x2="411.0" y2="170" stroke="#555555" stroke-width="1.2"/>
+<line x1="328" y1="160" x2="328" y2="170" stroke="#555555" stroke-width="1.2"/>
+<line x1="324.0" y1="160" x2="324.0" y2="170" stroke="#555555" stroke-width="1.2"/>
+<polyline points="415.0,215.0 370.0,215.0 370.0,375.0 320.0,375.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="407" y1="210" x2="407" y2="220" stroke="#555555" stroke-width="1.2"/>
+<line x1="411.0" y1="210" x2="411.0" y2="220" stroke="#555555" stroke-width="1.2"/>
+<line x1="330" y1="375" x2="320" y2="369" stroke="#555555" stroke-width="1.2"/>
+<line x1="330" y1="375" x2="320" y2="381" stroke="#555555" stroke-width="1.2"/>
+<line x1="330" y1="370" x2="330" y2="380" stroke="#555555" stroke-width="1.2"/>
+<polyline points="415.0,250.0 350.0,250.0 350.0,575.0 320.0,575.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="407" y1="245" x2="407" y2="255" stroke="#555555" stroke-width="1.2"/>
+<line x1="411.0" y1="245" x2="411.0" y2="255" stroke="#555555" stroke-width="1.2"/>
+<line x1="330" y1="575" x2="320" y2="569" stroke="#555555" stroke-width="1.2"/>
+<line x1="330" y1="575" x2="320" y2="581" stroke="#555555" stroke-width="1.2"/>
+<line x1="330" y1="570" x2="330" y2="580" stroke="#555555" stroke-width="1.2"/>
+<line x1="552.0" y1="306.0" x2="552.0" y2="390.0" stroke="#555555" stroke-width="1.2"/>
+<line x1="547" y1="314.0" x2="557" y2="314.0" stroke="#555555" stroke-width="1.2"/>
+<line x1="552" y1="380" x2="546" y2="390" stroke="#555555" stroke-width="1.2"/>
+<line x1="552" y1="380" x2="558" y2="390" stroke="#555555" stroke-width="1.2"/>
+<line x1="552.0" y1="618.5" x2="552.0" y2="720.0" stroke="#555555" stroke-width="1.2"/>
+<line x1="547" y1="626.5" x2="557" y2="626.5" stroke="#555555" stroke-width="1.2"/>
+<line x1="552" y1="710" x2="546" y2="720" stroke="#555555" stroke-width="1.2"/>
+<line x1="552" y1="710" x2="558" y2="720" stroke="#555555" stroke-width="1.2"/>
+<polyline points="690.0,145.0 815.0,145.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="698" y1="140" x2="698" y2="150" stroke="#555555" stroke-width="1.2"/>
+<line x1="694.0" y1="140" x2="694.0" y2="150" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="145" x2="815" y2="139" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="145" x2="815" y2="151" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="140" x2="805" y2="150" stroke="#555555" stroke-width="1.2"/>
+<polyline points="690.0,190.0 765.0,190.0 765.0,340.0 815.0,340.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="698" y1="185" x2="698" y2="195" stroke="#555555" stroke-width="1.2"/>
+<line x1="694.0" y1="185" x2="694.0" y2="195" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="340" x2="815" y2="334" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="340" x2="815" y2="346" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="335" x2="805" y2="345" stroke="#555555" stroke-width="1.2"/>
+<polyline points="690.0,230.0 745.0,230.0 745.0,505.0 815.0,505.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="698" y1="225" x2="698" y2="235" stroke="#555555" stroke-width="1.2"/>
+<line x1="694.0" y1="225" x2="694.0" y2="235" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="505" x2="815" y2="499" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="505" x2="815" y2="511" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="500" x2="805" y2="510" stroke="#555555" stroke-width="1.2"/>
+<polyline points="690.0,270.0 725.0,270.0 725.0,705.0 815.0,705.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="698" y1="265" x2="698" y2="275" stroke="#555555" stroke-width="1.2"/>
+<line x1="694.0" y1="265" x2="694.0" y2="275" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="705" x2="815" y2="699" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="705" x2="815" y2="711" stroke="#555555" stroke-width="1.2"/>
+<line x1="805" y1="700" x2="805" y2="710" stroke="#555555" stroke-width="1.2"/>
+<polyline points="1215.0,155.0 1090.0,155.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="1207" y1="150" x2="1207" y2="160" stroke="#555555" stroke-width="1.2"/>
+<line x1="1211.0" y1="150" x2="1211.0" y2="160" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="155" x2="1090" y2="149" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="155" x2="1090" y2="161" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="150" x2="1100" y2="160" stroke="#555555" stroke-width="1.2"/>
+<polyline points="1215.0,200.0 1165.0,200.0 1165.0,355.0 1090.0,355.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="1207" y1="195" x2="1207" y2="205" stroke="#555555" stroke-width="1.2"/>
+<line x1="1211.0" y1="195" x2="1211.0" y2="205" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="355" x2="1090" y2="349" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="355" x2="1090" y2="361" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="350" x2="1100" y2="360" stroke="#555555" stroke-width="1.2"/>
+<polyline points="1215.0,245.0 1145.0,245.0 1145.0,520.0 1090.0,520.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="1207" y1="240" x2="1207" y2="250" stroke="#555555" stroke-width="1.2"/>
+<line x1="1211.0" y1="240" x2="1211.0" y2="250" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="520" x2="1090" y2="514" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="520" x2="1090" y2="526" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="515" x2="1100" y2="525" stroke="#555555" stroke-width="1.2"/>
+<polyline points="1215.0,290.0 1125.0,290.0 1125.0,695.0 1090.0,695.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="1207" y1="285" x2="1207" y2="295" stroke="#555555" stroke-width="1.2"/>
+<line x1="1211.0" y1="285" x2="1211.0" y2="295" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="695" x2="1090" y2="689" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="695" x2="1090" y2="701" stroke="#555555" stroke-width="1.2"/>
+<line x1="1100" y1="690" x2="1100" y2="700" stroke="#555555" stroke-width="1.2"/>
+<polyline points="1215.0,330.0 1178.0,330.0 1178.0,920.0 552.0,920.0 552.0,861.0" fill="none" stroke="#555555" stroke-width="1.2"/>
+<line x1="1207" y1="325" x2="1207" y2="335" stroke="#555555" stroke-width="1.2"/>
+<line x1="1211.0" y1="325" x2="1211.0" y2="335" stroke="#555555" stroke-width="1.2"/>
+<line x1="552" y1="871.0" x2="546" y2="861.0" stroke="#555555" stroke-width="1.2"/>
+<line x1="552" y1="871.0" x2="558" y2="861.0" stroke="#555555" stroke-width="1.2"/>
+<text x="45.0" y="972.8" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#555555" text-anchor="start">Quan hệ chính: users 1–1 user_preferences | users 1–N orders, cart_items, reviews, user_addresses, user_wishlists, user_browsing_history, user_notifications</text>
+<text x="45.0" y="986.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#555555" text-anchor="start">orders 1–N order_items | products 1–N order_items, cart_items, reviews, user_wishlists, user_browsing_history</text>
+</svg>

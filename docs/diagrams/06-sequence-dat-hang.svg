@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="920" viewBox="0 0 1380 920">
+  <defs>
+    <marker id="arrowSolid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#333333"/></marker>
+    <marker id="arrowOpen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#555555" stroke-width="1.4"/></marker>
+    <marker id="arrowOpenDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#333333" stroke-width="1.4"/></marker>
+    <marker id="arrowReturn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#888888" stroke-width="1.3"/></marker>
+    <marker id="genTriangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><polygon points="1,1 11,6 1,11" fill="#ffffff" stroke="#333333" stroke-width="1.4"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1380" height="920" fill="#ffffff"/>
+<text x="36.0" y="43.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="22" fill="#1a1a1a" text-anchor="start" font-weight="bold">Đặt hàng</text>
+<rect x="50.0" y="68" width="120" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="110.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">«actor»</text>
+<text x="110.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">Khách hàng</text>
+<line x1="110" y1="116" x2="110" y2="885" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="257.5" y="68" width="135" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="325.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">Trang Checkout</text>
+<text x="325.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">(checkout.js)</text>
+<line x1="325" y1="116" x2="325" y2="885" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="477.5" y="68" width="125" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="540.0" y="96.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">orderController</text>
+<line x1="540" y1="116" x2="540" y2="885" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="702.5" y="68" width="125" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="765.0" y="96.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">orderService</text>
+<line x1="765" y1="116" x2="765" y2="885" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="932.5" y="68" width="145" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="1005.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">orderRepository</text>
+<text x="1005.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">&amp; vietqrUtil</text>
+<line x1="1005" y1="116" x2="1005" y2="885" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="1190.0" y="68" width="130" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="1255.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">MySQL</text>
+<text x="1255.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">(Sequelize)</text>
+<line x1="1255" y1="116" x2="1255" y2="885" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="319" y="150" width="12" height="695" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="534" y="200" width="12" height="600" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="759" y="245" width="12" height="515" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="999" y="330" width="12" height="255" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="1249" y="365" width="12" height="60" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="1249" y="465" width="12" height="90" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="999" y="615" width="12" height="60" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="60.0" y="136.0" width="314.9" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="116.0" y1="155.0" x2="319.0" y2="155.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="217.5" y="148.8" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">nhập thông tin nhận hàng, chọn PTTT, bấm &quot;Đặt hàng&quot;</text>
+<rect x="269.1" y="186.0" width="326.8" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="331.0" y1="205.0" x2="534.0" y2="205.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="432.5" y="198.8" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">POST /api/orders (Bearer token, items, paymentMethod)</text>
+<rect x="548.5" y="231.0" width="208.0" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="546.0" y1="250.0" x2="759.0" y2="250.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="652.5" y="243.8" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">createOrder(orderPayload, userId)</text>
+<polyline points="771.0,275.0 807.0,275.0 807.0,301.0 771.0,301.0" fill="none" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<rect x="813.0" y="272.0" width="180.1" height="32.0" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<text x="817.0" y="285.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#1a1a1a" text-anchor="start">tính subtotal, discount, total</text>
+<text x="817.0" y="298.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#1a1a1a" text-anchor="start">&amp; sinh mã đơn THT...</text>
+<rect x="781.0" y="316.0" width="208.0" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="771.0" y1="335.0" x2="999.0" y2="335.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="885.0" y="328.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">createWithItems(orderData, items)</text>
+<rect x="954.7" y="353.0" width="350.6" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="1011.0" y1="372.0" x2="1249.0" y2="372.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="1130.0" y="365.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">BEGIN TRANSACTION; SELECT products/accessories FOR UPDATE</text>
+<rect x="987.9" y="399.0" width="284.2" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="1249.0" y1="418.0" x2="1011.0" y2="418.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="1130.0" y="411.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">bản ghi &amp; stock hiện tại (kiểm tra stock &gt;= qty)</text>
+<rect x="954.7" y="453.0" width="350.6" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="1011.0" y1="472.0" x2="1249.0" y2="472.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="1130.0" y="465.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">UPDATE stock = stock - qty (set is_active=0 nếu hết hàng)</text>
+<rect x="1005.2" y="496.0" width="249.6" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="1011.0" y1="515.0" x2="1249.0" y2="515.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="1130.0" y="508.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">INSERT INTO orders &amp; order_items; COMMIT</text>
+<rect x="1090.0" y="531.0" width="80.0" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="1249.0" y1="550.0" x2="1011.0" y2="550.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="1130.0" y="543.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">createdOrder</text>
+<rect x="845.0" y="561.0" width="80.0" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="999.0" y1="580.0" x2="771.0" y2="580.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="885.0" y="573.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">createdOrder</text>
+<rect x="700.8" y="603.0" width="368.4" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="771.0" y1="622.0" x2="999.0" y2="622.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="885.0" y="615.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">generateOrderVietQr(total, code, method) [nếu VietQR / MoMo]</text>
+<rect x="759.9" y="649.0" width="250.1" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="999.0" y1="668.0" x2="771.0" y2="668.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="885.0" y="661.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">qrData (chuỗi EMVCo NAPAS + ảnh QR Base64)</text>
+<polyline points="771.0,695.0 807.0,695.0 807.0,721.0 771.0,721.0" fill="none" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<rect x="813.0" y="692.0" width="185.8" height="32.0" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<text x="817.0" y="705.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#1a1a1a" text-anchor="start">emitAdminEvent(&#x27;order_created&#x27;)</text>
+<text x="817.0" y="718.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#1a1a1a" text-anchor="start">qua SSE Admin</text>
+<rect x="564.3" y="736.0" width="176.4" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="759.0" y1="755.0" x2="546.0" y2="755.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="652.5" y="748.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">enrichedOrder (kèm qrPayment)</text>
+<rect x="307.4" y="776.0" width="250.1" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="534.0" y1="795.0" x2="331.0" y2="795.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="432.5" y="788.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">201 Created { success: true, data: order }</text>
+<rect x="61.2" y="821.0" width="312.5" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="319.0" y1="840.0" x2="116.0" y2="840.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="217.5" y="833.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">chuyển sang order-success.html (hiện mã đơn &amp; VietQR)</text>
+</svg>

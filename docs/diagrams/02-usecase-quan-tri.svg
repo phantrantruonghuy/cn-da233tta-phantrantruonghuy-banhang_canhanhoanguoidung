@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1060" viewBox="0 0 1280 1060">
+  <defs>
+    <marker id="arrowSolid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#333333"/></marker>
+    <marker id="arrowOpen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#555555" stroke-width="1.4"/></marker>
+    <marker id="arrowOpenDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#333333" stroke-width="1.4"/></marker>
+    <marker id="arrowReturn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#888888" stroke-width="1.3"/></marker>
+    <marker id="genTriangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><polygon points="1,1 11,6 1,11" fill="#ffffff" stroke="#333333" stroke-width="1.4"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1280" height="1060" fill="#ffffff"/>
+<text x="36.0" y="43.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="22" fill="#1a1a1a" text-anchor="start" font-weight="bold">Quản trị viên</text>
+<rect x="235" y="68" width="1005" height="960" fill="#ffffff" stroke="#444444" stroke-width="1.3"/>
+<text x="737.5" y="99.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="15" fill="#1a1a1a" text-anchor="middle" font-weight="bold">Hệ thống TH Tech – Trang quản trị</text>
+<text x="805.0" y="126.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#333333" text-anchor="start" font-style="italic">Mọi chức năng quản trị yêu cầu đăng nhập với vai trò admin</text>
+<text x="805.0" y="141.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#333333" text-anchor="start" font-style="italic">(Google cá nhân trong ADMIN_GOOGLE_EMAILS hoặc tài khoản quản trị).</text>
+<g transform="translate(105,540)">
+  <circle cx="0" cy="-28" r="10" fill="#ffffff" stroke="#333333" stroke-width="1.4"/>
+  <line x1="0" y1="-18" x2="0" y2="12" stroke="#333333" stroke-width="1.4"/>
+  <line x1="-16" y1="-8" x2="16" y2="-8" stroke="#333333" stroke-width="1.4"/>
+  <line x1="0" y1="12" x2="-13" y2="34" stroke="#333333" stroke-width="1.4"/>
+  <line x1="0" y1="12" x2="13" y2="34" stroke="#333333" stroke-width="1.4"/>
+</g>
+<text x="105.0" y="594.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle" font-weight="bold">Quản trị viên</text>
+<line x1="123.0" y1="540.0" x2="357.4" y2="171.2" stroke="#444444" stroke-width="1.1"/>
+<line x1="123.0" y1="540.0" x2="344.0" y2="260.5" stroke="#444444" stroke-width="1.1"/>
+<line x1="123.0" y1="540.0" x2="329.1" y2="348.3" stroke="#444444" stroke-width="1.1"/>
+<line x1="123.0" y1="540.0" x2="311.6" y2="462.7" stroke="#444444" stroke-width="1.1"/>
+<line x1="123.0" y1="540.0" x2="308.0" y2="574.7" stroke="#444444" stroke-width="1.1"/>
+<line x1="123.0" y1="540.0" x2="315.0" y2="645.6" stroke="#444444" stroke-width="1.1"/>
+<line x1="123.0" y1="540.0" x2="327.0" y2="719.5" stroke="#444444" stroke-width="1.1"/>
+<line x1="123.0" y1="540.0" x2="341.7" y2="805.1" stroke="#444444" stroke-width="1.1"/>
+<line x1="123.0" y1="540.0" x2="356.5" y2="902.0" stroke="#444444" stroke-width="1.1"/>
+<line x1="780.8" y1="195.1" x2="582.3" y2="151.1" stroke="#555555" stroke-width="1.15" stroke-dasharray="5,4" marker-end="url(#arrowOpen)"/>
+<rect x="650.5" y="156.1" width="62.0" height="17" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="681.5" y="168.8" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="middle">«extend»</text>
+<line x1="780.2" y1="266.4" x2="582.8" y2="241.7" stroke="#555555" stroke-width="1.15" stroke-dasharray="5,4" marker-end="url(#arrowOpen)"/>
+<rect x="650.5" y="237.1" width="62.0" height="17" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="681.5" y="249.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="middle">«extend»</text>
+<line x1="780.0" y1="337.7" x2="583.0" y2="332.4" stroke="#555555" stroke-width="1.15" stroke-dasharray="5,4" marker-end="url(#arrowOpen)"/>
+<rect x="650.5" y="318.0" width="62.0" height="17" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="681.5" y="330.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="middle">«extend»</text>
+<line x1="780.8" y1="407.7" x2="582.3" y2="451.9" stroke="#555555" stroke-width="1.15" stroke-dasharray="5,4" marker-end="url(#arrowOpen)"/>
+<rect x="642.5" y="410.8" width="62.0" height="17" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="673.5" y="423.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="middle">«extend»</text>
+<line x1="780.1" y1="469.2" x2="582.9" y2="455.9" stroke="#555555" stroke-width="1.15" stroke-dasharray="5,4" marker-end="url(#arrowOpen)"/>
+<rect x="650.5" y="443.6" width="62.0" height="17" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="681.5" y="456.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="middle">«extend»</text>
+<line x1="782.0" y1="530.7" x2="581.1" y2="459.9" stroke="#555555" stroke-width="1.15" stroke-dasharray="5,4" marker-end="url(#arrowOpen)"/>
+<rect x="642.5" y="498.3" width="62.0" height="17" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="673.5" y="511.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="middle">«extend»</text>
+<line x1="582.4" y1="922.3" x2="777.6" y2="884.5" stroke="#555555" stroke-width="1.15" stroke-dasharray="5,4" marker-end="url(#arrowOpen)"/>
+<rect x="645.8" y="884.4" width="68.5" height="17" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="680.0" y="897.1" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="middle">«include»</text>
+<line x1="582.7" y1="927.1" x2="777.3" y2="956.1" stroke="#555555" stroke-width="1.15" stroke-dasharray="5,4" marker-end="url(#arrowOpen)"/>
+<rect x="645.8" y="942.6" width="68.5" height="17" rx="2" fill="#ffffff" fill-opacity="0.92"/>
+<text x="680.0" y="955.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="middle">«include»</text>
+<ellipse cx="445" cy="148" rx="138" ry="30" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="445.0" y="144.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Đăng nhập quản trị</text>
+<text x="445.0" y="159.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">(Google cá nhân / Tài khoản)</text>
+<ellipse cx="445" cy="240" rx="138" ry="30" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="445.0" y="236.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Xem dashboard doanh thu,</text>
+<text x="445.0" y="251.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">đơn hàng, sản phẩm bán chạy</text>
+<ellipse cx="445" cy="332" rx="138" ry="30" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="445.0" y="328.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Quản lý điện thoại &amp;</text>
+<text x="445.0" y="343.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">phụ kiện (CRUD)</text>
+<ellipse cx="445" cy="455" rx="138" ry="30" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="445.0" y="459.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Quản lý đơn hàng</text>
+<ellipse cx="445" cy="578" rx="138" ry="28" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="445.0" y="582.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Quản lý khách hàng</text>
+<ellipse cx="445" cy="655" rx="138" ry="28" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="445.0" y="659.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Kiểm duyệt đánh giá sản phẩm</text>
+<ellipse cx="445" cy="735" rx="138" ry="30" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="445.0" y="731.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Quản lý cấu hình cửa hàng</text>
+<text x="445.0" y="746.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">&amp; giao diện (Settings)</text>
+<ellipse cx="445" cy="825" rx="138" ry="30" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="445.0" y="821.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Nhận thông báo đơn hàng &amp;</text>
+<text x="445.0" y="836.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">thanh toán Real-time (SSE)</text>
+<ellipse cx="445" cy="925" rx="138" ry="30" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="445.0" y="921.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Giám sát hệ thống gợi ý AI</text>
+<text x="445.0" y="936.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">(Recommendation Engine)</text>
+<ellipse cx="925" cy="198" rx="145" ry="28" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="925.0" y="194.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Cấu hình Google OAuth</text>
+<text x="925.0" y="209.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">&amp; Whitelist Email Admin</text>
+<ellipse cx="925" cy="268" rx="145" ry="28" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="925.0" y="264.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Xem thống kê doanh thu</text>
+<text x="925.0" y="279.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">theo thời gian</text>
+<ellipse cx="925" cy="338" rx="145" ry="28" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="925.0" y="334.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Upload ảnh, cập nhật giá KM</text>
+<text x="925.0" y="349.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">&amp; quản lý tồn kho (stock)</text>
+<ellipse cx="925" cy="405" rx="145" ry="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="925.0" y="409.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Cập nhật trạng thái đơn</text>
+<ellipse cx="925" cy="470" rx="145" ry="26" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.3"/>
+<text x="925.0" y="474.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Xác nhận thanh toán VietQR thủ công</text>
+<ellipse cx="925" cy="535" rx="145" ry="26" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="925.0" y="539.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Hoàn tiền &amp; hủy đơn (refund-cancel)</text>
+<ellipse cx="925" cy="882" rx="148" ry="28" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="925.0" y="878.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Xem tổng quan 3 bộ lọc</text>
+<text x="925.0" y="893.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">(Popularity, Content, Collaborative)</text>
+<ellipse cx="925" cy="958" rx="148" ry="28" fill="#d5e8d4" stroke="#82b366" stroke-width="1.3"/>
+<text x="925.0" y="954.5" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">Mô phỏng gợi ý cá nhân hóa</text>
+<text x="925.0" y="969.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="12" fill="#1a1a1a" text-anchor="middle">theo từng User</text>
+</svg>

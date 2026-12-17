@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1380" height="990" viewBox="0 0 1380 990">
+  <defs>
+    <marker id="arrowSolid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="#333333"/></marker>
+    <marker id="arrowOpen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#555555" stroke-width="1.4"/></marker>
+    <marker id="arrowOpenDark" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#333333" stroke-width="1.4"/></marker>
+    <marker id="arrowReturn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#888888" stroke-width="1.3"/></marker>
+    <marker id="genTriangle" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><polygon points="1,1 11,6 1,11" fill="#ffffff" stroke="#333333" stroke-width="1.4"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1380" height="990" fill="#ffffff"/>
+<text x="36.0" y="43.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="22" fill="#1a1a1a" text-anchor="start" font-weight="bold">Thanh toán chuyển khoản VietQR tự động qua SePay / Casso</text>
+<rect x="47.5" y="68" width="115" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="105.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">«actor»</text>
+<text x="105.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">Khách hàng</text>
+<line x1="105" y1="116" x2="105" y2="955" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="257.5" y="68" width="145" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="330.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">Trang Order Success</text>
+<text x="330.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">(order-success.js)</text>
+<line x1="330" y1="116" x2="330" y2="955" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="507.5" y="68" width="145" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="580.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">Backend</text>
+<text x="580.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">(orderService)</text>
+<line x1="580" y1="116" x2="580" y2="955" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="752.5" y="68" width="125" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="815.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">Ngân hàng /</text>
+<text x="815.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">Ví MoMo</text>
+<line x1="815" y1="116" x2="815" y2="955" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="970.0" y="68" width="130" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="1035.0" y="96.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">SePay / Casso</text>
+<line x1="1035" y1="116" x2="1035" y2="955" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="1192.5" y="68" width="135" height="48" fill="#ffffff" stroke="#333333" stroke-width="1.2"/>
+<text x="1260.0" y="88.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">MySQL &amp; SSE</text>
+<text x="1260.0" y="103.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1a1a1a" text-anchor="middle">(Sequelize)</text>
+<line x1="1260" y1="116" x2="1260" y2="955" stroke="#666666" stroke-width="1.1" stroke-dasharray="4,4"/>
+<rect x="574" y="290" width="12" height="455" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="1254" y="400" width="12" height="65" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="1254" y="610" width="12" height="80" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="574" y="805" width="12" height="70" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="324" y="800" width="12" height="120" fill="#ffffff" stroke="#333333" stroke-width="1.1"/>
+<rect x="49.9" y="136.0" width="335.2" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="324.0" y1="155.0" x2="111.0" y2="155.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="217.5" y="148.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">hiển thị VietQR động (số tiền + nội dung THT..., hạn 15p)</text>
+<rect x="368.9" y="181.0" width="182.1" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="111.0" y1="200.0" x2="809.0" y2="200.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="460.0" y="193.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">quét QR, xác nhận chuyển khoản</text>
+<rect x="848.1" y="226.0" width="153.8" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="821.0" y1="245.0" x2="1029.0" y2="245.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="925.0" y="238.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">biến động số dư tài khoản</text>
+<rect x="623.3" y="276.0" width="368.4" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="1029.0" y1="295.0" x2="586.0" y2="295.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="807.5" y="288.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">POST /api/orders/webhook/sepay (hoặc /casso) + Secret Header</text>
+<polyline points="586.0,314.0 622.0,314.0 622.0,340.0 586.0,340.0" fill="none" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<rect x="628.0" y="311.0" width="236.8" height="32.0" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<text x="632.0" y="324.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#1a1a1a" text-anchor="start">_verifyWebhookSecret() (timingSafeEqual)</text>
+<text x="632.0" y="337.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#1a1a1a" text-anchor="start">&amp; lọc giao dịch tiền vào (in)</text>
+<polyline points="586.0,356.0 622.0,356.0 622.0,382.0 586.0,382.0" fill="none" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<rect x="628.0" y="353.0" width="185.8" height="32.0" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<text x="632.0" y="366.0" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#1a1a1a" text-anchor="start">_extractOrderCodeFromTransfer()</text>
+<text x="632.0" y="379.4" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#1a1a1a" text-anchor="start">-&gt; tách mã đơn THT...</text>
+<rect x="753.6" y="391.0" width="332.8" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="586.0" y1="410.0" x2="1254.0" y2="410.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="920.0" y="403.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">findByIdOrCode(orderCode) &amp; kiểm tra chống trùng Mã GD</text>
+<rect x="792.1" y="439.0" width="255.8" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="1254.0" y1="458.0" x2="586.0" y2="458.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="920.0" y="451.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">order (total, payment_status, status, note)</text>
+<path d="M 622 488 L 1000 488 L 1012 500 L 1012 530 L 622 530 Z" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2"/>
+<polyline points="1000,488 1000,500 1012,500" fill="none" stroke="#d6b656" stroke-width="1.2"/>
+<text x="815.0" y="512.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">Đủ tiền (received &gt;= total): payment_status = paid, status = processing</text>
+<path d="M 622 542 L 1000 542 L 1012 554 L 1012 584 L 622 584 Z" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2"/>
+<polyline points="1000,542 1000,554 1012,554" fill="none" stroke="#d6b656" stroke-width="1.2"/>
+<text x="815.0" y="566.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">Thiếu tiền (received &lt; total): giữ pending + ghi cảnh báo + SSE Admin</text>
+<rect x="735.8" y="599.0" width="368.4" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="586.0" y1="618.0" x2="1254.0" y2="618.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="920.0" y="611.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">confirmPayment(paid, processing) + INSERT user_notifications</text>
+<rect x="768.5" y="636.0" width="303.1" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="586.0" y1="655.0" x2="1254.0" y2="655.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="920.0" y="648.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">emitAdminEvent(&#x27;payment_confirmed&#x27;) qua SSE Admin</text>
+<rect x="880.0" y="666.0" width="80.0" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="1254.0" y1="685.0" x2="586.0" y2="685.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="920.0" y="678.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">updatedOrder</text>
+<rect x="707.9" y="719.0" width="199.1" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="586.0" y1="738.0" x2="1029.0" y2="738.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="807.5" y="731.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">200 OK { success: true, matched }</text>
+<path d="M 365 760 L 498 760 L 510 772 L 510 794 L 365 794 Z" fill="#fff2cc" stroke="#d6b656" stroke-width="1.2"/>
+<polyline points="498,760 498,772 510,772" fill="none" stroke="#d6b656" stroke-width="1.2"/>
+<text x="435.5" y="780.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">Polling mỗi 3 giây</text>
+<rect x="342.1" y="799.0" width="225.8" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="336.0" y1="818.0" x2="574.0" y2="818.0" stroke="#222222" stroke-width="1.2" marker-end="url(#arrowSolid)"/>
+<text x="455.0" y="811.9" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="11" fill="#1a1a1a" text-anchor="middle">GET /api/orders/:code/payment-status</text>
+<rect x="276.1" y="849.0" width="357.9" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="574.0" y1="868.0" x2="336.0" y2="868.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="455.0" y="861.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">{ isPaid: true, paymentStatus: &quot;paid&quot;, status: &quot;processing&quot; }</text>
+<rect x="69.8" y="893.0" width="295.5" height="16" rx="2" fill="#ffffff" fill-opacity="0.94"/>
+<line x1="324.0" y1="912.0" x2="111.0" y2="912.0" stroke="#888888" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrowReturn)"/>
+<text x="217.5" y="905.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#777777" text-anchor="middle">hiển thị &quot;Thanh toán thành công!&quot; &amp; dừng đếm ngược</text>
+</svg>
