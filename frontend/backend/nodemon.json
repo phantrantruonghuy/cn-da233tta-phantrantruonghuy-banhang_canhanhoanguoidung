@@ -1,6 +1,0 @@
-{
-  "watch": ["src"],
-  "ext": "js,json",
-  "ignore": ["src/uploads/*", "logs/*", "tests/*"],
-  "exec": "node src/server.js"
-}

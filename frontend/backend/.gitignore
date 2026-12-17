@@ -1,9 +1,0 @@
-node_modules/
-.env
-logs/*.log
-src/uploads/*
-!src/uploads/.gitkeep
-coverage/
-.DS_Store
-*.seed.sql
-dist/

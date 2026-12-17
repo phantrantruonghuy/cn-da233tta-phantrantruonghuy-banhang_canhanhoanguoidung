@@ -15,7 +15,6 @@
 7. [Danh sách RESTful API Endpoints](#-danh-sách-restful-api-endpoints)
 8. [Hướng dẫn cài đặt & Khởi chạy](#-hướng-dẫn-cài-đặt--khởi-chạy)
 9. [Tài khoản dùng thử (Seed Data)](#-tài-khoản-dùng-thử-seed-data)
-10. [Tài liệu chi tiết từng phân hệ](#-tài-liệu-chi-tiết-từng-phân-hệ)
 
 ---
 
@@ -67,9 +66,6 @@ Database MySQL (phone_store_db - 12 Bảng)
 * **UI Framework & Thư viện**: Bootstrap 5.3.0, Font Awesome 6.4.0, Swiper.js 10
 * **Kiến trúc Client**: Tách biệt tầng giao tiếp API (`js/services/http-client.js`, `auth.service.js`, `product.service.js`, `personalization.service.js`, `order.service.js`,...), các Component dùng chung (`header.js`, `footer.js`, `product-cards.js`) và logic từng trang (`js/pages/`).
 
-### 3. Công cụ Phân tích & Thiết kế hệ thống (`backend/database/powerdesigner/`)
-* Bộ script SQL & VBScript tự động sinh mô hình **ERD 12 bảng (PDM)**, **Use Case Diagram** và **Activity Diagram (OOM)** trực tiếp trong phần mềm **SAP/Sybase PowerDesigner**.
-
 ---
 
 ## 📁 Cấu trúc thư mục dự án
@@ -80,7 +76,6 @@ DoAnChuyenNganh_2027/
 │   ├── database/
 │   │   ├── database.sql                    # File SQL hợp nhất khởi tạo toàn bộ 12 bảng
 │   │   ├── migrations/                     # Các file SQL migration theo giai đoạn
-│   │   ├── powerdesigner/                  # Script tự động vẽ ERD, UseCase, Activity trên PowerDesigner
 │   │   └── seeders/
 │   │       └── initial.seeder.js           # Dữ liệu mẫu (User, Admin, Sản phẩm, Phụ kiện, Cá nhân hóa)
 │   ├── scripts/
@@ -101,7 +96,6 @@ DoAnChuyenNganh_2027/
 │   │   └── server.js                       # Entry point khởi chạy HTTP Server & kết nối MySQL
 │   ├── tests/                              # Unit test & Integration test (Jest / Supertest)
 │   ├── .env.example                        # File mẫu cấu hình biến môi trường
-│   ├── Dockerfile                          # Cấu hình đóng gói Docker cho Backend
 │   └── package.json
 │
 ├── frontend/                               # PHÂN HỆ FRONTEND (Client & Admin UI)
@@ -257,12 +251,4 @@ Sau khi chạy lệnh `npm run db:seed`, bạn có thể đăng nhập bằng c�
 |---|---|---|---|---|
 | **Quản trị viên (Admin)** | `admin@thegioididong.com` | `0900000000` | `admin123` | `frontend/admin/login.html` |
 | **Khách hàng (User)** | `khachhang@gmail.com` | `0987654321` | `user123` | `frontend/pages/login.html` |
-
----
-
-## 📚 Tài liệu chi tiết từng phân hệ
-
-Để xem hướng dẫn chuyên sâu cho từng phần, vui lòng tham khảo thêm:
-* 📖 [Tài liệu chi tiết Backend (`backend/README.md`)](./backend/README.md)
-* 📖 [Tài liệu chi tiết Frontend (`frontend/README.md`)](./frontend/README.md)
 
