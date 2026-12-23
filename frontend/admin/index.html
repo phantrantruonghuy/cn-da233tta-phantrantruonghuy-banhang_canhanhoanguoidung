@@ -39,6 +39,11 @@
                         <i class="fas fa-home"></i> Dashboard
                     </a>
                 </li>
+                <li>
+                    <a href="#product-stats" onclick="showSection('product-stats')">
+                        <i class="fas fa-ranking-star"></i> Thống kê sản phẩm
+                    </a>
+                </li>
                 
                 <!-- NHÓM 2: SẢN PHẨM & KHO HÀNG -->
                 <li class="sidebar-heading">
@@ -326,9 +331,9 @@
                         </div>
                     </div>
                     
-                    <!-- Charts Row 1: Doanh thu & Đơn hàng -->
+                    <!-- Charts Row 1: Doanh thu -->
                     <div class="row g-4 mb-4">
-                        <div class="col-lg-8 col-md-12">
+                        <div class="col-12">
                             <div class="chart-container">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <h5><i class="fas fa-chart-line me-2"></i>Biểu đồ doanh thu</h5>
@@ -345,23 +350,15 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+                    
+                    <!-- Charts Row 2: Đơn hàng theo trạng thái, Danh mục, Thương hiệu -->
+                    <div class="row g-4 mb-4">
                         <div class="col-lg-4 col-md-12">
                             <div class="chart-container">
                                 <h5><i class="fas fa-chart-pie me-2"></i>Đơn hàng theo trạng thái</h5>
                                 <div class="chart-wrapper">
                                     <canvas id="orderStatusChart"></canvas>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Charts Row 2: 3 Cột: Top Bán chạy, Cơ cấu theo Danh mục, Thương hiệu -->
-                    <div class="row g-4 mb-4">
-                        <div class="col-lg-4 col-md-12">
-                            <div class="chart-container">
-                                <h5><i class="fas fa-chart-bar me-2"></i>Top 10 sản phẩm bán chạy</h5>
-                                <div class="chart-wrapper">
-                                    <canvas id="topProductsChart"></canvas>
                                 </div>
                             </div>
                         </div>
@@ -433,6 +430,61 @@
                     </div>
                 </div>
                 
+                <!-- Thống kê sản phẩm: Bán chạy / Click nhiều / Xem nhiều -->
+                <div id="section-product-stats" class="content-section" style="display: none;">
+                    <div class="section-hero-banner banner-product-stats">
+                        <div>
+                            <span class="hero-eyebrow"><i class="fas fa-ranking-star me-1 text-warning"></i>Phân tích hành vi khách hàng</span>
+                            <h3>Thống kê sản phẩm</h3>
+                            <p>Xếp hạng sản phẩm bán chạy, được click nhiều và được xem lâu nhất từ dữ liệu thực</p>
+                        </div>
+                        <button class="btn btn-light fw-bold text-dark border shadow-sm" onclick="loadTopProductTables()">
+                            <i class="fas fa-sync me-1"></i>Làm mới dữ liệu
+                        </button>
+                    </div>
+
+                    <!-- 3 bảng xếp hạng sản phẩm (dữ liệu thực từ đơn hàng & lịch sử xem) -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-lg-4 col-md-12">
+                            <div class="chart-container top-rank-card">
+                                <h5><i class="fas fa-fire me-2 text-danger"></i>Top sản phẩm bán chạy</h5>
+                                <p class="text-muted small mb-2">Tổng số lượng đã bán (không tính đơn đã hủy)</p>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0">
+                                        <thead class="table-light"><tr><th>#</th><th>Sản phẩm</th><th class="text-end">Đã bán</th><th class="text-end">Đơn</th></tr></thead>
+                                        <tbody id="topBestSellingBody"><tr><td colspan="4" class="text-center text-muted">Đang tải...</td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-12">
+                            <div class="chart-container top-rank-card">
+                                <h5><i class="fas fa-mouse-pointer me-2 text-primary"></i>Top sản phẩm được click nhiều</h5>
+                                <p class="text-muted small mb-2">Số lần click mở trang chi tiết sản phẩm</p>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0">
+                                        <thead class="table-light"><tr><th>#</th><th>Sản phẩm</th><th class="text-end">Lượt click</th><th class="text-end">Khách</th></tr></thead>
+                                        <tbody id="topMostClickedBody"><tr><td colspan="4" class="text-center text-muted">Đang tải...</td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-12">
+                            <div class="chart-container top-rank-card">
+                                <h5><i class="fas fa-eye me-2 text-success"></i>Top sản phẩm được xem nhiều</h5>
+                                <p class="text-muted small mb-2">Tổng thời gian khách ở lại trang chi tiết</p>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0">
+                                        <thead class="table-light"><tr><th>#</th><th>Sản phẩm</th><th class="text-end">Thời gian xem</th><th class="text-end">Khách</th></tr></thead>
+                                        <tbody id="topMostViewedBody"><tr><td colspan="4" class="text-center text-muted">Đang tải...</td></tr></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
                 <!-- Products Section -->
                 <div id="section-products" class="content-section" style="display: none;">
                     <div class="section-hero-banner banner-products">
@@ -1994,9 +2046,9 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Backend API Services Layer -->
-    <script src="../js/services/api-bundle.js?v=20261209_promo10"></script>
+    <script src="../js/services/api-bundle.js?v=20261221_top_products"></script>
 
     <script src="../js/main.js?v=20261209_promo10"></script>
-    <script src="../js/pages/admin.js?v=20261210_order_split1"></script>
+    <script src="../js/pages/admin.js?v=20261221_product_stats"></script>
 </body>
 </html>

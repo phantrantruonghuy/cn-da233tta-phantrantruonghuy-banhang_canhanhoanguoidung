@@ -740,6 +740,71 @@ class AdminController {
         }
     }
 
+    /**
+     * Thống kê 3 bảng xếp hạng sản phẩm cho Dashboard:
+     * - bestSelling: tổng số lượng bán thực tế từ order_items (bỏ đơn đã hủy)
+     * - mostClicked: số lần click mở trang chi tiết (lấy max giữa products.view_count và tổng user_browsing_history.view_count)
+     * - mostViewed: tổng thời gian xem thực tế (user_browsing_history.dwell_seconds)
+     */
+    async getTopProducts(req, res, next) {
+        try {
+            const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
+            const sequelize = Order.sequelize;
+            const { QueryTypes } = require('sequelize');
+
+            const [bestSelling, mostClicked, mostViewed] = await Promise.all([
+                sequelize.query(`
+                    SELECT oi.product_id AS productId,
+                           COALESCE(p.name, MAX(oi.product_name)) AS name,
+                           COALESCE(p.image, MAX(oi.product_image)) AS image,
+                           SUM(oi.quantity) AS quantity,
+                           COUNT(DISTINCT oi.order_id) AS orders,
+                           SUM(COALESCE(oi.subtotal, oi.price * oi.quantity)) AS revenue
+                    FROM order_items oi
+                    JOIN orders o ON o.id = oi.order_id
+                    LEFT JOIN products p ON p.id = oi.product_id
+                    WHERE o.order_status <> :cancelled
+                    GROUP BY oi.product_id, p.name, p.image, CASE WHEN oi.product_id IS NULL THEN oi.product_name END
+                    ORDER BY quantity DESC, revenue DESC
+                    LIMIT :limit`,
+                    { replacements: { cancelled: 'cancelled', limit }, type: QueryTypes.SELECT }),
+                sequelize.query(`
+                    SELECT p.id AS productId, p.name, p.image,
+                           GREATEST(COALESCE(p.view_count, 0), COALESCE(h.clicks, 0)) AS clicks,
+                           COALESCE(h.users, 0) AS users
+                    FROM products p
+                    LEFT JOIN (
+                        SELECT product_id, SUM(view_count) AS clicks, COUNT(DISTINCT user_id) AS users
+                        FROM user_browsing_history GROUP BY product_id
+                    ) h ON h.product_id = p.id
+                    WHERE GREATEST(COALESCE(p.view_count, 0), COALESCE(h.clicks, 0)) > 0
+                    ORDER BY clicks DESC, users DESC
+                    LIMIT :limit`,
+                    { replacements: { limit }, type: QueryTypes.SELECT }),
+                sequelize.query(`
+                    SELECT p.id AS productId, p.name, p.image,
+                           SUM(h.dwell_seconds) AS dwellSeconds,
+                           COUNT(DISTINCT h.user_id) AS users
+                    FROM user_browsing_history h
+                    JOIN products p ON p.id = h.product_id
+                    GROUP BY p.id, p.name, p.image
+                    HAVING SUM(h.dwell_seconds) > 0
+                    ORDER BY dwellSeconds DESC, users DESC
+                    LIMIT :limit`,
+                    { replacements: { limit }, type: QueryTypes.SELECT })
+            ]);
+
+            const num = (v) => Number(v || 0);
+            return sendSuccess(res, {
+                bestSelling: bestSelling.map(r => ({ ...r, quantity: num(r.quantity), orders: num(r.orders), revenue: num(r.revenue) })),
+                mostClicked: mostClicked.map(r => ({ ...r, clicks: num(r.clicks), users: num(r.users) })),
+                mostViewed: mostViewed.map(r => ({ ...r, dwellSeconds: num(r.dwellSeconds), users: num(r.users) }))
+            });
+        } catch (error) {
+            return sendError(res, error.message);
+        }
+    }
+
     async getNotifications(req, res, next) {
         try {
             const threshold = Number(req.query.threshold) || 5;

@@ -13,6 +13,7 @@ router.use(authenticateAdmin);
 
 router.get('/stats', adminController.getStats);
 router.get('/revenue', adminController.getRevenue);
+router.get('/top-products', adminController.getTopProducts);
 router.get('/notifications', adminController.getNotifications);
 router.patch('/notifications/read', adminController.markNotificationsRead);
 router.get('/customers', adminController.getCustomers);

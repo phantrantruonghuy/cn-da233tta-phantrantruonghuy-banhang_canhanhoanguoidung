@@ -5,7 +5,6 @@
 
 let revenueChartInstance = null;
 let orderStatusChartInstance = null;
-let topProductsChartInstance = null;
 let brandChartInstance = null;
 let categoryChartInstance = null;
 let currentProductCategoryFilter = 'all';
@@ -222,6 +221,7 @@ function showNotification(message, type = 'info', durationMs = 3500) {
 
 const SECTION_TITLES = {
     dashboard: 'Dashboard',
+    'product-stats': 'Thống kê sản phẩm',
     products: 'Quản lý sản phẩm',
     accessories: 'Quản lý phụ kiện',
     orders: 'Quản lý đơn hàng',
@@ -255,6 +255,9 @@ function showSection(sectionName) {
     switch (sectionName) {
         case 'dashboard':
             loadDashboard();
+            break;
+        case 'product-stats':
+            loadTopProductTables();
             break;
         case 'products':
             loadProductsTable();
@@ -596,36 +599,6 @@ async function initDashboardExtraCharts(byCat) {
             });
         }
 
-        // 2. Biểu đồ Top 10 sản phẩm bán chạy / xem nhiều (#topProductsChart)
-        const topCanvas = document.getElementById('topProductsChart');
-        if (topCanvas && products.length > 0) {
-            if (topProductsChartInstance) topProductsChartInstance.destroy();
-            const top10 = [...products]
-                .sort((a, b) => (Number(b.viewCount || 0) + (b.bestSelling ? 50 : 0)) - (Number(a.viewCount || 0) + (a.bestSelling ? 50 : 0)))
-                .slice(0, 10);
-
-            topProductsChartInstance = new Chart(topCanvas.getContext('2d'), {
-                type: 'bar',
-                data: {
-                    labels: top10.map(p => p.name.length > 18 ? p.name.substring(0, 18) + '...' : p.name),
-                    datasets: [{
-                        label: 'Chỉ số phổ biến & lượt xem',
-                        data: top10.map((p, idx) => Math.max(15, Number(p.viewCount || 0) + (p.bestSelling ? 45 : 20) - idx * 2)),
-                        backgroundColor: '#0d6efd',
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false }
-                    }
-                }
-            });
-        }
-
         // 3. Biểu đồ Tỷ trọng theo Danh mục (#categoryChart)
         const categoryCanvas = document.getElementById('categoryChart');
         if (categoryCanvas) {
@@ -682,6 +655,68 @@ async function initDashboardExtraCharts(byCat) {
         }
     } catch (e) {
         console.warn('[initDashboardExtraCharts]', e);
+    }
+}
+
+// ==================== TOP PRODUCTS: BÁN CHẠY / CLICK NHIỀU / XEM NHIỀU ====================
+
+function formatDwellDuration(totalSeconds) {
+    const sec = Math.max(0, Math.round(Number(totalSeconds) || 0));
+    if (sec < 60) return `${sec} giây`;
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h} giờ ${m} phút`;
+    return s > 0 ? `${m} phút ${s} giây` : `${m} phút`;
+}
+
+function renderTopRankRows(tbodyId, rows, valueCols) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody) return;
+    if (!Array.isArray(rows) || rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Chưa có dữ liệu</td></tr>';
+        return;
+    }
+    tbody.innerHTML = rows.map((r, idx) => {
+        const name = escapeAdminNotifHtml(r.name || 'Không xác định');
+        const img = resolveAdminImageUrl(r.image);
+        const imgHtml = img
+            ? `<img src="${escapeAdminNotifHtml(img)}" alt="" onerror="this.style.visibility='hidden'">`
+            : '<i class="fas fa-mobile-alt text-secondary" style="width:32px;text-align:center"></i>';
+        const medal = idx < 3 ? ['🥇', '🥈', '🥉'][idx] : idx + 1;
+        return `
+            <tr>
+                <td>${medal}</td>
+                <td><div class="top-rank-name" title="${name}">${imgHtml}<span>${name}</span></div></td>
+                ${valueCols.map(fn => `<td class="text-end">${fn(r)}</td>`).join('')}
+            </tr>`;
+    }).join('');
+}
+
+async function loadTopProductTables(limit = 10) {
+    const ids = ['topBestSellingBody', 'topMostClickedBody', 'topMostViewedBody'];
+    try {
+        const res = await AdminService.getTopProducts(limit);
+        const payload = (res && (res.data || res)) || {};
+
+        renderTopRankRows('topBestSellingBody', payload.bestSelling, [
+            r => `<span class="fw-bold text-danger">${Number(r.quantity || 0).toLocaleString('vi-VN')}</span>`,
+            r => Number(r.orders || 0).toLocaleString('vi-VN')
+        ]);
+        renderTopRankRows('topMostClickedBody', payload.mostClicked, [
+            r => `<span class="fw-bold text-primary">${Number(r.clicks || 0).toLocaleString('vi-VN')}</span>`,
+            r => Number(r.users || 0).toLocaleString('vi-VN')
+        ]);
+        renderTopRankRows('topMostViewedBody', payload.mostViewed, [
+            r => `<span class="fw-bold text-success">${formatDwellDuration(r.dwellSeconds)}</span>`,
+            r => Number(r.users || 0).toLocaleString('vi-VN')
+        ]);
+    } catch (err) {
+        console.warn('[loadTopProductTables]', err);
+        ids.forEach(id => {
+            const tbody = document.getElementById(id);
+            if (tbody) tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Không tải được dữ liệu</td></tr>';
+        });
     }
 }
 

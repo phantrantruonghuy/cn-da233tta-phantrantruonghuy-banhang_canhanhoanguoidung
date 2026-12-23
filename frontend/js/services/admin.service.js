@@ -18,6 +18,10 @@ const AdminService = {
         return await httpClient.get(API_CONFIG.ENDPOINTS.ADMIN_REVENUE, { period });
     },
 
+    async getTopProducts(limit = 10) {
+        return await httpClient.get('/admin/top-products', { limit });
+    },
+
     async getNotifications(threshold = 5) {
         return await httpClient.get('/admin/notifications', { threshold });
     },

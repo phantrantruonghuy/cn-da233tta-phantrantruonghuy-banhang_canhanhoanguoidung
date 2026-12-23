@@ -281,6 +281,7 @@
         .banner-orders { background: linear-gradient(135deg, #064e3b 0%, #0f172a 100%); }
         .banner-customers { background: linear-gradient(135deg, #0f172a 0%, #3730a3 100%); }
         .banner-reviews { background: linear-gradient(135deg, #451a03 0%, #0f172a 100%); }
+        .banner-product-stats { background: linear-gradient(135deg, #7c2d12 0%, #0f172a 100%); }
         .banner-recommendations { background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 100%); }
         .banner-banners { background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 100%); }
         .banner-categories { background: linear-gradient(135deg, #134e4a 0%, #0f172a 100%); }
@@ -394,6 +395,38 @@
             color: #f59e0b;
         }
         
+        .top-rank-card {
+            height: calc(100% - 20px);
+        }
+
+        .top-rank-card .top-rank-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 210px;
+        }
+
+        .top-rank-card .top-rank-name img {
+            width: 32px;
+            height: 32px;
+            object-fit: contain;
+            border-radius: 6px;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+
+        .top-rank-card .top-rank-name span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .top-rank-card td:first-child {
+            font-weight: 700;
+            color: #64748b;
+            width: 28px;
+        }
+
         .chart-wrapper {
             position: relative;
             height: 280px;
