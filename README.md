@@ -55,8 +55,6 @@ npm run db:seed
 
 Bảng thứ 13, `cart_items`, được Sequelize tạo khi chạy `db:seed` hoặc khi khởi động máy chủ.
 
-Muốn dùng bộ dữ liệu ngày 09/12/2026 thay cho dữ liệu mẫu thì nhập tệp `backend/database/phone_store_db_backup_20261209.sql` vào MySQL, không cần chạy hai lệnh trên.
-
 ### 3. Khởi động
 
 ```bash

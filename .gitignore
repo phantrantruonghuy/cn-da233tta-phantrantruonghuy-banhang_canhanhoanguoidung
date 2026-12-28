@@ -1,0 +1,9 @@
+# Khóa, mật khẩu
+.env
+
+# Bản sao lưu cơ sở dữ liệu (có dữ liệu tài khoản)
+backend/database/*backup*.sql
+
+# Báo cáo tham khảo của người khác
+bc cn/BÁO CÁO_CN_XM.docx
+bc cn/DA23TTB-*.docx
