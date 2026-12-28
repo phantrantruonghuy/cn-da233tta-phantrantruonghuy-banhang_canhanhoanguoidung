@@ -229,6 +229,7 @@ CREATE TABLE `user_browsing_history` (
     `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'ID người dùng',
     `product_id` BIGINT UNSIGNED NOT NULL COMMENT 'ID sản phẩm đã xem',
     `view_count` INT UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Số lần xem sản phẩm này',
+    `dwell_seconds` INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Tổng thời gian xem (giây)',
     `last_viewed_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT 'Thời điểm xem gần nhất',
     PRIMARY KEY (`id`),
     UNIQUE KEY `unique_user_product_history` (`user_id`, `product_id`),

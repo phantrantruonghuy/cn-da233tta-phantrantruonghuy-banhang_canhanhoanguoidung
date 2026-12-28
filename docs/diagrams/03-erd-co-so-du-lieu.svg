@@ -16,7 +16,7 @@
 <text x="54.0" y="155.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#111111" text-anchor="start" font-weight="bold">FK user_id (UNIQUE)</text>
 <text x="54.0" y="172.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">favorite_brands (JSON)</text>
 <text x="54.0" y="190.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">min_budget, max_budget</text>
-<text x="54.0" y="207.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">survey_data (JSON - 6 câu)</text>
+<text x="54.0" y="207.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">survey_data (JSON - 5 câu)</text>
 <text x="54.0" y="225.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">onboarding_completed</text>
 <text x="54.0" y="242.7" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">theme_mode: light | dark</text>
 <text x="54.0" y="260.2" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#333333" text-anchor="start">receive_promotions</text>
