@@ -227,15 +227,15 @@ API của dịch vụ Python (`http://localhost:5001/api`):
 ## Sơ đồ
 
 <details>
-<summary>USE CASE sử dụng</summary>
+<summary>USE CASE </summary>
 
 Khách vãng lai và khách đã đăng nhập:
 
-![USE CASE sử dụng của khách](./docs/diagrams/01-usecase-khach-hang.svg)
+![USE CASE  của khách](./docs/diagrams/01-usecase-khach-hang.svg)
 
 Quản trị viên:
 
-![USE CASE sử dụng của quản trị viên](./docs/diagrams/02-usecase-quan-tri.svg)
+![USE CASE  của quản trị viên](./docs/diagrams/02-usecase-quan-tri.svg)
 
 </details>
 
