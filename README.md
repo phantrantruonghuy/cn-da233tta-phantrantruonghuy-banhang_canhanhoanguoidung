@@ -227,15 +227,15 @@ API của dịch vụ Python (`http://localhost:5001/api`):
 ## Sơ đồ
 
 <details>
-<summary>Ca sử dụng</summary>
+<summary>USE CASE sử dụng</summary>
 
 Khách vãng lai và khách đã đăng nhập:
 
-![Ca sử dụng của khách](./docs/diagrams/01-usecase-khach-hang.svg)
+![USE CASE sử dụng của khách](./docs/diagrams/01-usecase-khach-hang.svg)
 
 Quản trị viên:
 
-![Ca sử dụng của quản trị viên](./docs/diagrams/02-usecase-quan-tri.svg)
+![USE CASE sử dụng của quản trị viên](./docs/diagrams/02-usecase-quan-tri.svg)
 
 </details>
 
@@ -283,7 +283,7 @@ Hệ thống mới chạy trên máy phát triển. Cần xử lý các điểm 
 
 ```text
 ├── backend/
-│   ├── database/          Lược đồ, bản sao lưu, migration, dữ liệu mẫu
+│   ├── database/          Lược đồ, migration, dữ liệu mẫu
 │   ├── scripts/           migrate.js, seed.js
 │   ├── src/
 │   │   ├── routes/        Khai báo địa chỉ API
@@ -301,5 +301,7 @@ Hệ thống mới chạy trên máy phát triển. Cần xử lý các điểm 
 │   ├── admin/             Trang quản trị, sơ đồ hệ thống
 │   ├── css/, js/, images/
 ├── ai_recommender/        Huấn luyện, đánh giá và API Python
-└── docs/diagrams/         7 sơ đồ SVG
+├── docs/diagrams/         7 sơ đồ SVG
+├── bc cn/                 Quyển báo cáo (Word, PDF), mẫu và quy định của khoa
+└── progress-report/       Báo cáo tiến độ hằng tuần
 ```
